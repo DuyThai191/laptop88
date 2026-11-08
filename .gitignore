@@ -1,0 +1,52 @@
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & Editors
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+*.log
+
+# Backend (Java / Maven)
+backend/target/
+**/target/
+*.class
+
+# Frontend (Node / Next.js)
+frontend/node_modules/
+**/node_modules/
+frontend/.next/
+**/.next/
+frontend/out/
+frontend/build/
+.turbo/
+.npm/
+
+# Chatbot (Python)
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+.pytest_cache/
+
+# Temporary files
+dist/
+build/
+tmp/

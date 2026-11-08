@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="100%" height="100%">
+  <rect width="600" height="450" fill="#f8fafc"/>
+  <ellipse cx="300" cy="400" rx="160" ry="12" fill="#000000" opacity="0.15"/>
+  <g transform="translate(190, 60)">
+    <!-- Tower Body -->
+    <rect x="0" y="0" width="220" height="330" rx="6" fill="#111827" stroke="#374151" stroke-width="2"/>
+    <!-- Glass Panel -->
+    <rect x="15" y="15" width="190" height="270" rx="4" fill="#0f172a" opacity="0.9"/>
+    <!-- RGB Fans -->
+    <circle cx="110" cy="80" r="45" fill="none" stroke="#06b6d4" stroke-width="4" opacity="0.8"/>
+    <circle cx="110" cy="80" r="20" fill="#0284c7"/>
+    <circle cx="110" cy="180" r="45" fill="none" stroke="#ec4899" stroke-width="4" opacity="0.8"/>
+    <circle cx="110" cy="180" r="20" fill="#be185d"/>
+    <!-- Motherboard / GPU accent -->
+    <rect x="40" y="240" width="140" height="15" rx="2" fill="#22c55e" opacity="0.7"/>
+    <!-- S88 Logo -->
+    <text x="110" y="315" font-family="sans-serif" font-size="14" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="3">PC88 GAMING</text>
+  </g>
+</svg>

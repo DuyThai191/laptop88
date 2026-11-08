@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f3f4f6"/>
+    </radialGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000000" flood-opacity="0.14"/>
+    </filter>
+    <filter id="screenGlow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#0284c7" flood-opacity="0.25"/>
+    </filter>
+    <linearGradient id="screenDisplay" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0078d4"/>
+      <stop offset="40%" stop-color="#106ebe"/>
+      <stop offset="70%" stop-color="#002050"/>
+      <stop offset="100%" stop-color="#001030"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="600" height="450" fill="url(#bgGrad)"/>
+
+  <!-- Brand watermark subtle -->
+  <text x="30" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="900" fill="#e5e7eb" letter-spacing="2">DELL</text>
+  
+  <!-- Badge -->
+  <g transform="translate(440, 30)">
+    <rect width="130" height="26" rx="4" fill="#0284c7" opacity="0.1"/>
+    <rect width="130" height="26" rx="4" fill="none" stroke="#0284c7" stroke-width="1" opacity="0.4"/>
+    <text x="65" y="17" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" fill="#0284c7" text-anchor="middle">Intel Core i5</text>
+  </g>
+
+  <!-- Ground contact shadow -->
+  <ellipse cx="300" cy="392" rx="220" ry="14" fill="#000000" opacity="0.18" filter="url(#shadow)"/>
+  <ellipse cx="300" cy="390" rx="170" ry="7" fill="#000000" opacity="0.25"/>
+
+  <!-- === LAPTOP BODY === -->
+  <!-- 1. Display Lid (Top) -->
+  <g filter="url(#screenGlow)">
+    <!-- Lid Outer Shell -->
+    <rect x="110" y="65" width="380" height="245" rx="10" fill="#1e2229" stroke="#374151" stroke-width="2"/>
+    
+    <!-- Screen Bezel -->
+    <rect x="118" y="73" width="364" height="228" rx="4" fill="#0b0f17"/>
+    
+    <!-- Webcam & Mic -->
+    <circle cx="300" cy="79" r="2.5" fill="#1f2937"/>
+    <circle cx="300" cy="79" r="1.2" fill="#38bdf8"/>
+    <circle cx="310" cy="79" r="1" fill="#1f2937"/>
+
+    <!-- Display Area -->
+    <rect x="124" y="86" width="352" height="204" rx="2" fill="url(#screenDisplay)"/>
+    
+    <!-- Screen Glass Sheen -->
+    <path d="M 124 86 L 360 86 L 240 290 L 124 290 Z" fill="#ffffff" opacity="0.04"/>
+
+    <!-- Brand Logo on bottom bezel -->
+    <text x="300" y="297" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="800" fill="#9ca3af" text-anchor="middle" letter-spacing="1.5">DELL</text>
+  </g>
+
+  <!-- 2. Hinge -->
+  <rect x="230" y="306" width="140" height="7" rx="2" fill="#374151"/>
+  <rect x="240" y="307" width="120" height="4" rx="1" fill="#1f2937"/>
+
+  <!-- 3. Base / Chassis (Perspective Bottom) -->
+  <g filter="url(#shadow)">
+    <!-- Chassis Main Deck -->
+    <path d="M 70 375 L 115 310 L 485 310 L 530 375 C 532 380, 526 384, 515 384 L 85 384 C 74 384, 68 380, 70 375 Z" fill="#1f242d" stroke="#374151" stroke-width="1.5"/>
+    
+    <!-- Front Lip Chamfer -->
+    <path d="M 70 375 L 85 384 L 515 384 L 530 375 L 530 377 L 515 386 L 85 386 L 70 377 Z" fill="#111827"/>
+    
+    <!-- Keyboard Well -->
+    <polygon points="135,316 465,316 480,358 120,358" fill="#111317" stroke="#1f242d" stroke-width="1"/>
+
+    <!-- Simulated Keys Rows -->
+    <g fill="#1f242d" stroke="#2d333f" stroke-width="0.8">
+      <!-- Function Keys row -->
+      <line x1="140" y1="322" x2="460" y2="322" stroke="#0284c7" stroke-width="1" opacity="0.5"/>
+      <!-- Key blocks -->
+      <rect x="145" y="324" width="310" height="5" rx="1"/>
+      <rect x="140" y="331" width="320" height="6" rx="1"/>
+      <rect x="135" y="339" width="330" height="6" rx="1"/>
+      <rect x="130" y="347" width="340" height="7" rx="1"/>
+      <!-- Spacebar row -->
+      <rect x="220" y="354" width="160" height="3" rx="1" fill="#374151"/>
+    </g>
+
+    <!-- Touchpad -->
+    <rect x="250" y="362" width="100" height="18" rx="2" fill="#171a21" stroke="#374151" stroke-width="1"/>
+    <!-- Touchpad clicker line -->
+    <line x1="300" y1="374" x2="300" y2="380" stroke="#2d333f" stroke-width="1"/>
+    
+    <!-- Palmrest Model Subtitle -->
+    <text x="100" y="375" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="8" font-weight="600" fill="#6b7280">Dell 15 DC15250</text>
+  </g>
+</svg>

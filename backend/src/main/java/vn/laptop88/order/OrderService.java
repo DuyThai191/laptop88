@@ -1,0 +1,233 @@
+package vn.laptop88.order;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.laptop88.cart.Cart;
+import vn.laptop88.cart.CartItem;
+import vn.laptop88.cart.CartItemRepository;
+import vn.laptop88.cart.CartRepository;
+import vn.laptop88.catalog.Product;
+import vn.laptop88.catalog.ProductRepository;
+import vn.laptop88.order.dto.CreateOrderRequest;
+import vn.laptop88.order.dto.OrderDTO;
+import vn.laptop88.payment.PaymentMethod;
+import vn.laptop88.payment.PaymentMethodRepository;
+import vn.laptop88.payment.PaymentTransaction;
+import vn.laptop88.payment.PaymentTransactionRepository;
+import vn.laptop88.user.User;
+import vn.laptop88.user.UserRepository;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Random;
+
+@Service
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final UserRepository userRepository;
+    private final CartRepository cartRepository;
+    private final CartItemRepository cartItemRepository;
+    private final ProductRepository productRepository;
+    private final PaymentMethodRepository paymentMethodRepository;
+    private final PaymentTransactionRepository paymentTransactionRepository;
+
+    public OrderService(OrderRepository orderRepository,
+                        UserRepository userRepository,
+                        CartRepository cartRepository,
+                        CartItemRepository cartItemRepository,
+                        ProductRepository productRepository,
+                        PaymentMethodRepository paymentMethodRepository,
+                        PaymentTransactionRepository paymentTransactionRepository) {
+        this.orderRepository = orderRepository;
+        this.userRepository = userRepository;
+        this.cartRepository = cartRepository;
+        this.cartItemRepository = cartItemRepository;
+        this.productRepository = productRepository;
+        this.paymentMethodRepository = paymentMethodRepository;
+        this.paymentTransactionRepository = paymentTransactionRepository;
+    }
+
+    @Transactional
+    public OrderDTO createOrder(Long userId, CreateOrderRequest req) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
+
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giỏ hàng của bạn"));
+
+        List<CartItem> cartItems = cartItemRepository.findByCartId(cart.getId());
+        if (cartItems.isEmpty()) {
+            throw new IllegalArgumentException("Giỏ hàng của bạn đang trống");
+        }
+
+        // 1. Trừ tồn kho nguyên tử & tính tổng tiền lại từ DB
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (CartItem item : cartItems) {
+            Product product = item.getProduct();
+            if (!"ACTIVE".equalsIgnoreCase(product.getStatus())) {
+                throw new IllegalStateException("Sản phẩm " + product.getName() + " hiện không mở bán");
+            }
+
+            int reserved = productRepository.reserveStock(product.getId(), item.getQuantity());
+            if (reserved == 0) {
+                throw new IllegalStateException("Sản phẩm '" + product.getName() + "' không đủ số lượng tồn kho");
+            }
+
+            BigDecimal itemTotal = product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+            totalAmount = totalAmount.add(itemTotal);
+        }
+
+        // 2. Tạo mã đơn hàng dạng L88-yyyyMMdd-NNNN
+        String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String randomSuffix = String.format("%04d", new Random().nextInt(10000));
+        String orderCode = "L88-" + dateStr + "-" + randomSuffix;
+
+        // 3. Tạo đơn hàng
+        Order order = new Order();
+        order.setCode(orderCode);
+        order.setUser(user);
+        order.setCustomerInfo(req.getCustomerInfo());
+        order.setNote(req.getNote());
+        order.setTotalAmount(totalAmount);
+        order.setStatus("PENDING");
+        order.setOrderDate(LocalDateTime.now());
+
+        Order savedOrder = orderRepository.save(order);
+
+        // 4. Lưu chi tiết đơn hàng (Snapshot tên và giá lúc mua)
+        for (CartItem item : cartItems) {
+            Product product = item.getProduct();
+            OrderItem orderItem = new OrderItem(
+                    savedOrder,
+                    product,
+                    product.getName(),
+                    item.getQuantity(),
+                    product.getPrice(),
+                    item.getColor()
+            );
+            savedOrder.getItems().add(orderItem);
+        }
+
+        // 5. Khởi tạo giao dịch thanh toán
+        String methodCode = (req.getPaymentMethod() != null && req.getPaymentMethod().equalsIgnoreCase("VNPAY")) ? "VNPAY" : "COD";
+        PaymentMethod paymentMethod = paymentMethodRepository.findByName(methodCode)
+                .orElseGet(() -> paymentMethodRepository.save(new PaymentMethod(methodCode, "Thanh toán " + methodCode)));
+
+        PaymentTransaction transaction = new PaymentTransaction(savedOrder, paymentMethod, totalAmount, "PENDING");
+        paymentTransactionRepository.save(transaction);
+        savedOrder.getTransactions().add(transaction);
+
+        // 6. Xóa giỏ hàng
+        cartItemRepository.deleteByCartId(cart.getId());
+
+        return OrderDTO.fromEntity(savedOrder);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderDTO> getMyOrders(Long userId, String status, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("orderDate").descending());
+        Page<Order> orderPage;
+        if (status != null && !status.trim().isEmpty()) {
+            orderPage = orderRepository.findByUserIdAndStatus(userId, status.trim().toUpperCase(), pageable);
+        } else {
+            orderPage = orderRepository.findByUserId(userId, pageable);
+        }
+        return orderPage.map(OrderDTO::fromEntity);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDTO getOrderByCode(String code, Long userId, boolean isAdmin) {
+        Order order = orderRepository.findByCode(code)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng với mã: " + code));
+
+        if (!isAdmin && !order.getUser().getId().equals(userId)) {
+            throw new IllegalStateException("Bạn không có quyền xem đơn hàng này");
+        }
+
+        return OrderDTO.fromEntity(order);
+    }
+
+    @Transactional
+    public OrderDTO cancelOrder(String code, Long userId, boolean isAdmin) {
+        Order order = orderRepository.findByCode(code)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng với mã: " + code));
+
+        if (!isAdmin && !order.getUser().getId().equals(userId)) {
+            throw new IllegalStateException("Bạn không có quyền thao tác trên đơn hàng này");
+        }
+
+        if (!isAdmin && !"PENDING".equalsIgnoreCase(order.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể hủy đơn hàng khi trạng thái là PENDING");
+        }
+
+        if (isAdmin && !"PENDING".equalsIgnoreCase(order.getStatus()) && !"CONFIRMED".equalsIgnoreCase(order.getStatus())) {
+            throw new IllegalStateException("Không thể hủy đơn hàng đã giao hoặc đã hoàn tất");
+        }
+
+        // Hoàn lại số lượng tồn kho
+        for (OrderItem item : order.getItems()) {
+            productRepository.releaseStock(item.getProduct().getId(), item.getQuantity());
+        }
+
+        order.setStatus("CANCELLED");
+
+        // Cập nhật giao dịch thanh toán FAILED nếu chưa SUCCESS
+        for (PaymentTransaction txn : order.getTransactions()) {
+            if (!"SUCCESS".equalsIgnoreCase(txn.getStatus())) {
+                txn.setStatus("FAILED");
+                paymentTransactionRepository.save(txn);
+            }
+        }
+
+        Order saved = orderRepository.save(order);
+        return OrderDTO.fromEntity(saved);
+    }
+
+    @Transactional
+    public OrderDTO updateOrderStatusAdmin(String code, String newStatus) {
+        Order order = orderRepository.findByCode(code)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng với mã: " + code));
+
+        String upperStatus = newStatus.trim().toUpperCase();
+
+        if ("CANCELLED".equals(upperStatus) && !"CANCELLED".equals(order.getStatus())) {
+            return cancelOrder(code, null, true);
+        }
+
+        order.setStatus(upperStatus);
+
+        // Nếu COD hoàn tất (COMPLETED), đánh dấu giao dịch thanh toán thành công
+        if ("COMPLETED".equals(upperStatus)) {
+            for (PaymentTransaction txn : order.getTransactions()) {
+                if ("COD".equalsIgnoreCase(txn.getPaymentMethod().getName())) {
+                    txn.setStatus("SUCCESS");
+                    txn.setPaidAt(LocalDateTime.now());
+                    paymentTransactionRepository.save(txn);
+                }
+            }
+        }
+
+        Order saved = orderRepository.save(order);
+        return OrderDTO.fromEntity(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderDTO> getAdminOrders(String status, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("orderDate").descending());
+        Page<Order> orderPage;
+        if (status != null && !status.trim().isEmpty()) {
+            orderPage = orderRepository.findByStatus(status.trim().toUpperCase(), pageable);
+        } else {
+            orderPage = orderRepository.findAll(pageable);
+        }
+        return orderPage.map(OrderDTO::fromEntity);
+    }
+}
