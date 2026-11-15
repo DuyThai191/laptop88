@@ -19,25 +19,37 @@ export default function Subnav() {
             href="/laptop"
             className="py-2.5 hover:text-red-600 transition-colors"
           >
-            Laptop mới
+            Tất cả Laptop
           </Link>
           <Link
             href="/laptop?category=102"
-            className="py-2.5 hover:text-red-600 transition-colors"
+            className="py-2.5 hover:text-red-600 transition-colors font-medium"
           >
             Laptop Gaming
           </Link>
           <Link
-            href="/build-pc"
+            href="/laptop?category=103"
             className="py-2.5 hover:text-red-600 transition-colors"
           >
-            Build PC
+            Laptop Văn phòng
           </Link>
           <Link
-            href="/phu-kien"
+            href="/laptop?category=104"
             className="py-2.5 hover:text-red-600 transition-colors"
           >
-            Phụ kiện
+            Laptop Đồ họa
+          </Link>
+          <Link
+            href="/laptop?category=105"
+            className="py-2.5 hover:text-red-600 transition-colors"
+          >
+            Laptop Mỏng nhẹ
+          </Link>
+          <Link
+            href="/so-sanh"
+            className="py-2.5 hover:text-red-600 transition-colors text-red-600 font-semibold"
+          >
+            So sánh Laptop
           </Link>
           <Link
             href="/tin-tuc"

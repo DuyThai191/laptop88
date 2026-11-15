@@ -10,33 +10,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "orders")
+@Table(name = "DonHang")
 public class Order {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maDH")
     private Long id;
 
     @Column(nullable = false, unique = true, length = 30)
     private String code;
 
-    @Column(name = "customer_info", nullable = false, length = 500)
+    @Column(name = "thongTinKH", nullable = false, length = 500)
     private String customerInfo;
 
-    @Column(length = 500)
+    @Column(name = "ghiChu", length = 500)
     private String note;
 
-    @Column(name = "ordered_at", nullable = false)
+    @Column(name = "ngayDatHang", nullable = false)
     private LocalDateTime orderDate = LocalDateTime.now();
 
-    @Column(name = "total_amount", nullable = false, precision = 12, scale = 0)
+    @Column(name = "tongTien", nullable = false, precision = 12, scale = 0)
     private BigDecimal totalAmount;
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "trangThaiDH", nullable = false, length = 20)
     private String status = "PENDING"; // PENDING | CONFIRMED | SHIPPING | COMPLETED | CANCELLED
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "maKH", nullable = false)
     private User user;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)

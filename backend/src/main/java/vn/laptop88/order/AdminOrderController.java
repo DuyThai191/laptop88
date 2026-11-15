@@ -1,18 +1,22 @@
 package vn.laptop88.order;
 
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import vn.laptop88.common.ApiResponse;
 import vn.laptop88.order.dto.OrderDTO;
+import vn.laptop88.order.dto.StatisticsDTO;
 
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/orders")
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminOrderController {
 
     private final OrderService orderService;
@@ -37,6 +41,59 @@ public class AdminOrderController {
         data.put("totalPages", orderPage.getTotalPages());
 
         return ResponseEntity.ok(ApiResponse.ok(data));
+    }
+
+    @GetMapping("/statistics")
+    public ResponseEntity<ApiResponse<StatisticsDTO>> getStatistics(
+            @RequestParam(defaultValue = "date") String type,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
+    ) {
+        if (startDate == null) {
+            startDate = LocalDate.now().minusDays(30);
+        }
+        if (endDate == null) {
+            endDate = LocalDate.now();
+        }
+        StatisticsDTO stats = orderService.getOrderStatistics(type, startDate, endDate);
+        return ResponseEntity.ok(ApiResponse.ok(stats));
+    }
+
+    @GetMapping("/statistics/export-csv")
+    public ResponseEntity<byte[]> exportStatisticsCsv(
+            @RequestParam(defaultValue = "date") String type,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
+    ) {
+        if (startDate == null) {
+            startDate = LocalDate.now().minusDays(30);
+        }
+        if (endDate == null) {
+            endDate = LocalDate.now();
+        }
+        StatisticsDTO stats = orderService.getOrderStatistics(type, startDate, endDate);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append('\ufeff'); // UTF-8 BOM for Excel
+        sb.append(type.equalsIgnoreCase("month") ? "Tháng" : "Ngày").append(",Số đơn hàng,Số sản phẩm bán,Doanh thu (VNĐ)\n");
+        for (StatisticsDTO.StatisticRowDTO row : stats.getDetails()) {
+            sb.append("\"").append(row.getTimeLabel()).append("\",")
+                    .append(row.getOrderCount()).append(",")
+                    .append(row.getItemsSold()).append(",")
+                    .append(row.getRevenue().toPlainString()).append("\n");
+        }
+        sb.append("\"Tổng cộng\",")
+                .append(stats.getTotalOrders()).append(",")
+                .append(stats.getTotalItemsSold()).append(",")
+                .append(stats.getTotalRevenue().toPlainString()).append("\n");
+
+        byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
+        String filename = "bao_cao_thong_ke_" + startDate.toString().replace("-", "_") + "_" + endDate.toString().replace("-", "_") + ".csv";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8")
+                .body(bytes);
     }
 
     @GetMapping("/{code}")

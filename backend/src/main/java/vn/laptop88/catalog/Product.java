@@ -10,38 +10,39 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "products")
+@Table(name = "SanPham")
 public class Product {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maSanPham")
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "tenSanPham", nullable = false)
     private String name;
 
     @Column(nullable = false, unique = true)
     private String slug;
 
-    @Column(name = "original_price", nullable = false, precision = 12, scale = 0)
+    @Column(name = "giaGoc", nullable = false, precision = 12, scale = 0)
     private BigDecimal originalPrice;
 
-    @Column(nullable = false, precision = 12, scale = 0)
+    @Column(name = "giaBan", nullable = false, precision = 12, scale = 0)
     private BigDecimal price;
 
-    @Column(nullable = false)
+    @Column(name = "soLuongCo", nullable = false)
     private Integer stock;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "gioiThieuSanPham", columnDefinition = "TEXT")
     private String description;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "thuongHieu", nullable = false, length = 100)
     private String brand;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id", nullable = false)
+    @JoinColumn(name = "maDMCon", nullable = false)
     private Category category;
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "trangThaiSP", nullable = false, length = 20)
     private String status = "ACTIVE";
 
     @CreationTimestamp

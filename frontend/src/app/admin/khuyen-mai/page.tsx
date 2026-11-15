@@ -1,7 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { Tag, Calendar, Plus, CheckCircle2, Clock } from "lucide-react";
+import { useState, useEffect } from "react";
+import {
+  Tag,
+  Calendar,
+  Plus,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Trash2,
+  X,
+  AlertCircle,
+  RefreshCw,
+  ShoppingBag,
+} from "lucide-react";
+import { Product } from "@/types";
 
 interface PromotionItem {
   id: number;
@@ -11,15 +24,16 @@ interface PromotionItem {
   endDate: string;
   status: "ACTIVE" | "UPCOMING" | "EXPIRED";
   productsCount: number;
+  productIds?: number[];
 }
 
-const INITIAL_PROMOTIONS: PromotionItem[] = [
+const FALLBACK_PROMOTIONS: PromotionItem[] = [
   {
     id: 1,
     name: "Back to School 2026 - Giảm giá sinh viên",
     discountPercent: 10,
-    startDate: "01/08/2026",
-    endDate: "30/11/2026",
+    startDate: "2026-08-01T00:00:00",
+    endDate: "2026-11-30T23:59:59",
     status: "ACTIVE",
     productsCount: 12,
   },
@@ -27,8 +41,8 @@ const INITIAL_PROMOTIONS: PromotionItem[] = [
     id: 2,
     name: "Tuần lễ Gaming Lenovo LOQ & Acer Nitro",
     discountPercent: 8,
-    startDate: "01/11/2026",
-    endDate: "15/11/2026",
+    startDate: "2026-11-01T00:00:00",
+    endDate: "2026-11-20T23:59:59",
     status: "ACTIVE",
     productsCount: 4,
   },
@@ -36,15 +50,185 @@ const INITIAL_PROMOTIONS: PromotionItem[] = [
     id: 3,
     name: "Black Friday Siêu Giảm Giá",
     discountPercent: 15,
-    startDate: "25/11/2026",
-    endDate: "30/11/2026",
+    startDate: "2026-11-25T00:00:00",
+    endDate: "2026-11-30T23:59:59",
     status: "UPCOMING",
     productsCount: 20,
   },
 ];
 
 export default function AdminPromotionsPage() {
-  const [promotions] = useState<PromotionItem[]>(INITIAL_PROMOTIONS);
+  const [promotions, setPromotions] = useState<PromotionItem[]>(FALLBACK_PROMOTIONS);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  // Form State
+  const [name, setName] = useState("");
+  const [discountPercent, setDiscountPercent] = useState<number>(10);
+  const [startDate, setStartDate] = useState("2026-11-15T00:00");
+  const [endDate, setEndDate] = useState("2026-11-30T23:59");
+  const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
+
+  const getAuthHeaders = () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
+  useEffect(() => {
+    fetchPromotions();
+    fetchProducts();
+  }, []);
+
+  const fetchPromotions = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/promotions", {
+        headers: getAuthHeaders(),
+        credentials: "include",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.success && data?.data) {
+          setPromotions(data.data);
+        }
+      }
+    } catch {
+      // Keep fallback
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch("/api/admin/products?size=100", {
+        headers: getAuthHeaders(),
+        credentials: "include",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.success && data?.data?.items) {
+          setProducts(data.data.items);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleOpenCreateModal = () => {
+    setName("");
+    setDiscountPercent(10);
+    setStartDate("2026-11-15T00:00");
+    setEndDate("2026-11-30T23:59");
+    setSelectedProductIds([]);
+    setFormError("");
+    setIsModalOpen(true);
+  };
+
+  const toggleProductSelect = (id: number) => {
+    setSelectedProductIds((prev) =>
+      prev.includes(id) ? prev.filter((pId) => pId !== id) : [...prev, id]
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setFormError("Vui lòng nhập tên chương trình khuyến mãi");
+      return;
+    }
+    if (discountPercent < 1 || discountPercent > 90) {
+      setFormError("Mức giảm giá phải từ 1% đến 90%");
+      return;
+    }
+    if (new Date(endDate) <= new Date(startDate)) {
+      setFormError("Ngày kết thúc phải diễn ra sau ngày bắt đầu");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFormError("");
+
+    // Định dạng yyyy-MM-ddTHH:mm:ss chuẩn cho Spring Boot LocalDateTime không bị lệch múi giờ
+    const formatDateTime = (val: string) => {
+      if (!val) return "";
+      return val.length === 16 ? `${val}:00` : val;
+    };
+
+    const payload = {
+      name: name.trim(),
+      discountPercent,
+      startDate: formatDateTime(startDate),
+      endDate: formatDateTime(endDate),
+      productIds: selectedProductIds,
+    };
+
+    try {
+      const res = await fetch("/api/admin/promotions", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+
+      const resData = await res.json();
+
+      if (res.ok && resData?.success) {
+        setIsModalOpen(false);
+        alert("Tạo chiến dịch khuyến mãi thành công vào CSDL!");
+        await fetchPromotions();
+      } else {
+        const errMsg =
+          resData?.message ||
+          resData?.error?.message ||
+          "Không thể tạo chiến dịch khuyến mãi";
+        setFormError(errMsg);
+        alert(errMsg);
+      }
+    } catch {
+      const err = "Lỗi kết nối tới máy chủ Spring Boot (cổng 8080). Vui lòng kiểm tra backend!";
+      setFormError(err);
+      alert(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm("Bạn có chắc chắn muốn xóa chiến dịch khuyến mãi này?")) return;
+
+    try {
+      const res = await fetch(`/api/admin/promotions/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+        credentials: "include",
+      });
+
+      if (res.ok) {
+        setPromotions((prev) => prev.filter((p) => p.id !== id));
+      } else {
+        alert("Không thể xóa chiến dịch khuyến mãi.");
+      }
+    } catch {
+      alert("Lỗi kết nối khi gửi yêu cầu xóa.");
+    }
+  };
+
+  const formatDate = (isoString: string) => {
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleDateString("vi-VN");
+    } catch {
+      return isoString;
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -55,21 +239,33 @@ export default function AdminPromotionsPage() {
             Quản lý chương trình khuyến mãi
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            Tạo và cấu hình các chiến dịch giảm giá tự động theo phần trăm cho sản phẩm (AD-05)
+            Cấu hình các chiến dịch giảm giá tự động theo phần trăm cho laptop trong CSDL
           </p>
         </div>
 
-        <button
-          onClick={() => alert("Tính năng thêm chiến dịch khuyến mãi mới!")}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-semibold"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tạo khuyến mãi</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={fetchPromotions}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-md text-xs font-semibold cursor-pointer transition-colors"
+            title="Tải lại CSDL"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-red-600" : ""}`} />
+            <span>Tải lại</span>
+          </button>
+
+          <button
+            onClick={handleOpenCreateModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tạo khuyến mãi mới</span>
+          </button>
+        </div>
       </div>
 
       {/* Promotions Table */}
-      <div className="bg-white border border-gray-200 rounded-md overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-md overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200">
@@ -79,51 +275,227 @@ export default function AdminPromotionsPage() {
                 <th className="py-3 px-4">Sản phẩm áp dụng</th>
                 <th className="py-3 px-4">Thời gian áp dụng</th>
                 <th className="py-3 px-4">Trạng thái</th>
+                <th className="py-3 px-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-gray-700">
-              {promotions.map((item) => (
-                <tr key={item.id} className="hover:bg-gray-50/80">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <Tag className="w-4 h-4 text-red-600 shrink-0" />
-                      <span className="font-bold text-gray-900">{item.name}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="px-2 py-0.5 rounded text-xs font-black bg-red-50 text-red-600 border border-red-200">
-                      -{item.discountPercent}%
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 font-semibold text-gray-800">
-                    {item.productsCount} sản phẩm
-                  </td>
-                  <td className="py-3 px-4 text-gray-600">
-                    <div className="flex items-center gap-1 text-[11px]">
-                      <Calendar className="w-3.5 h-3.5 text-gray-400" />
-                      <span>{item.startDate} — {item.endDate}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    {item.status === "ACTIVE" && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Đang diễn ra
-                      </span>
-                    )}
-                    {item.status === "UPCOMING" && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                        <Clock className="w-3 h-3" />
-                        Sắp diễn ra
-                      </span>
-                    )}
+              {promotions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-gray-500">
+                    Chưa có chương trình khuyến mãi nào
                   </td>
                 </tr>
-              ))}
+              ) : (
+                promotions.map((item) => (
+                  <tr key={item.id} className="hover:bg-gray-50/80 transition-colors">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <Tag className="w-4 h-4 text-red-600 shrink-0" />
+                        <span className="font-bold text-gray-900">{item.name}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded text-xs font-black bg-red-50 text-red-600 border border-red-200">
+                        -{item.discountPercent}%
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-gray-800">
+                      {item.productsCount} sản phẩm
+                    </td>
+                    <td className="py-3 px-4 text-gray-600">
+                      <div className="flex items-center gap-1 text-[11px]">
+                        <Calendar className="w-3.5 h-3.5 text-gray-400" />
+                        <span>
+                          {formatDate(item.startDate)} — {formatDate(item.endDate)}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      {item.status === "ACTIVE" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Đang diễn ra
+                        </span>
+                      )}
+                      {item.status === "UPCOMING" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          <Clock className="w-3 h-3" />
+                          Sắp diễn ra
+                        </span>
+                      )}
+                      {item.status === "EXPIRED" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                          <XCircle className="w-3 h-3" />
+                          Đã kết thúc
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                        title="Xóa khuyến mãi"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Modal: Create Promotion */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-md max-w-lg w-full border border-gray-200 shadow-xl overflow-hidden animate-in fade-in">
+            <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+              <h3 className="text-sm font-bold text-gray-900">
+                Tạo chiến dịch khuyến mãi mới
+              </h3>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form noValidate onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
+              {formError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-md flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">
+                  Tên chiến dịch khuyến mãi <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ví dụ: Tuần lễ Lenovo LOQ - Giảm sốc sinh viên"
+                  className="w-full h-8 px-3 border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">
+                  Mức giảm giá (%) <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max="90"
+                  value={discountPercent}
+                  onChange={(e) => setDiscountPercent(parseInt(e.target.value) || 10)}
+                  className="w-full h-8 px-3 border border-gray-300 rounded focus:outline-none focus:border-red-600 font-bold text-red-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Ngày bắt đầu <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full h-8 px-2 border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Ngày kết thúc <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full h-8 px-2 border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                  />
+                </div>
+              </div>
+
+              {/* Select products */}
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">
+                  Chọn sản phẩm áp dụng ({selectedProductIds.length} máy đã chọn)
+                </label>
+                <div className="border border-gray-200 rounded max-h-40 overflow-y-auto p-2 space-y-1.5 bg-gray-50/50">
+                  {products.length === 0 ? (
+                    <div className="text-gray-400 text-center py-2">
+                      Không có sản phẩm nào để chọn
+                    </div>
+                  ) : (
+                    products.map((p) => {
+                      const isChecked = selectedProductIds.includes(p.id);
+                      return (
+                        <label
+                          key={p.id}
+                          className="flex items-center gap-2 p-1 rounded hover:bg-white cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleProductSelect(p.id)}
+                            className="rounded text-red-600"
+                          />
+                          <span className="font-medium text-gray-800 truncate">
+                            {p.name}
+                          </span>
+                          <span className="text-gray-400 text-[10px] ml-auto">
+                            {p.brand}
+                          </span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Submit Actions */}
+              <div className="pt-3 border-t border-gray-200 flex items-center justify-between gap-2">
+                <div className="text-xs text-red-600 font-semibold truncate">
+                  {formError && (
+                    <span className="flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {formError}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded text-xs font-semibold hover:bg-gray-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-5 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded text-xs font-semibold cursor-pointer"
+                  >
+                    {isSubmitting ? "Đang lưu..." : "Lưu chiến dịch"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

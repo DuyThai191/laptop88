@@ -25,6 +25,12 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (res.ok && data.success) {
+        if (data.data?.token) {
+          localStorage.setItem("access_token", data.data.token);
+          if (data.data?.user) {
+            localStorage.setItem("user", JSON.stringify(data.data.user));
+          }
+        }
         if (data.data?.user?.role === "ADMIN") {
           window.location.href = "/admin";
         } else {

@@ -4,17 +4,18 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "categories")
+@Table(name = "DanhMucCon")
 public class Category {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maDMCon")
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "tenDMCon", nullable = false, length = 100)
     private String name;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_category_id", nullable = false)
+    @JoinColumn(name = "maDMCha", nullable = false)
     @JsonBackReference
     private ParentCategory parentCategory;
 

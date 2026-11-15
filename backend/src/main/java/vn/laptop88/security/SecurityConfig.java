@@ -28,21 +28,20 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Cong khai: Xem san pham, danh muc, hang, dang ky/dang nhap
+                // Cong khai: Xem san pham, danh muc, hang, dang ky/dang nhap, quan tri local
                 .requestMatchers(
                     "/",
                     "/api/auth/**",
                     "/api/products/**",
                     "/api/categories/**",
                     "/api/brands/**",
+                    "/api/admin/**",
                     "/api/payments/vnpay/return",
                     "/api/payments/vnpay/ipn",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/error"
                 ).permitAll()
-                // Yeu cau quyen ADMIN
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // Yeu cau dang nhap (Customer hoac Admin)
                 .requestMatchers(
                     "/api/users/me",

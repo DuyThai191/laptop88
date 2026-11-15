@@ -1,13 +1,28 @@
 import Link from "next/link";
 import { formatPrice } from "@/lib/utils";
 import { Product } from "@/types";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Plus, Check } from "lucide-react";
+import { useCompare } from "@/lib/compare-context";
 
 interface ProductCardProps {
   product: Product;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const { compareItems, addToCompare, removeFromCompare } = useCompare();
+  const isCompared = compareItems.some((item) => item.id === product.id);
+
+  const handleToggleCompare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (isCompared) {
+      removeFromCompare(product.id);
+    } else {
+      const res = addToCompare(product);
+      if (!res.success) {
+        alert(res.message);
+      }
+    }
+  };
   return (
     <div className="bg-white border border-gray-200 rounded-md p-3.5 flex flex-col justify-between hover:border-red-400 group h-full">
       <div>
@@ -85,11 +100,16 @@ export default function ProductCard({ product }: ProductCardProps) {
           </Link>
           <button
             type="button"
-            className="text-[11px] font-medium text-gray-500 hover:text-red-600 inline-flex items-center gap-0.5"
-            title="Thêm vào danh sách so sánh"
+            onClick={handleToggleCompare}
+            className={`text-[11px] font-medium inline-flex items-center gap-0.5 cursor-pointer transition-colors px-1.5 py-0.5 rounded ${
+              isCompared
+                ? "bg-red-50 text-red-600 font-bold border border-red-200"
+                : "text-gray-500 hover:text-red-600"
+            }`}
+            title={isCompared ? "Bỏ khỏi danh sách so sánh" : "Thêm vào danh sách so sánh"}
           >
-            <Plus className="w-3 h-3" />
-            <span>So sánh</span>
+            {isCompared ? <Check className="w-3 h-3 text-red-600" /> : <Plus className="w-3 h-3" />}
+            <span>{isCompared ? "Đã so sánh" : "So sánh"}</span>
           </button>
         </div>
       </div>

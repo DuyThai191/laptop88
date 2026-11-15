@@ -7,7 +7,7 @@ import vn.laptop88.catalog.ProductColor;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "order_items")
+@Table(name = "ChiTietDH")
 public class OrderItem {
 
     @EmbeddedId
@@ -15,25 +15,25 @@ public class OrderItem {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("orderId")
-    @JoinColumn(name = "order_id")
+    @JoinColumn(name = "maDH")
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("productId")
-    @JoinColumn(name = "product_id")
+    @JoinColumn(name = "maSanPham")
     private Product product;
 
     @Column(name = "product_name", nullable = false)
     private String productName;
 
-    @Column(nullable = false)
+    @Column(name = "soLuong", nullable = false)
     private Integer quantity;
 
-    @Column(name = "unit_price", nullable = false, precision = 12, scale = 0)
+    @Column(name = "donGia", nullable = false, precision = 12, scale = 0)
     private BigDecimal unitPrice;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "color_id")
+    @JoinColumn(name = "maMau")
     private ProductColor color;
 
     public OrderItem() {}

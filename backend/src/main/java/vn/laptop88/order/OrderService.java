@@ -14,6 +14,7 @@ import vn.laptop88.catalog.Product;
 import vn.laptop88.catalog.ProductRepository;
 import vn.laptop88.order.dto.CreateOrderRequest;
 import vn.laptop88.order.dto.OrderDTO;
+import vn.laptop88.order.dto.StatisticsDTO;
 import vn.laptop88.payment.PaymentMethod;
 import vn.laptop88.payment.PaymentMethodRepository;
 import vn.laptop88.payment.PaymentTransaction;
@@ -25,7 +26,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 @Service
@@ -229,5 +233,76 @@ public class OrderService {
             orderPage = orderRepository.findAll(pageable);
         }
         return orderPage.map(OrderDTO::fromEntity);
+    }
+
+    @Transactional(readOnly = true)
+    public StatisticsDTO getOrderStatistics(String type, LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Vui lòng chọn khoảng thời gian thống kê");
+        }
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("Khoảng thời gian không hợp lệ");
+        }
+
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+        LocalDateTime endDateTime = endDate.atTime(23, 59, 59, 999999999);
+
+        // Theo use case 2.2.3: "Chỉ tính các đơn hàng có trạng thái là 'Hoàn tất' (COMPLETED)"
+        List<Order> orders = orderRepository.findByStatusAndOrderDateBetween("COMPLETED", startDateTime, endDateTime);
+
+        boolean isMonth = "month".equalsIgnoreCase(type);
+        DateTimeFormatter keyFormatter = isMonth ? DateTimeFormatter.ofPattern("yyyy-MM") : DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        DateTimeFormatter labelFormatter = isMonth ? DateTimeFormatter.ofPattern("MM/yyyy") : DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        Map<String, StatisticsDTO.StatisticRowDTO> rowMap = new LinkedHashMap<>();
+
+        LocalDate curr = startDate;
+        while (!curr.isAfter(endDate)) {
+            String k = curr.format(keyFormatter);
+            String label = curr.format(labelFormatter);
+            if (!rowMap.containsKey(k)) {
+                rowMap.put(k, new StatisticsDTO.StatisticRowDTO(label, k, 0, 0, BigDecimal.ZERO));
+            }
+            curr = isMonth ? curr.plusMonths(1).withDayOfMonth(1) : curr.plusDays(1);
+        }
+
+        int totalOrders = 0;
+        int totalItemsSold = 0;
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+
+        for (Order order : orders) {
+            totalOrders++;
+            BigDecimal amt = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
+            totalRevenue = totalRevenue.add(amt);
+
+            int itemsInOrder = 0;
+            if (order.getItems() != null) {
+                for (OrderItem item : order.getItems()) {
+                    itemsInOrder += item.getQuantity() != null ? item.getQuantity() : 0;
+                }
+            }
+            totalItemsSold += itemsInOrder;
+
+            String k = order.getOrderDate().format(keyFormatter);
+            StatisticsDTO.StatisticRowDTO row = rowMap.get(k);
+            if (row != null) {
+                row.setOrderCount(row.getOrderCount() + 1);
+                row.setItemsSold(row.getItemsSold() + itemsInOrder);
+                row.setRevenue(row.getRevenue().add(amt));
+            }
+        }
+
+        List<StatisticsDTO.StatisticRowDTO> detailList = new ArrayList<>(rowMap.values());
+
+        DateTimeFormatter outputDateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        return new StatisticsDTO(
+                isMonth ? "month" : "date",
+                startDate.format(outputDateFmt),
+                endDate.format(outputDateFmt),
+                totalOrders,
+                totalItemsSold,
+                totalRevenue,
+                detailList
+        );
     }
 }

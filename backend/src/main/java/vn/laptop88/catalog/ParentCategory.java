@@ -7,13 +7,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "parent_categories")
+@Table(name = "DanhMucCha")
 public class ParentCategory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maDMCha")
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(name = "tenDMCha", nullable = false, unique = true, length = 100)
     private String name;
 
     @OneToMany(mappedBy = "parentCategory", cascade = CascadeType.ALL, orphanRemoval = true)

@@ -29,6 +29,7 @@ const QUICK_PROMPTS = [
 ];
 
 export default function ChatWidget() {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -43,6 +44,10 @@ export default function ChatWidget() {
   ]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -161,12 +166,15 @@ export default function ChatWidget() {
     }
   };
 
+  if (!mounted) return null;
+
   return (
     <>
       {/* Floating Chat Button (Bottom Right) */}
       <div className="fixed bottom-6 right-6 z-50">
         {!isOpen && (
           <button
+            suppressHydrationWarning
             onClick={() => setIsOpen(true)}
             className="flex items-center gap-2 px-4 py-3 bg-[#ce181e] text-white rounded-full shadow-md hover:bg-[#b31419] transition-transform hover:scale-105 active:scale-95"
             aria-label="Mở khung chat tư vấn"

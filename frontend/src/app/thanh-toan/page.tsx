@@ -140,10 +140,16 @@ export default function CheckoutPage() {
             Nhân viên chăm sóc khách hàng Laptop88 sẽ gọi điện xác nhận trong vòng 15 phút tới số điện thoại{" "}
             <span className="font-semibold text-gray-800">{phone}</span>.
           </p>
-          <div className="flex justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              href="/don-hang"
+              className="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-md transition-colors"
+            >
+              Theo dõi đơn hàng của bạn
+            </Link>
             <Link
               href="/"
-              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-md"
+              className="w-full sm:w-auto px-5 py-2.5 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-xs rounded-md transition-colors"
             >
               Về trang chủ
             </Link>

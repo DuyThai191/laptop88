@@ -4,15 +4,16 @@ import jakarta.persistence.*;
 import vn.laptop88.user.User;
 
 @Entity
-@Table(name = "carts")
+@Table(name = "GioHang")
 public class Cart {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maGH")
     private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    @JoinColumn(name = "maKH", nullable = false, unique = true)
     private User user;
 
     public Cart() {}

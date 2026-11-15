@@ -2,12 +2,34 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Check, Loader2 } from "lucide-react";
+import { ShoppingCart, Check, Loader2, Scale } from "lucide-react";
+import { useCompare } from "@/lib/compare-context";
+import { Product } from "@/types";
 
-export default function AddToCartActions({ productId }: { productId: number }) {
+export default function AddToCartActions({
+  productId,
+  product,
+}: {
+  productId: number;
+  product?: Product;
+}) {
   const [loading, setLoading] = useState(false);
   const [added, setAdded] = useState(false);
   const router = useRouter();
+  const { compareItems, addToCompare, removeFromCompare } = useCompare();
+  const isCompared = product ? compareItems.some((item) => item.id === product.id) : false;
+
+  const handleToggleCompare = () => {
+    if (!product) return;
+    if (isCompared) {
+      removeFromCompare(product.id);
+    } else {
+      const res = addToCompare(product);
+      if (!res.success) {
+        alert(res.message);
+      }
+    }
+  };
 
   const handleAddToCart = async (redirectCheckout: boolean = false) => {
     setLoading(true);
@@ -83,6 +105,22 @@ export default function AddToCartActions({ productId }: { productId: number }) {
           </>
         )}
       </button>
+
+      {product && (
+        <button
+          type="button"
+          onClick={handleToggleCompare}
+          className={`h-11 px-4 border rounded-md flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            isCompared
+              ? "bg-red-50 text-red-600 border-red-300 font-bold"
+              : "bg-white border-blue-200 text-blue-600 hover:bg-blue-50"
+          }`}
+          title="So sánh với sản phẩm khác"
+        >
+          <Scale className="w-4 h-4" />
+          <span>{isCompared ? "Đã chọn so sánh" : "So sánh"}</span>
+        </button>
+      )}
     </div>
   );
 }

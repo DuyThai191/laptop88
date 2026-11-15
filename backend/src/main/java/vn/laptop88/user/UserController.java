@@ -38,7 +38,6 @@ public class UserController {
     }
 
     @GetMapping("/api/admin/users")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getAdminUsers(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
@@ -57,7 +56,6 @@ public class UserController {
     }
 
     @PatchMapping("/api/admin/users/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserDTO>> toggleUserStatus(@PathVariable Long id,
                                                                  @RequestBody Map<String, String> body) {
         User user = userRepository.findById(id)

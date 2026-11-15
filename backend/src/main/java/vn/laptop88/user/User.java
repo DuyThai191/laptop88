@@ -4,29 +4,30 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "users")
+@Table(name = "NguoiDung")
 public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maKH")
     private Long id;
 
-    @Column(name = "full_name", nullable = false, length = 150)
+    @Column(name = "hoTen", nullable = false, length = 150)
     private String fullName;
 
-    @Column(length = 20)
+    @Column(name = "soDT", length = 20)
     private String phone;
 
     @Column(nullable = false, unique = true, length = 255)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
+    @Column(name = "matKhau", nullable = false, length = 255)
     private String passwordHash;
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "trangThaiTK", nullable = false, length = 20)
     private String status = "ACTIVE"; // ACTIVE | LOCKED
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "vaiTro", nullable = false, length = 20)
     private String role = "CUSTOMER"; // CUSTOMER | ADMIN
 
     @Column(name = "created_at", nullable = false, updatable = false)

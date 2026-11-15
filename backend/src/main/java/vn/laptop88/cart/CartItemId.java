@@ -9,10 +9,10 @@ import java.util.Objects;
 @Embeddable
 public class CartItemId implements Serializable {
 
-    @Column(name = "cart_id")
+    @Column(name = "maGH")
     private Long cartId;
 
-    @Column(name = "product_id")
+    @Column(name = "maSanPham")
     private Long productId;
 
     public CartItemId() {}

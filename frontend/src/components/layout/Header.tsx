@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Phone, ShoppingCart, User as UserIcon, LogOut, Shield } from "lucide-react";
+import { Search, Phone, ShoppingCart, User as UserIcon, LogOut, Shield, Package } from "lucide-react";
 
 interface CurrentUser {
   id: number;
@@ -14,6 +14,7 @@ interface CurrentUser {
 
 export default function Header() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchError, setSearchError] = useState(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const router = useRouter();
 
@@ -33,9 +34,13 @@ export default function Header() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      router.push(`/laptop?q=${encodeURIComponent(searchTerm.trim())}`);
+    if (!searchTerm.trim()) {
+      setSearchError(true);
+      setTimeout(() => setSearchError(false), 3000);
+      return;
     }
+    setSearchError(false);
+    router.push(`/laptop?q=${encodeURIComponent(searchTerm.trim())}`);
   };
 
   const handleLogout = async () => {
@@ -49,91 +54,109 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-6">
+    <header className="bg-[#ce181e] sticky top-0 z-40 shadow-md text-white">
+      <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3 md:gap-5">
         {/* Logo */}
-        <Link href="/" className="flex flex-col shrink-0">
+        <Link href="/" className="flex flex-col shrink-0 group">
           <div className="flex items-center gap-1.5">
-            <span className="text-2xl font-black tracking-tight text-[#ce181e]">
+            <span className="text-2xl font-black tracking-tight text-white group-hover:opacity-95">
               Laptop88
             </span>
           </div>
-          <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">
+          <span className="text-[10px] font-semibold text-red-100 uppercase tracking-wider">
             Laptop chất - Giá thật
           </span>
         </Link>
 
         {/* Search Bar */}
-        <form onSubmit={handleSearch} className="flex-1 max-w-xl">
+        <form onSubmit={handleSearch} className="flex-1 min-w-[240px] max-w-2xl relative">
           <div className="relative flex items-center">
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Bạn cần tìm Laptop, PC hay phụ kiện gì?"
-              className="w-full h-10 pl-3.5 pr-10 text-sm bg-gray-50 border border-gray-300 rounded-md focus:bg-white focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                if (searchError) setSearchError(false);
+              }}
+              placeholder="Bạn cần tìm Laptop, PC hay linh kiện gì?"
+              className="w-full h-10 pl-4 pr-12 text-sm bg-white text-gray-900 border border-transparent rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 placeholder:text-gray-400 placeholder:text-xs sm:placeholder:text-sm shadow-sm"
             />
             <button
               type="submit"
-              className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-gray-500 hover:text-red-600"
+              className="absolute right-1 top-1 bottom-1 px-3.5 bg-[#ce181e] hover:bg-[#b01419] rounded-md flex items-center justify-center text-white cursor-pointer transition-colors shadow-xs"
               title="Tìm kiếm"
             >
               <Search className="w-4 h-4" />
             </button>
           </div>
+          {searchError && (
+            <div className="absolute left-0 top-full mt-1 bg-amber-400 text-gray-900 font-semibold text-xs px-3 py-1 rounded shadow-md z-50">
+              Vui lòng nhập từ khóa tìm kiếm
+            </div>
+          )}
         </form>
 
         {/* Hotline, Cart & Auth */}
-        <div className="flex items-center gap-6 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-4 shrink-0 text-white">
           {/* Hotline */}
           <a
             href="tel:02471069999"
-            className="flex items-center gap-2.5 text-gray-800 hover:text-red-600"
+            className="flex items-center gap-2 hover:text-red-100 transition-colors"
           >
-            <div className="w-8 h-8 rounded-md bg-red-50 flex items-center justify-center text-red-600">
+            <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white shrink-0">
               <Phone className="w-4 h-4" />
             </div>
-            <div className="text-left text-xs leading-tight">
-              <div className="text-gray-500">Tư vấn mua hàng</div>
-              <div className="font-bold text-gray-900">024.7106.9999</div>
+            <div className="text-left leading-tight hidden lg:block">
+              <div className="text-red-100 text-[10px]">Tư vấn mua hàng</div>
+              <div className="font-bold text-white text-xs">024.7106.9999</div>
             </div>
           </a>
 
           {/* Cart */}
           <Link
             href="/gio-hang"
-            className="flex items-center gap-2 text-gray-800 hover:text-red-600 text-xs font-semibold px-2 py-1.5 rounded-md hover:bg-gray-50"
+            className="flex items-center gap-1.5 sm:gap-2 text-white hover:text-red-100 text-xs font-semibold px-2 sm:px-2.5 py-1.5 rounded-md hover:bg-white/10 transition-colors"
           >
             <div className="relative">
-              <ShoppingCart className="w-5 h-5 text-gray-700" />
-              <span className="absolute -top-1.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-1 rounded-full">
+              <ShoppingCart className="w-5 h-5 text-white" />
+              <span className="absolute -top-1.5 -right-2 bg-amber-400 text-gray-900 text-[10px] font-black px-1.5 py-0.2 rounded-full">
                 0
               </span>
             </div>
-            <span>Giỏ hàng</span>
+            <span className="hidden sm:inline">Giỏ hàng</span>
           </Link>
 
           {/* Auth Button */}
-          <div className="flex items-center gap-2 border-l border-gray-200 pl-4">
+          <div className="flex items-center gap-2 border-l border-white/25 pl-2.5 sm:pl-3.5">
             {currentUser ? (
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-xs">
                 {currentUser.role === "ADMIN" && (
                   <Link
                     href="/admin"
-                    className="flex items-center gap-1 px-2.5 py-1.5 bg-gray-900 text-white font-medium rounded-md hover:bg-gray-800"
+                    className="flex items-center gap-1 px-2.5 py-1.5 bg-gray-900 text-white font-medium rounded-md hover:bg-black transition-colors"
                     title="Vào trang quản trị"
                   >
                     <Shield className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Quản trị</span>
+                    <span className="hidden sm:inline">Quản trị</span>
                   </Link>
                 )}
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-100 rounded-md text-gray-800 font-semibold">
-                  <UserIcon className="w-3.5 h-3.5 text-gray-500" />
-                  <span className="max-w-[120px] truncate">{currentUser.fullName}</span>
+                {currentUser.role !== "ADMIN" && (
+                  <Link
+                    href="/don-hang"
+                    className="flex items-center gap-1 px-2.5 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-md font-medium transition-colors"
+                    title="Xem đơn hàng của tôi"
+                  >
+                    <Package className="w-3.5 h-3.5 text-white" />
+                    <span className="hidden sm:inline">Đơn hàng</span>
+                  </Link>
+                )}
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/20 rounded-md text-white font-semibold">
+                  <UserIcon className="w-3.5 h-3.5 text-white shrink-0" />
+                  <span className="max-w-[80px] sm:max-w-[120px] truncate">{currentUser.fullName}</span>
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                  className="p-1.5 text-white/80 hover:text-white hover:bg-white/15 rounded-md transition-colors cursor-pointer"
                   title="Đăng xuất"
                 >
                   <LogOut className="w-4 h-4" />
@@ -143,14 +166,14 @@ export default function Header() {
               <>
                 <Link
                   href="/dang-nhap"
-                  className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 text-gray-700 border border-gray-300 rounded-md hover:border-gray-400 hover:bg-gray-50"
+                  className="flex items-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 py-1.5 text-white border border-white/40 rounded-md hover:bg-white/10 transition-colors"
                 >
-                  <UserIcon className="w-3.5 h-3.5 text-gray-500" />
+                  <UserIcon className="w-3.5 h-3.5 text-white" />
                   <span>Đăng nhập</span>
                 </Link>
                 <Link
                   href="/dang-ky"
-                  className="text-xs font-semibold px-3 py-1.5 bg-red-600 text-white rounded-md hover:bg-red-700"
+                  className="text-xs font-bold px-2.5 sm:px-3 py-1.5 bg-white text-[#ce181e] rounded-md hover:bg-gray-100 transition-colors shadow-xs hidden sm:inline-block"
                 >
                   Đăng ký
                 </Link>

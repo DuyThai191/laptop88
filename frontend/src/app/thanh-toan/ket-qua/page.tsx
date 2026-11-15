@@ -107,17 +107,17 @@ function PaymentResultContent() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
-            href="/"
+            href="/don-hang"
             className="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-md flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <span>Xem đơn hàng đã đặt</span>
+          </Link>
+          <Link
+            href="/"
+            className="w-full sm:w-auto px-5 py-2.5 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-xs rounded-md flex items-center justify-center gap-1.5 transition-colors"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>Tiếp tục mua sắm</span>
-          </Link>
-          <Link
-            href="/gio-hang"
-            className="w-full sm:w-auto px-5 py-2.5 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-xs rounded-md"
-          >
-            Xem giỏ hàng
           </Link>
         </div>
       </div>

@@ -6,23 +6,24 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "product_specs")
+@Table(name = "ThongSoKyThuat")
 public class ProductSpec {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maThongSo")
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "tenThongSo", nullable = false, length = 100)
     private String name;
 
-    @Column(nullable = false, length = 255)
+    @Column(name = "giaTri", nullable = false, length = 255)
     private String value;
 
     @Column(name = "value_number", precision = 10, scale = 2)
     private BigDecimal valueNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id", nullable = false)
+    @JoinColumn(name = "maSanPham", nullable = false)
     @JsonIgnore
     private Product product;
 

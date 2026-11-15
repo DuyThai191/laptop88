@@ -27,4 +27,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @Modifying
     @Query("UPDATE Product p SET p.stock = p.stock + :qty WHERE p.id = :id")
     int releaseStock(@Param("id") Long id, @Param("qty") Integer qty);
+
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.category.id = :categoryId")
+    long countByCategoryId(@Param("categoryId") Long categoryId);
+
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.category.parentCategory.id = :parentId")
+    long countByParentCategoryId(@Param("parentId") Long parentId);
 }

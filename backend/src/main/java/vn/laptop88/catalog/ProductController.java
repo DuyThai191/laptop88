@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import vn.laptop88.common.ApiResponse;
 
@@ -26,6 +27,7 @@ public class ProductController {
     }
 
     @GetMapping("/products")
+    @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<Map<String, Object>>> getProducts(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String brand,
@@ -55,9 +57,13 @@ public class ProductController {
 
             if (q != null && !q.trim().isEmpty()) {
                 String like = "%" + q.trim().toLowerCase() + "%";
+                jakarta.persistence.criteria.Join<Product, ProductSpec> specJoin = root.join("specs", jakarta.persistence.criteria.JoinType.LEFT);
+                query.distinct(true);
                 predicates.add(cb.or(
                         cb.like(cb.lower(root.get("name")), like),
-                        cb.like(cb.lower(root.get("brand")), like)
+                        cb.like(cb.lower(root.get("brand")), like),
+                        cb.like(cb.lower(root.get("description")), like),
+                        cb.like(cb.lower(specJoin.get("value")), like)
                 ));
             }
 
@@ -73,6 +79,10 @@ public class ProductController {
 
             if (category != null) {
                 predicates.add(cb.equal(root.get("category").get("id"), category));
+            }
+
+            if (parentCategory != null) {
+                predicates.add(cb.equal(root.get("category").get("parentCategory").get("id"), parentCategory));
             }
 
             if (minPrice != null) {
@@ -100,6 +110,7 @@ public class ProductController {
     }
 
     @GetMapping("/products/{idOrSlug}")
+    @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<ProductDTO>> getProductByIdOrSlug(@PathVariable String idOrSlug) {
         Optional<Product> productOpt;
         try {

@@ -3,20 +3,21 @@ package vn.laptop88.payment;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "payment_methods")
+@Table(name = "PhuongThucTT")
 public class PaymentMethod {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maPTTT")
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(name = "tenPTTT", nullable = false, unique = true, length = 50)
     private String name; // COD | VNPAY
 
-    @Column(length = 255)
+    @Column(name = "moTa", length = 255)
     private String description;
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "trangThaiPT", nullable = false, length = 20)
     private String status = "ACTIVE";
 
     public PaymentMethod() {}

@@ -7,31 +7,32 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "payment_transactions")
+@Table(name = "GiaoDichThanhToan")
 public class PaymentTransaction {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maGD")
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id", nullable = false)
+    @JoinColumn(name = "maDH", nullable = false)
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "payment_method_id", nullable = false)
+    @JoinColumn(name = "maPTTT", nullable = false)
     private PaymentMethod paymentMethod;
 
-    @Column(nullable = false, precision = 12, scale = 0)
+    @Column(name = "soTien", nullable = false, precision = 12, scale = 0)
     private BigDecimal amount;
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "trangThaiGD", nullable = false, length = 20)
     private String status = "PENDING"; // PENDING | SUCCESS | FAILED
 
-    @Column(name = "external_txn_id", unique = true, length = 100)
+    @Column(name = "maGiaoDichNgoai", unique = true, length = 100)
     private String externalTxnId;
 
-    @Column(name = "paid_at")
+    @Column(name = "thoiGianTT")
     private LocalDateTime paidAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)

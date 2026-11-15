@@ -8,15 +8,18 @@ import {
   ShoppingBag,
   Users,
   Tag,
-  ArrowLeft,
   Shield,
   Bell,
   LogOut,
+  BarChart3,
+  FolderTree,
 } from "lucide-react";
 
 const NAV_ITEMS = [
   { label: "Tổng quan", href: "/admin", icon: LayoutDashboard },
+  { label: "Báo cáo thống kê", href: "/admin/thong-ke", icon: BarChart3 },
   { label: "Quản lý sản phẩm", href: "/admin/san-pham", icon: Package },
+  { label: "Quản lý danh mục", href: "/admin/danh-muc", icon: FolderTree },
   { label: "Quản lý đơn hàng", href: "/admin/don-hang", icon: ShoppingBag },
   { label: "Quản lý người dùng", href: "/admin/nguoi-dung", icon: Users },
   { label: "Chương trình khuyến mãi", href: "/admin/khuyen-mai", icon: Tag },
@@ -24,6 +27,18 @@ const NAV_ITEMS = [
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+
+  const handleLogout = async () => {
+    try {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
+    } finally {
+      window.location.href = "/dang-nhap";
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -70,19 +85,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </nav>
         </div>
 
-        {/* Bottom Profile & Back to Store */}
-        <div className="p-4 border-t border-gray-800 space-y-3">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-xs font-medium text-gray-400 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Về trang bán hàng</span>
-          </Link>
-
-          <div className="pt-3 border-t border-gray-800/60 flex items-center justify-between">
+        {/* Bottom Profile & Logout Only (Tuyệt đối không có nút về trang bán hàng) */}
+        <div className="p-4 border-t border-gray-800">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center text-xs font-bold">
+              <div className="w-8 h-8 rounded-full bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center text-xs font-bold">
                 A
               </div>
               <div className="text-left text-[11px] leading-tight">
@@ -90,9 +97,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <div className="text-gray-500">admin@laptop88.vn</div>
               </div>
             </div>
-            <Link href="/dang-nhap" title="Đăng xuất" className="text-gray-400 hover:text-red-400">
+            <button
+              onClick={handleLogout}
+              title="Đăng xuất khỏi hệ thống quản trị"
+              className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded transition-colors cursor-pointer"
+            >
               <LogOut className="w-4 h-4" />
-            </Link>
+            </button>
           </div>
         </div>
       </aside>
@@ -103,7 +114,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <header className="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-gray-500">
             <Shield className="w-4 h-4 text-red-600" />
-            <span>Khu vực quản trị nghiệp vụ bán lẻ Laptop88</span>
+            <span>Khu vực quản trị nghiệp vụ bán lẻ Laptop88 (Dành riêng cho Quản trị viên)</span>
           </div>
 
           <div className="flex items-center gap-4">
@@ -111,8 +122,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
               <span>Hệ thống hoạt động bình thường</span>
             </div>
-            <button className="text-gray-400 hover:text-gray-700" title="Thông báo">
-              <Bell className="w-4 h-4" />
+            <button
+              onClick={handleLogout}
+              className="text-xs text-gray-500 hover:text-red-600 font-semibold cursor-pointer flex items-center gap-1"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Đăng xuất</span>
             </button>
           </div>
         </header>

@@ -4,17 +4,18 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "product_images")
+@Table(name = "Anh")
 public class ProductImage {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "maAnh")
     private Long id;
 
-    @Column(nullable = false, length = 500)
+    @Column(name = "duongDanAnh", nullable = false, length = 500)
     private String url;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id", nullable = false)
+    @JoinColumn(name = "maSanPham", nullable = false)
     @JsonIgnore
     private Product product;
 
