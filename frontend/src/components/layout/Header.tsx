@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Phone, ShoppingCart, User as UserIcon, LogOut, Shield, Package } from "lucide-react";
+import { useCart } from "@/features/cart/hooks/useCart";
 
 interface CurrentUser {
   id: number;
@@ -17,6 +18,7 @@ export default function Header() {
   const [searchError, setSearchError] = useState(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const router = useRouter();
+  const { totalQuantity } = useCart();
 
   useEffect(() => {
     // Check if user is currently logged in
@@ -120,7 +122,7 @@ export default function Header() {
             <div className="relative">
               <ShoppingCart className="w-5 h-5 text-white" />
               <span className="absolute -top-1.5 -right-2 bg-amber-400 text-gray-900 text-[10px] font-black px-1.5 py-0.2 rounded-full">
-                0
+                {totalQuantity}
               </span>
             </div>
             <span className="hidden sm:inline">Giỏ hàng</span>

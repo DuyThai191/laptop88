@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Check, Loader2, Scale } from "lucide-react";
 import { useCompare } from "@/lib/compare-context";
+import { useCart } from "@/features/cart/hooks/useCart";
 import { Product } from "@/types";
 
 export default function AddToCartActions({
@@ -16,6 +17,7 @@ export default function AddToCartActions({
   const [loading, setLoading] = useState(false);
   const [added, setAdded] = useState(false);
   const router = useRouter();
+  const { addToCart } = useCart();
   const { compareItems, addToCompare, removeFromCompare } = useCompare();
   const isCompared = product ? compareItems.some((item) => item.id === product.id) : false;
 
@@ -34,40 +36,28 @@ export default function AddToCartActions({
   const handleAddToCart = async (redirectCheckout: boolean = false) => {
     setLoading(true);
     try {
-      const res = await fetch("/api/cart/items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId,
-          quantity: 1,
-        }),
+      await addToCart({
+        productId,
+        quantity: 1,
       });
 
-      if (res.status === 401) {
-        alert("Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng");
-        router.push("/dang-nhap");
-        return;
-      }
-
-      const data = await res.json();
-      if (res.ok && data.success) {
-        if (redirectCheckout) {
-          router.push("/thanh-toan");
-        } else {
-          setAdded(true);
-          setTimeout(() => setAdded(false), 2000);
-        }
-      } else {
-        if (redirectCheckout) {
-          router.push("/thanh-toan");
-        } else {
-          setAdded(true);
-          setTimeout(() => setAdded(false), 2000);
-        }
-      }
-    } catch {
       if (redirectCheckout) {
         router.push("/thanh-toan");
+      } else {
+        setAdded(true);
+        setTimeout(() => setAdded(false), 2000);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Không thể thêm vào giỏ hàng";
+      if (
+        msg.includes("401") ||
+        msg.toLowerCase().includes("đăng nhập") ||
+        msg.toLowerCase().includes("unauthorized")
+      ) {
+        alert("Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng");
+        router.push("/dang-nhap");
+      } else {
+        alert(msg);
       }
     } finally {
       setLoading(false);
@@ -81,7 +71,11 @@ export default function AddToCartActions({
         disabled={loading}
         className="flex-1 h-11 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center transition-colors cursor-pointer"
       >
-        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Mua ngay (Giao tận nơi hoặc nhận tại cửa hàng)"}
+        {loading ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          "Mua ngay (Giao tận nơi hoặc nhận tại cửa hàng)"
+        )}
       </button>
 
       <button
@@ -101,24 +95,25 @@ export default function AddToCartActions({
         ) : (
           <>
             <ShoppingCart className="w-4 h-4" />
-            <span>Thêm giỏ</span>
+            <span>Thêm vào giỏ</span>
           </>
         )}
       </button>
 
       {product && (
         <button
-          type="button"
           onClick={handleToggleCompare}
-          className={`h-11 px-4 border rounded-md flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`h-11 px-3 border rounded-md flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
             isCompared
-              ? "bg-red-50 text-red-600 border-red-300 font-bold"
-              : "bg-white border-blue-200 text-blue-600 hover:bg-blue-50"
+              ? "bg-amber-50 text-amber-800 border-amber-400 font-semibold"
+              : "bg-white border-gray-300 text-gray-600 hover:border-gray-400 hover:text-gray-900"
           }`}
-          title="So sánh với sản phẩm khác"
+          title={isCompared ? "Bỏ so sánh" : "Thêm vào so sánh"}
         >
-          <Scale className="w-4 h-4" />
-          <span>{isCompared ? "Đã chọn so sánh" : "So sánh"}</span>
+          <Scale className="w-4 h-4 text-amber-600" />
+          <span className="hidden sm:inline">
+            {isCompared ? "Đã so sánh" : "So sánh"}
+          </span>
         </button>
       )}
     </div>
