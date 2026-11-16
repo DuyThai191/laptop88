@@ -42,14 +42,14 @@ INSERT INTO DanhMucCon (maDMCon, tenDMCon, maDMCha) VALUES
   (602, 'Bàn phím cơ', 6);
 
 -- 5. Sản phẩm Laptop
-INSERT INTO SanPham (maSanPham, tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP) VALUES
-  (1, 'Dell 15 DC15250 53158LK', 'dell-15-dc15250-53158lk', 17990000, 16990000, 15, 'Laptop văn phòng Dell 15 màn hình lớn 15.6 inch, chip Intel thế hệ mới bền bỉ, mượt mà.', 'Dell', 103, 'ACTIVE'),
-  (2, 'HP 15-FD2050WM', 'hp-15-fd2050wm', 17990000, 16990000, 8, 'Laptop HP thiết kế thanh lịch sang trọng, trang bị vi xử lý Intel Core Ultra 5 hiện đại.', 'HP', 103, 'ACTIVE'),
-  (3, 'Lenovo IdeaPad Slim 3 16IAH8', 'lenovo-ideapad-slim-3-16iah8', 24990000, 17990000, 12, 'Laptop mỏng nhẹ màn hình 16 inch sắc nét, độ phân giải WUXGA cao cấp cho học tập và đồ họa.', 'Lenovo', 105, 'ACTIVE'),
-  (4, 'Lenovo LOQ 15IRH11E', 'lenovo-loq-15irh11e', 26990000, 25990000, 5, 'Laptop Gaming quốc dân, trang bị card đồ họa RTX 3050 chiến mượt mọi tựa game AAA.', 'Lenovo', 102, 'ACTIVE'),
-  (5, 'MSI Modern 15', 'msi-modern-15', 19990000, 18990000, 10, 'Thiết kế sang trọng, siêu nhẹ, cấu hình Core 5 120U cho sinh viên và nhân viên văn phòng.', 'MSI', 103, 'ACTIVE'),
-  (6, 'Asus Vivobook 15 OLED', 'asus-vivobook-15-oled', 18490000, 15990000, 7, 'Màn hình OLED màu sắc rực rỡ chuẩn điện ảnh, bảo vệ mắt, vi xử lý AMD Ryzen 5 mạnh mẽ.', 'Asus', 103, 'ACTIVE'),
-  (7, 'Acer Nitro V 15', 'acer-nitro-v-15', 25490000, 21990000, 6, 'Chiến thần gaming thế hệ mới, tản nhiệt kép siêu mát, card đồ họa RTX 4050 6GB.', 'Acer', 102, 'ACTIVE');
+INSERT INTO SanPham (maSanPham, tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP, created_at, updated_at) VALUES
+  (1, 'Dell 15 DC15250 53158LK', 'dell-15-dc15250-53158lk', 17990000, 16990000, 15, 'Laptop văn phòng Dell 15 màn hình lớn 15.6 inch, chip Intel thế hệ mới bền bỉ, mượt mà.', 'Dell', 103, 'ACTIVE', NOW(), NOW()),
+  (2, 'HP 15-FD2050WM', 'hp-15-fd2050wm', 17990000, 16990000, 8, 'Laptop HP thiết kế thanh lịch sang trọng, trang bị vi xử lý Intel Core Ultra 5 hiện đại.', 'HP', 103, 'ACTIVE', NOW(), NOW()),
+  (3, 'Lenovo IdeaPad Slim 3 16IAH8', 'lenovo-ideapad-slim-3-16iah8', 24990000, 17990000, 12, 'Laptop mỏng nhẹ màn hình 16 inch sắc nét, độ phân giải WUXGA cao cấp cho học tập và đồ họa.', 'Lenovo', 105, 'ACTIVE', NOW(), NOW()),
+  (4, 'Lenovo LOQ 15IRH11E', 'lenovo-loq-15irh11e', 26990000, 25990000, 5, 'Laptop Gaming quốc dân, trang bị card đồ họa RTX 3050 chiến mượt mọi tựa game AAA.', 'Lenovo', 102, 'ACTIVE', NOW(), NOW()),
+  (5, 'MSI Modern 15', 'msi-modern-15', 19990000, 18990000, 10, 'Thiết kế sang trọng, siêu nhẹ, cấu hình Core 5 120U cho sinh viên và nhân viên văn phòng.', 'MSI', 103, 'ACTIVE', NOW(), NOW()),
+  (6, 'Asus Vivobook 15 OLED', 'asus-vivobook-15-oled', 18490000, 15990000, 7, 'Màn hình OLED màu sắc rực rỡ chuẩn điện ảnh, bảo vệ mắt, vi xử lý AMD Ryzen 5 mạnh mẽ.', 'Asus', 103, 'ACTIVE', NOW(), NOW()),
+  (7, 'Acer Nitro V 15', 'acer-nitro-v-15', 25490000, 21990000, 6, 'Chiến thần gaming thế hệ mới, tản nhiệt kép siêu mát, card đồ họa RTX 4050 6GB.', 'Acer', 102, 'ACTIVE', NOW(), NOW());
 
 -- 6. Hình ảnh sản phẩm
 INSERT INTO Anh (maAnh, duongDanAnh, maSanPham) VALUES
