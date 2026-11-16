@@ -1,6 +1,7 @@
 package vn.laptop88.cart;
 
 import jakarta.persistence.*;
+import lombok.*;
 import vn.laptop88.catalog.Product;
 import vn.laptop88.catalog.ProductColor;
 
@@ -8,9 +9,14 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ChiTietGH")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class CartItem {
 
     @EmbeddedId
+    @Builder.Default
     private CartItemId id = new CartItemId();
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -33,62 +39,15 @@ public class CartItem {
     @JoinColumn(name = "maMau")
     private ProductColor color;
 
-    public CartItem() {}
-
     public CartItem(Cart cart, Product product, Integer quantity, BigDecimal unitPrice, ProductColor color) {
         this.cart = cart;
         this.product = product;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
         this.color = color;
-        this.id = new CartItemId(cart.getId(), product.getId());
-    }
-
-    public CartItemId getId() {
-        return id;
-    }
-
-    public void setId(CartItemId id) {
-        this.id = id;
-    }
-
-    public Cart getCart() {
-        return cart;
-    }
-
-    public void setCart(Cart cart) {
-        this.cart = cart;
-    }
-
-    public Product getProduct() {
-        return product;
-    }
-
-    public void setProduct(Product product) {
-        this.product = product;
-    }
-
-    public Integer getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
-    }
-
-    public BigDecimal getUnitPrice() {
-        return unitPrice;
-    }
-
-    public void setUnitPrice(BigDecimal unitPrice) {
-        this.unitPrice = unitPrice;
-    }
-
-    public ProductColor getColor() {
-        return color;
-    }
-
-    public void setColor(ProductColor color) {
-        this.color = color;
+        this.id = new CartItemId(
+                cart != null ? cart.getId() : null,
+                product != null ? product.getId() : null
+        );
     }
 }
