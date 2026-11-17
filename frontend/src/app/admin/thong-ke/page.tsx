@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   PackageCheck,
   CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 
@@ -32,38 +33,37 @@ interface StatisticData {
   details: StatisticRow[];
 }
 
-// Dữ liệu mẫu chuẩn đối chiếu chính xác theo Hình 3.1.1 trong Báo cáo đề tài
-const DEFAULT_OCTOBER_STATS: StatisticData = {
-  type: "date",
-  startDate: "01/10/2026",
-  endDate: "07/10/2026",
-  totalOrders: 27,
-  totalItemsSold: 38,
-  totalRevenue: 525000000,
-  details: [
-    { timeLabel: "01/10/2026", dateKey: "2026-10-01", orderCount: 4, itemsSold: 6, revenue: 78000000 },
-    { timeLabel: "02/10/2026", dateKey: "2026-10-02", orderCount: 3, itemsSold: 4, revenue: 52000000 },
-    { timeLabel: "03/10/2026", dateKey: "2026-10-03", orderCount: 5, itemsSold: 7, revenue: 96000000 },
-    { timeLabel: "04/10/2026", dateKey: "2026-10-04", orderCount: 2, itemsSold: 3, revenue: 41000000 },
-    { timeLabel: "05/10/2026", dateKey: "2026-10-05", orderCount: 6, itemsSold: 9, revenue: 129000000 },
-    { timeLabel: "06/10/2026", dateKey: "2026-10-06", orderCount: 4, itemsSold: 5, revenue: 72000000 },
-    { timeLabel: "07/10/2026", dateKey: "2026-10-07", orderCount: 3, itemsSold: 4, revenue: 57000000 },
-  ],
-};
-
 export default function AdminStatisticsPage() {
   const [statType, setStatType] = useState<"date" | "month">("date");
-  const [startDate, setStartDate] = useState("2026-10-01");
-  const [endDate, setEndDate] = useState("2026-10-07");
+
+  // Thiết lập mặc định khoảng thời gian 30 ngày gần nhất
+  const todayStr = new Date().toISOString().split("T")[0];
+  const thirtyDaysAgoStr = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .split("T")[0];
+
+  const [startDate, setStartDate] = useState(thirtyDaysAgoStr);
+  const [endDate, setEndDate] = useState(todayStr);
 
   const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [stats, setStats] = useState<StatisticData | null>(DEFAULT_OCTOBER_STATS);
-  const [hasQueried, setHasQueried] = useState(true);
+  const [stats, setStats] = useState<StatisticData | null>(null);
+  const [hasQueried, setHasQueried] = useState(false);
 
-  // Gọi API lấy dữ liệu thống kê
+  const getAuthHeaders = () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
+  useEffect(() => {
+    fetchStatistics(statType, startDate, endDate);
+  }, []);
+
   const fetchStatistics = async (type: string, start: string, end: string) => {
-    // 1. Kiểm tra luồng rẽ nhánh: ngày bắt đầu > ngày kết thúc
     if (new Date(start) > new Date(end)) {
       setErrorMsg("Khoảng thời gian không hợp lệ. Ngày bắt đầu không thể lớn hơn ngày kết thúc.");
       setStats(null);
@@ -72,39 +72,45 @@ export default function AdminStatisticsPage() {
 
     setLoading(true);
     setErrorMsg(null);
+    setAuthError("");
 
     try {
-      const res = await fetch(`/api/admin/orders/statistics?type=${type}&startDate=${start}&endDate=${end}`);
+      const res = await fetch(
+        `/api/admin/orders/statistics?type=${type}&startDate=${start}&endDate=${end}`,
+        {
+          headers: getAuthHeaders(),
+          credentials: "include",
+        }
+      );
+
+      if (res.status === 401 || res.status === 403) {
+        setAuthError(
+          "Bạn chưa đăng nhập với tài khoản Quản trị viên (admin@laptop88.vn) để truy xuất dữ liệu doanh thu."
+        );
+        setStats(null);
+        return;
+      }
+
       if (res.ok) {
         const data = await res.json();
-        if (data.success && data.data && data.data.details && data.data.details.length > 0) {
-          if (data.data.totalOrders === 0) {
-            setErrorMsg("Không có dữ liệu trong khoảng thời gian này.");
+        if (data?.success && data?.data) {
+          if (data.data.totalOrders === 0 && (!data.data.details || data.data.details.length === 0)) {
+            setErrorMsg("Không có dữ liệu đơn hàng hoàn tất trong khoảng thời gian này.");
             setStats(null);
           } else {
             setStats(data.data);
           }
         } else {
-          setErrorMsg("Không có dữ liệu trong khoảng thời gian này.");
+          setErrorMsg(data?.message || "Không thể tải dữ liệu thống kê.");
           setStats(null);
         }
       } else {
-        // Fallback local calculation nếu backend chưa chạy hoặc đang demo offline
-        if (start === "2026-10-01" && end === "2026-10-07") {
-          setStats(DEFAULT_OCTOBER_STATS);
-        } else {
-          setErrorMsg("Không có dữ liệu trong khoảng thời gian này.");
-          setStats(null);
-        }
-      }
-    } catch {
-      // Fallback cho demo giao diện khớp đúng số liệu báo cáo
-      if (start === "2026-10-01" && end === "2026-10-07") {
-        setStats(DEFAULT_OCTOBER_STATS);
-      } else {
-        setErrorMsg("Không có dữ liệu trong khoảng thời gian này.");
+        setErrorMsg("Máy chủ báo lỗi khi tính toán số liệu thống kê.");
         setStats(null);
       }
+    } catch {
+      setErrorMsg("Không thể kết nối đến máy chủ Backend Spring Boot (cổng 8080).");
+      setStats(null);
     } finally {
       setLoading(false);
       setHasQueried(true);
@@ -116,16 +122,43 @@ export default function AdminStatisticsPage() {
     fetchStatistics(statType, startDate, endDate);
   };
 
-  // Xuất file CSV (Đúng quy chuẩn UTF-8 có BOM mở trong Excel không lỗi tiếng Việt)
-  const handleExportCSV = () => {
+  // Xuất file CSV (Tải trực tiếp từ Backend API hoặc sinh file UTF-8 BOM chuẩn)
+  const handleExportCSV = async () => {
     if (!stats || !stats.details || stats.details.length === 0) {
       alert("Không có dữ liệu để xuất file!");
       return;
     }
 
     try {
+      // Ưu tiên tải từ API backend /export-csv
+      const exportRes = await fetch(
+        `/api/admin/orders/statistics/export-csv?type=${statType}&startDate=${startDate}&endDate=${endDate}`,
+        {
+          headers: getAuthHeaders(),
+          credentials: "include",
+        }
+      );
+
+      if (exportRes.ok) {
+        const blob = await exportRes.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const filename = `bao_cao_doanh_thu_${startDate}_${endDate}.csv`;
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return;
+      }
+    } catch {
+      // Fallback xuất client nếu backend có trục trặc mạng
+    }
+
+    // Fallback Client CSV
+    try {
       const headerTitle = statType === "month" ? "Tháng" : "Ngày";
-      let csvContent = "\uFEFF"; // BOM
+      let csvContent = "\uFEFF"; // UTF-8 BOM cho Excel
       csvContent += `${headerTitle},Số đơn hàng,Số sản phẩm bán,Doanh thu (VNĐ)\n`;
 
       stats.details.forEach((row) => {
@@ -137,9 +170,9 @@ export default function AdminStatisticsPage() {
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const filename = `bao_cao_thong_ke_${startDate.replace(/-/g, "_")}_${endDate.replace(/-/g, "_")}.csv`;
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
+      const filename = `bao_cao_thong_ke_${startDate}_${endDate}.csv`;
+      link.href = url;
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -148,7 +181,6 @@ export default function AdminStatisticsPage() {
     }
   };
 
-  // Tính max doanh thu để scale chiều cao cột biểu đồ
   const maxRevenue = stats
     ? Math.max(...stats.details.map((d) => d.revenue), 1)
     : 1;
@@ -156,21 +188,43 @@ export default function AdminStatisticsPage() {
   return (
     <div className="space-y-6">
       {/* Title */}
-      <div>
-        <h1 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-          <BarChart3 className="w-6 h-6 text-red-600" />
-          <span>Báo cáo thống kê</span>
-        </h1>
-        <p className="text-xs text-gray-500 mt-0.5">
-          Theo dõi doanh số, số lượng đơn hàng và số sản phẩm bán ra theo ngày hoặc tháng từ các đơn hàng hoàn tất.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+            <BarChart3 className="w-6 h-6 text-red-600" />
+            <span>Báo cáo thống kê doanh thu thực tế</span>
+          </h1>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Theo dõi doanh số, số lượng đơn hàng và số sản phẩm bán ra theo ngày hoặc tháng từ các đơn hàng hoàn tất trong CSDL
+          </p>
+        </div>
+
+        <button
+          onClick={() => fetchStatistics(statType, startDate, endDate)}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-md text-xs font-semibold cursor-pointer transition-colors self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-red-600" : ""}`} />
+          <span>Tải lại</span>
+        </button>
       </div>
 
-      {/* Form Chọn thời gian và Tiêu chí (Hình 3.1.1) */}
-      <div className="bg-white border border-gray-200 rounded-md p-5 shadow-xs">
+      {/* Auth Warning if not logged in as Admin */}
+      {authError && (
+        <div className="p-3.5 rounded-md bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-800">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="flex-1 leading-relaxed">
+            <span className="font-bold">Cảnh báo quyền quản trị: </span>
+            {authError}
+          </div>
+        </div>
+      )}
+
+      {/* Form Chọn thời gian và Tiêu chí */}
+      <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs">
         <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100 flex items-center gap-1.5">
           <Calendar className="w-4 h-4 text-red-600" />
-          <span>Tiêu chí thống kê</span>
+          <span>Tiêu chí lọc thống kê</span>
         </h2>
 
         <form onSubmit={handleSearch} className="space-y-4">
@@ -241,14 +295,14 @@ export default function AdminStatisticsPage() {
                 disabled={loading}
                 className="w-full h-10 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center transition-colors cursor-pointer"
               >
-                {loading ? "Đang tải..." : "Xem thống kê"}
+                {loading ? "Đang tính..." : "Xem thống kê"}
               </button>
             </div>
           </div>
         </form>
       </div>
 
-      {/* Thông báo lỗi nếu có (theo use case 2.2.3) */}
+      {/* Thông báo lỗi nếu có */}
       {errorMsg && (
         <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-md flex items-start gap-2.5 text-xs">
           <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
@@ -259,49 +313,46 @@ export default function AdminStatisticsPage() {
         </div>
       )}
 
-      {/* Kết quả thống kê (Hình 3.1.1) */}
+      {/* Kết quả thống kê */}
       {stats && (
         <div className="space-y-6">
           {/* Header kết quả + Nút Xuất CSV */}
-          <div className="bg-white border border-gray-200 rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="bg-white border border-gray-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
             <div>
               <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
                 Kết quả thống kê doanh thu ({stats.startDate} — {stats.endDate})
               </h2>
               <p className="text-[11px] text-gray-500">
-                Chỉ tính các đơn hàng có trạng thái &ldquo;Hoàn tất&rdquo; theo quy định nghiệp vụ
+                Chỉ tính các đơn hàng có trạng thái &ldquo;Hoàn tất (COMPLETED)&rdquo; theo quy định kế toán
               </p>
             </div>
 
-            {/* Nút Xuất CSV (theo Hình 3.1.1) */}
             <button
               type="button"
               onClick={handleExportCSV}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-md shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
             >
               <Download className="w-4 h-4" />
-              <span>Xuất CSV</span>
+              <span>Xuất file CSV (Excel)</span>
             </button>
           </div>
 
-          {/* 3 Thẻ chỉ số tổng quan (Hình 3.1.1) */}
+          {/* 3 Thẻ chỉ số tổng quan */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* 1. Tổng số đơn hàng */}
-            <div className="bg-white border border-gray-200 rounded-md p-4 flex items-center justify-between">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div>
                 <div className="text-xs text-gray-500 font-medium">Tổng số đơn hàng</div>
                 <div className="text-2xl font-black text-blue-600 mt-1">
                   {stats.totalOrders} đơn
                 </div>
-                <div className="text-[10px] text-gray-400 mt-0.5">Đơn hàng hoàn tất</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">Đơn hoàn tất thành công</div>
               </div>
               <div className="w-10 h-10 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
                 <ShoppingBag className="w-5 h-5" />
               </div>
             </div>
 
-            {/* 2. Tổng số sản phẩm bán */}
-            <div className="bg-white border border-gray-200 rounded-md p-4 flex items-center justify-between">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div>
                 <div className="text-xs text-gray-500 font-medium">Tổng số sản phẩm bán</div>
                 <div className="text-2xl font-black text-purple-600 mt-1">
@@ -314,8 +365,7 @@ export default function AdminStatisticsPage() {
               </div>
             </div>
 
-            {/* 3. Tổng doanh thu */}
-            <div className="bg-white border border-gray-200 rounded-md p-4 flex items-center justify-between">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div>
                 <div className="text-xs text-gray-500 font-medium">Tổng doanh thu</div>
                 <div className="text-2xl font-black text-red-600 mt-1">
@@ -329,13 +379,13 @@ export default function AdminStatisticsPage() {
             </div>
           </div>
 
-          {/* Chi tiết 2 cột: Bảng thống kê bên trái & Biểu đồ doanh thu bên phải (Hình 3.1.1) */}
+          {/* Chi tiết 2 cột: Bảng thống kê bên trái & Biểu đồ doanh thu bên phải */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Cột 1: Bảng thống kê (7 cols) */}
-            <div className="lg:col-span-6 bg-white border border-gray-200 rounded-md p-4 shadow-xs">
+            {/* Cột 1: Bảng thống kê */}
+            <div className="lg:col-span-6 bg-white border border-gray-200 rounded-lg p-4 shadow-2xs">
               <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3 pb-2 border-b border-gray-100 flex items-center gap-1.5">
                 <FileSpreadsheet className="w-4 h-4 text-red-600" />
-                <span>Bảng thống kê</span>
+                <span>Bảng thống kê chi tiết</span>
               </h3>
 
               <div className="overflow-x-auto">
@@ -345,7 +395,7 @@ export default function AdminStatisticsPage() {
                       <th className="p-2.5 border border-gray-200">
                         {statType === "month" ? "Tháng" : "Ngày"}
                       </th>
-                      <th className="p-2.5 border border-gray-200 text-center">Số đơn hàng</th>
+                      <th className="p-2.5 border border-gray-200 text-center">Số đơn</th>
                       <th className="p-2.5 border border-gray-200 text-center">Đã bán</th>
                       <th className="p-2.5 border border-gray-200 text-right">Doanh thu</th>
                     </tr>
@@ -386,22 +436,23 @@ export default function AdminStatisticsPage() {
               </div>
             </div>
 
-            {/* Cột 2: Biểu đồ doanh thu theo ngày / tháng (Hình 3.1.1) */}
-            <div className="lg:col-span-6 bg-white border border-gray-200 rounded-md p-4 shadow-xs flex flex-col justify-between">
+            {/* Cột 2: Biểu đồ doanh thu */}
+            <div className="lg:col-span-6 bg-white border border-gray-200 rounded-lg p-4 shadow-2xs flex flex-col justify-between">
               <div>
                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                   <BarChart3 className="w-4 h-4 text-red-600" />
-                  <span>Doanh thu {statType === "month" ? "theo tháng" : "theo ngày"}</span>
+                  <span>Biểu đồ doanh thu {statType === "month" ? "theo tháng" : "theo ngày"}</span>
                 </h3>
                 <div className="text-[11px] text-gray-400 mb-4">Đơn vị: triệu đồng</div>
 
                 {/* SVG Bar Chart Responsive */}
-                <div className="h-64 flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-l border-gray-200 bg-gray-50/40 rounded">
+                <div className="h-64 flex items-end justify-between gap-1.5 pt-6 pb-2 px-2 border-b border-l border-gray-200 bg-gray-50/40 rounded">
                   {stats.details.map((item, index) => {
                     const millionVnd = Math.round(item.revenue / 1000000);
-                    const barHeightPercent = Math.max(8, Math.round((item.revenue / maxRevenue) * 85));
+                    const barHeightPercent = maxRevenue > 0
+                      ? Math.max(6, Math.round((item.revenue / maxRevenue) * 85))
+                      : 6;
 
-                    // Rút ngắn label cho trục ngang: "01/10" từ "01/10/2026"
                     const shortLabel = item.timeLabel.length >= 5 ? item.timeLabel.slice(0, 5) : item.timeLabel;
 
                     return (
@@ -412,18 +463,18 @@ export default function AdminStatisticsPage() {
                         </div>
 
                         {/* Top value in millions */}
-                        <span className="text-[10px] font-bold text-gray-700 mb-1">
+                        <span className="text-[9px] font-bold text-gray-700 mb-1">
                           {millionVnd > 0 ? millionVnd : 0}
                         </span>
 
                         {/* Bar */}
                         <div
                           style={{ height: `${barHeightPercent}%` }}
-                          className="w-full max-w-[36px] bg-sky-300 hover:bg-sky-400 border border-sky-400 rounded-t transition-all duration-200"
+                          className="w-full max-w-[32px] bg-sky-400 hover:bg-sky-500 border border-sky-500 rounded-t transition-all duration-200"
                         />
 
                         {/* X-axis label */}
-                        <span className="text-[10px] font-medium text-gray-500 mt-2 truncate w-full text-center">
+                        <span className="text-[9px] font-medium text-gray-500 mt-2 truncate w-full text-center">
                           {shortLabel}
                         </span>
                       </div>
@@ -436,9 +487,9 @@ export default function AdminStatisticsPage() {
               <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
-                  <span>Dữ liệu được đối soát tự động từ CSDL đơn hàng Laptop88</span>
+                  <span>Dữ liệu được đối soát tự động từ CSDL MySQL Laptop88</span>
                 </div>
-                <span>Cập nhật mới nhất</span>
+                <span>Cập nhật trực tiếp</span>
               </div>
             </div>
           </div>

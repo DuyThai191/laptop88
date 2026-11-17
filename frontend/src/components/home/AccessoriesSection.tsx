@@ -1,7 +1,55 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { ACCESSORIES_PRODUCTS } from "@/data/mock-data";
 import { formatPrice } from "@/lib/utils";
+
+interface AccessoryItem {
+  id: number;
+  name: string;
+  slug: string;
+  specs: string;
+  price: number;
+  imageUrl: string;
+  type: string;
+}
+
+const ACCESSORIES_PRODUCTS: AccessoryItem[] = [
+  {
+    id: 201,
+    name: "PC88 Intel VP2/VP3",
+    slug: "pc88-intel-vp2-vp3",
+    specs: "i3-9100 - RAM 8GB - SSD 240GB",
+    price: 8969000,
+    imageUrl: "/images/products/pc88.svg",
+    type: "Bộ máy PC",
+  },
+  {
+    id: 202,
+    name: "Chuột S88 Office M1",
+    slug: "chuot-s88-office-m1",
+    specs: "Phụ kiện máy tính văn phòng",
+    price: 55000,
+    imageUrl: "/images/products/chuot-s88.svg",
+    type: "Phụ kiện",
+  },
+  {
+    id: 203,
+    name: "Honeywell Moxie V50",
+    slug: "honeywell-moxie-v50",
+    specs: "Thông tin chi tiết: chính hãng",
+    price: 99000,
+    imageUrl: "/images/products/honeywell-moxie.svg",
+    type: "Phụ kiện",
+  },
+  {
+    id: 204,
+    name: "Camera Ezviz C6N Pro",
+    slug: "camera-ezviz-c6n-pro",
+    specs: "Độ phân giải 3MP 2K siêu nét",
+    price: 429000,
+    imageUrl: "/images/products/camera-ezviz.svg",
+    type: "Camera",
+  },
+];
 
 export default function AccessoriesSection() {
   return (

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { HOT_PRODUCTS, STUDENT_OFFICE_PRODUCTS } from "@/data/mock-data";
 import { formatPrice } from "@/lib/utils";
 import { Product } from "@/types";
 import {
@@ -19,13 +18,10 @@ import {
   Image as ImageIcon,
   AlertCircle,
   RefreshCw,
+  Tag,
 } from "lucide-react";
 
-// Dữ liệu ban đầu đảm bảo không trùng lặp ID
-const ALL_MOCK_RAW = [...HOT_PRODUCTS, ...STUDENT_OFFICE_PRODUCTS];
-const INITIAL_PRODUCTS: Product[] = Array.from(
-  new Map(ALL_MOCK_RAW.map((p) => [p.id, p])).values()
-);
+const INITIAL_PRODUCTS: Product[] = [];
 
 const BRANDS = ["Dell", "HP", "Lenovo", "Asus", "Acer", "MSI", "Apple"];
 
@@ -47,6 +43,25 @@ const PRESET_IMAGES = [
   { label: "MSI Modern", url: "/images/products/msi-modern.svg" },
 ];
 
+const COMMON_SPEC_SUGGESTIONS = [
+  "CPU",
+  "RAM",
+  "Ổ cứng",
+  "Card đồ họa",
+  "Màn hình",
+  "Cổng giao tiếp",
+  "Bàn phím",
+  "Audio",
+  "Pin",
+  "Trọng lượng",
+  "Hệ điều hành",
+];
+
+interface ProductSpecItem {
+  name: string;
+  value: string;
+}
+
 interface ProductFormData {
   id?: number;
   name: string;
@@ -56,13 +71,21 @@ interface ProductFormData {
   price: number;
   stock: number;
   description: string;
-  imageUrl: string;
-  cpu: string;
-  ram: string;
-  storage: string;
-  screen: string;
-  gpu: string;
+  images: string[];
+  specs: ProductSpecItem[];
 }
+
+const DEFAULT_SPECS: ProductSpecItem[] = [
+  { name: "CPU", value: "Intel Core i5-1334U" },
+  { name: "RAM", value: "16GB DDR4" },
+  { name: "Ổ cứng", value: "512GB SSD NVMe" },
+  { name: "Card đồ họa", value: "Intel Iris Xe" },
+  { name: "Màn hình", value: "15.6 inch FHD IPS" },
+  { name: "Cổng giao tiếp", value: "2x USB Type-A, 1x Type-C, 1x HDMI" },
+  { name: "Bàn phím", value: "Bàn phím tiêu chuẩn có LED" },
+  { name: "Pin", value: "3 cell 41Wh" },
+  { name: "Trọng lượng", value: "1.65 kg" },
+];
 
 const EMPTY_FORM: ProductFormData = {
   name: "",
@@ -72,12 +95,8 @@ const EMPTY_FORM: ProductFormData = {
   price: 16500000,
   stock: 10,
   description: "",
-  imageUrl: "/images/products/dell-15.svg",
-  cpu: "Intel Core i5-1334U",
-  ram: "16GB DDR4",
-  storage: "512GB SSD NVMe",
-  screen: "15.6 inch FHD IPS",
-  gpu: "Intel Iris Xe",
+  images: ["/images/products/dell-15.svg"],
+  specs: DEFAULT_SPECS,
 };
 
 export default function AdminProductsPage() {
@@ -179,13 +198,49 @@ export default function AdminProductsPage() {
   };
 
   const handleOpenEditModal = (p: Product) => {
-    const getSpec = (key: string) => {
-      if (!p.specs) return "";
-      const found = Object.keys(p.specs).find(
-        (k) => k.toLowerCase() === key.toLowerCase()
+    // Chuẩn bị danh sách ảnh
+    const loadedImages =
+      p.images && p.images.length > 0
+        ? [...p.images]
+        : ["/images/products/dell-15.svg"];
+
+    // Chuẩn bị danh sách thông số kỹ thuật động (tự động chuẩn hóa và gộp từ đồng nghĩa)
+    const loadedSpecs: ProductSpecItem[] = [];
+    if (p.specs && typeof p.specs === "object") {
+      Object.entries(p.specs).forEach(([k, v]) => {
+        if (v && String(v).trim().length > 0) {
+          let normalizedName = k.trim();
+          const lk = normalizedName.toLowerCase();
+          if (lk === "cpu") normalizedName = "CPU";
+          else if (lk === "ram") normalizedName = "RAM";
+          else if (lk === "storage" || lk === "ssd") normalizedName = "Ổ cứng";
+          else if (lk === "gpu" || lk === "vga") normalizedName = "Card đồ họa";
+          else if (lk === "screen") normalizedName = "Màn hình";
+          else if (lk === "keyboard") normalizedName = "Bàn phím";
+          else if (lk === "battery") normalizedName = "Pin";
+          else if (lk === "weight") normalizedName = "Trọng lượng";
+
+          const existing = loadedSpecs.find(
+            (s) => s.name.toLowerCase() === normalizedName.toLowerCase()
+          );
+          if (existing) {
+            if (!existing.value) existing.value = String(v);
+          } else {
+            loadedSpecs.push({ name: normalizedName, value: String(v) });
+          }
+        }
+      });
+    }
+
+    if (loadedSpecs.length === 0) {
+      loadedSpecs.push(
+        { name: "CPU", value: "" },
+        { name: "RAM", value: "" },
+        { name: "Ổ cứng", value: "" },
+        { name: "Card đồ họa", value: "" },
+        { name: "Màn hình", value: "" }
       );
-      return found ? (p.specs as Record<string, string | undefined>)[found] || "" : "";
-    };
+    }
 
     setFormData({
       id: p.id,
@@ -196,15 +251,94 @@ export default function AdminProductsPage() {
       price: p.price,
       stock: p.stock,
       description: p.description || "",
-      imageUrl: p.images?.[0] || "/images/products/dell-15.svg",
-      cpu: getSpec("cpu"),
-      ram: getSpec("ram"),
-      storage: getSpec("storage"),
-      screen: getSpec("screen"),
-      gpu: getSpec("gpu"),
+      images: loadedImages,
+      specs: loadedSpecs,
     });
     setFormError("");
     setIsModalOpen(true);
+  };
+
+  // Quản lý ảnh
+  const handleAddImage = () => {
+    setFormData((prev) => ({
+      ...prev,
+      images: [...prev.images, ""],
+    }));
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setFormData((prev) => {
+      const nextImages = prev.images.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        images: nextImages.length > 0 ? nextImages : [""],
+      };
+    });
+  };
+
+  const handleImageChange = (index: number, value: string) => {
+    setFormData((prev) => {
+      const nextImages = [...prev.images];
+      nextImages[index] = value;
+      return { ...prev, images: nextImages };
+    });
+  };
+
+  const handleAddPresetImage = (url: string) => {
+    setFormData((prev) => {
+      // Nếu ô ảnh đầu tiên trống thì điền vào, ngược lại thêm mới
+      if (prev.images.length === 1 && !prev.images[0].trim()) {
+        return { ...prev, images: [url] };
+      }
+      return { ...prev, images: [...prev.images, url] };
+    });
+  };
+
+  // Quản lý thông số kỹ thuật động
+  const handleAddSpec = (name = "", value = "") => {
+    setFormData((prev) => ({
+      ...prev,
+      specs: [...prev.specs, { name, value }],
+    }));
+  };
+
+  const handleRemoveSpec = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      specs: prev.specs.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleSpecChange = (index: number, field: "name" | "value", val: string) => {
+    setFormData((prev) => {
+      const nextSpecs = [...prev.specs];
+      nextSpecs[index] = { ...nextSpecs[index], [field]: val };
+      return { ...prev, specs: nextSpecs };
+    });
+  };
+
+  const handleQuickAddSpec = (name: string) => {
+    const lName = name.toLowerCase().trim();
+    const isGpu = lName === "card đồ họa" || lName === "gpu" || lName === "vga";
+    const isCpu = lName === "cpu" || lName === "vi xử lý";
+    const isRam = lName === "ram" || lName === "bộ nhớ";
+    const isStorage = lName === "ổ cứng" || lName === "storage" || lName === "ssd";
+    const isScreen = lName === "màn hình" || lName === "screen";
+
+    const exists = formData.specs.some((s) => {
+      const sName = s.name.toLowerCase().trim();
+      if (sName === lName) return true;
+      if (isGpu && (sName === "card đồ họa" || sName === "gpu" || sName === "vga")) return true;
+      if (isCpu && (sName === "cpu" || sName === "vi xử lý")) return true;
+      if (isRam && (sName === "ram" || sName === "bộ nhớ")) return true;
+      if (isStorage && (sName === "ổ cứng" || sName === "storage" || sName === "ssd")) return true;
+      if (isScreen && (sName === "màn hình" || sName === "screen")) return true;
+      return false;
+    });
+
+    if (!exists) {
+      handleAddSpec(name, "");
+    }
   };
 
   const handleSubmitForm = async (e: React.FormEvent) => {
@@ -225,14 +359,19 @@ export default function AdminProductsPage() {
     setIsSubmitting(true);
     setFormError("");
 
+    // Lọc danh sách ảnh hợp lệ
+    const validImages = formData.images
+      .map((img) => img.trim())
+      .filter((img) => img.length > 0);
+
     // Chuẩn bị danh sách specs đúng cấu trúc SpecItem của Spring Boot
-    const specsArray = [
-      { name: "cpu", value: formData.cpu, valueNumber: null },
-      { name: "ram", value: formData.ram, valueNumber: null },
-      { name: "storage", value: formData.storage, valueNumber: null },
-      { name: "screen", value: formData.screen, valueNumber: null },
-      { name: "gpu", value: formData.gpu, valueNumber: null },
-    ].filter((s) => Boolean(s.value));
+    const validSpecs = formData.specs
+      .filter((s) => s.name.trim().length > 0 && s.value.trim().length > 0)
+      .map((s) => ({
+        name: s.name.trim(),
+        value: s.value.trim(),
+        valueNumber: null,
+      }));
 
     const payload = {
       name: formData.name.trim(),
@@ -243,8 +382,8 @@ export default function AdminProductsPage() {
       stock: formData.stock,
       description: formData.description.trim(),
       status: "ACTIVE",
-      images: [formData.imageUrl || "/images/products/dell-15.svg"],
-      specs: specsArray,
+      images: validImages.length > 0 ? validImages : ["/images/products/dell-15.svg"],
+      specs: validSpecs,
     };
 
     try {
@@ -264,9 +403,12 @@ export default function AdminProductsPage() {
       const resData = await res.json();
 
       if (res.ok && resData?.success) {
-        // Lưu thành công vào MySQL CSDL thật
         setIsModalOpen(false);
-        alert(isEdit ? "Cập nhật sản phẩm thành công vào hệ thống!" : "Thêm sản phẩm mới thành công vào hệ thống!");
+        alert(
+          isEdit
+            ? "Cập nhật sản phẩm thành công vào hệ thống!"
+            : "Thêm sản phẩm mới thành công vào hệ thống!"
+        );
         if (resData.data) {
           const newOrUpdated = resData.data;
           setProducts((prev) => {
@@ -287,12 +429,11 @@ export default function AdminProductsPage() {
             return Array.from(map.values());
           });
         }
-        // Tải lại danh sách chuẩn xác 100% từ database
         await fetchProducts();
       } else {
-        // Xử lý báo lỗi trung thực, KHÔNG giả tạo mock data
         if (res.status === 401 || res.status === 403) {
-          const err = "Lỗi 403: Phiên làm việc đã hết hạn hoặc bạn chưa đăng nhập tài khoản Quản trị viên (admin@laptop88.vn)!";
+          const err =
+            "Lỗi 403: Phiên làm việc đã hết hạn hoặc bạn chưa đăng nhập tài khoản Quản trị viên (admin@laptop88.vn)!";
           setFormError(err);
           alert(err);
         } else {
@@ -307,7 +448,8 @@ export default function AdminProductsPage() {
         }
       }
     } catch {
-      const err = "Không thể kết nối đến máy chủ Backend Spring Boot (cổng 8080). Vui lòng kiểm tra dịch vụ backend đang chạy!";
+      const err =
+        "Không thể kết nối đến máy chủ Backend Spring Boot (cổng 8080). Vui lòng kiểm tra dịch vụ backend đang chạy!";
       setFormError(err);
       alert(err);
     } finally {
@@ -347,7 +489,6 @@ export default function AdminProductsPage() {
     if (!currentProd) return;
     const newStatus = currentProd.status === "ACTIVE" ? "HIDDEN" : "ACTIVE";
 
-    // Optimistic UI update
     setProducts((prev) =>
       prev.map((p) => (p.id === id ? { ...p, status: newStatus } : p))
     );
@@ -360,7 +501,6 @@ export default function AdminProductsPage() {
         body: JSON.stringify({ status: newStatus }),
       });
       if (!res.ok) {
-        // Revert nếu lỗi
         setProducts((prev) =>
           prev.map((p) => (p.id === id ? { ...p, status: currentProd.status } : p))
         );
@@ -392,7 +532,6 @@ export default function AdminProductsPage() {
         body: JSON.stringify({ stock: tempStock }),
       });
       if (!res.ok && current) {
-        // Revert nếu lỗi
         setProducts((prev) =>
           prev.map((p) => (p.id === id ? { ...p, stock: current.stock } : p))
         );
@@ -421,7 +560,7 @@ export default function AdminProductsPage() {
             Quản lý sản phẩm & tồn kho
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            Thêm sản phẩm mới, chỉnh sửa thông số, điều chỉnh tồn kho và bật/tắt hiển thị trong CSDL
+            Thêm sản phẩm mới, cập nhật N ảnh gallery, cấu hình thông số kỹ thuật động và điều chỉnh tồn kho trong CSDL
           </p>
         </div>
 
@@ -518,6 +657,23 @@ export default function AdminProductsPage() {
                   const isEditing = editingStockId === product.id;
                   const isHidden = product.status === "HIDDEN";
 
+                  // Lấy nhanh thông số hiển thị ở bảng
+                  const cpu =
+                    product.specs?.cpu ||
+                    product.specs?.["CPU"] ||
+                    product.specs?.["Vi xử lý"] ||
+                    "";
+                  const ram =
+                    product.specs?.ram ||
+                    product.specs?.["RAM"] ||
+                    product.specs?.["Bộ nhớ trong"] ||
+                    "";
+                  const gpu =
+                    product.specs?.gpu ||
+                    product.specs?.["Card đồ họa"] ||
+                    product.specs?.["GPU"] ||
+                    "";
+
                   return (
                     <tr
                       key={`admin-prod-${product.id}-${index}`}
@@ -526,7 +682,7 @@ export default function AdminProductsPage() {
                       }`}
                     >
                       <td className="py-3 px-4">
-                        <div className="w-12 h-10 bg-gray-50 border border-gray-200 rounded flex items-center justify-center overflow-hidden p-0.5 shrink-0">
+                        <div className="w-12 h-10 bg-gray-50 border border-gray-200 rounded flex items-center justify-center overflow-hidden p-0.5 shrink-0 relative group">
                           {product.images && product.images[0] ? (
                             <img
                               src={product.images[0]}
@@ -536,6 +692,11 @@ export default function AdminProductsPage() {
                           ) : (
                             <Package className="w-4 h-4 text-gray-300" />
                           )}
+                          {product.images && product.images.length > 1 && (
+                            <span className="absolute bottom-0.5 right-0.5 bg-black/70 text-white text-[9px] px-1 rounded">
+                              +{product.images.length - 1}
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -544,7 +705,7 @@ export default function AdminProductsPage() {
                           {product.name}
                         </div>
                         <div className="text-[11px] text-gray-500 mt-0.5 truncate">
-                          {product.specs?.cpu || "CPU"} • {product.specs?.ram || "RAM"} • {product.specs?.gpu || "GPU"}
+                          {[cpu, ram, gpu].filter(Boolean).join(" • ") || "Chưa thiết lập thông số"}
                         </div>
                       </td>
 
@@ -659,11 +820,12 @@ export default function AdminProductsPage() {
 
       {/* Modal: Create / Edit Product */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-md max-w-2xl w-full border border-gray-200 shadow-xl overflow-hidden my-8">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg max-w-3xl w-full border border-gray-200 shadow-2xl overflow-hidden my-6">
             <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
-              <h3 className="text-sm font-bold text-gray-900">
-                {formData.id ? "Chỉnh sửa thông tin sản phẩm" : "Thêm sản phẩm laptop mới vào CSDL"}
+              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-red-600" />
+                <span>{formData.id ? "Chỉnh sửa sản phẩm & thông số CSDL" : "Thêm laptop mới vào CSDL"}</span>
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -673,7 +835,7 @@ export default function AdminProductsPage() {
               </button>
             </div>
 
-            <form noValidate onSubmit={handleSubmitForm} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+            <form noValidate onSubmit={handleSubmitForm} className="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
               {formError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2.5 rounded-md flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
@@ -681,7 +843,7 @@ export default function AdminProductsPage() {
                 </div>
               )}
 
-              {/* Basic Info */}
+              {/* 1. Basic Info */}
               <div className="space-y-3">
                 <div className="text-xs font-bold text-gray-900 uppercase tracking-wider pb-1 border-b border-gray-100">
                   1. Thông tin chung
@@ -696,7 +858,7 @@ export default function AdminProductsPage() {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Ví dụ: Lenovo LOQ 15IRH11E hoặc Dell 15 DC15250"
+                    placeholder="Ví dụ: Acer Nitro ProPanel ANV15-52-50RB hoặc Lenovo LOQ 15"
                     className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
                   />
                 </div>
@@ -792,149 +954,191 @@ export default function AdminProductsPage() {
                 </div>
               </div>
 
-              {/* Image Selection */}
-              <div className="space-y-2 pt-2">
+              {/* 2. Multiple Images Management */}
+              <div className="space-y-3 pt-2">
                 <div className="text-xs font-bold text-gray-900 uppercase tracking-wider pb-1 border-b border-gray-100 flex items-center justify-between">
-                  <span>2. Hình ảnh sản phẩm</span>
-                  <span className="text-[11px] font-normal text-gray-500">
-                    Chọn ảnh SVG chuẩn hoặc nhập đường dẫn ảnh
-                  </span>
+                  <span>2. Quản lý hình ảnh (Hỗ trợ nhiều ảnh cho Slider & Gallery)</span>
+                  <button
+                    type="button"
+                    onClick={handleAddImage}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm ảnh mới</span>
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-4 gap-2">
-                  {PRESET_IMAGES.map((img) => (
-                    <button
-                      type="button"
-                      key={img.url}
-                      onClick={() => setFormData({ ...formData, imageUrl: img.url })}
-                      className={`p-1.5 border rounded flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                        formData.imageUrl === img.url
-                          ? "border-red-600 bg-red-50/30"
-                          : "border-gray-200 hover:border-gray-300"
-                      }`}
+                {/* Gợi ý chọn ảnh mẫu nhanh */}
+                <div>
+                  <span className="text-[11px] text-gray-500 mb-1.5 block">
+                    Bấm để thêm nhanh mẫu ảnh có sẵn:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_IMAGES.map((img) => (
+                      <button
+                        type="button"
+                        key={img.url}
+                        onClick={() => handleAddPresetImage(img.url)}
+                        className="px-2 py-1 text-[11px] border border-gray-200 hover:border-red-500 hover:text-red-600 rounded bg-gray-50 hover:bg-red-50/20 transition-all cursor-pointer flex items-center gap-1"
+                      >
+                        <Plus className="w-2.5 h-2.5 text-gray-400" />
+                        <span>{img.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Danh sách từng ảnh với preview */}
+                <div className="space-y-2">
+                  {formData.images.map((imgUrl, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-2.5 p-2 bg-gray-50 border border-gray-200 rounded-md"
                     >
-                      <div className="w-12 h-8 flex items-center justify-center overflow-hidden">
-                        <img src={img.url} alt={img.label} className="w-full h-full object-contain" />
+                      {/* Thumbnail Preview */}
+                      <div className="w-12 h-10 bg-white border border-gray-200 rounded flex items-center justify-center overflow-hidden shrink-0">
+                        {imgUrl ? (
+                          <img
+                            src={imgUrl}
+                            alt={`Preview ${idx + 1}`}
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                              (e.target as HTMLElement).style.display = "none";
+                            }}
+                          />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 text-gray-300" />
+                        )}
                       </div>
-                      <span className="text-[10px] text-gray-700 truncate w-full text-center">
-                        {img.label}
-                      </span>
-                    </button>
+
+                      {/* Input URL */}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span className="text-[11px] font-semibold text-gray-700">
+                            Ảnh {idx + 1}:
+                          </span>
+                          {idx === 0 && (
+                            <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded">
+                              Ảnh đại diện (Cover)
+                            </span>
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          value={imgUrl}
+                          onChange={(e) => handleImageChange(idx, e.target.value)}
+                          placeholder="Nhập link ảnh (VD: /images/products/acer-nitro-v.jpg hoặc link https://...)"
+                          className="w-full h-7 px-2 text-xs bg-white border border-gray-300 rounded focus:outline-none focus:border-red-600 font-mono text-gray-700"
+                        />
+                      </div>
+
+                      {/* Nút xóa ảnh */}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(idx)}
+                        disabled={formData.images.length <= 1}
+                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer shrink-0"
+                        title="Xóa ảnh này"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   ))}
                 </div>
-
-                <div className="mt-2 flex items-center gap-3 p-2 bg-gray-50 border border-gray-200 rounded-md">
-                  <div className="w-14 h-12 bg-white border border-gray-200 rounded flex items-center justify-center overflow-hidden shrink-0">
-                    {formData.imageUrl ? (
-                      <img
-                        src={formData.imageUrl}
-                        alt="Xem trước ảnh"
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <ImageIcon className="w-5 h-5 text-gray-300" />
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <label className="block text-[11px] font-semibold text-gray-700 mb-0.5">
-                      Đường dẫn file ảnh sản phẩm:
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.imageUrl}
-                      onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                      placeholder="Ví dụ: /images/products/acer-nitro-v-15.png hoặc link online"
-                      className="w-full h-7.5 px-2.5 text-xs bg-white border border-gray-300 rounded focus:outline-none focus:border-red-600 font-mono text-gray-700"
-                    />
-                  </div>
-                </div>
               </div>
 
-              {/* Hardware Specs */}
+              {/* 3. Dynamic Specifications (EAV Pattern) */}
               <div className="space-y-3 pt-2">
-                <div className="text-xs font-bold text-gray-900 uppercase tracking-wider pb-1 border-b border-gray-100">
-                  3. Cấu hình phần cứng (Thông số kỹ thuật)
+                <div className="text-xs font-bold text-gray-900 uppercase tracking-wider pb-1 border-b border-gray-100 flex items-center justify-between">
+                  <span>3. Thông số kỹ thuật chi tiết (Động theo CSDL)</span>
+                  <button
+                    type="button"
+                    onClick={() => handleAddSpec("", "")}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm thông số</span>
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Bộ vi xử lý (CPU)
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.cpu}
-                      onChange={(e) => setFormData({ ...formData, cpu: e.target.value })}
-                      placeholder="VD: Intel Core i5-13500H hoặc AMD Ryzen 7"
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
-                    />
+                {/* Quick Add Suggestion Chips */}
+                <div>
+                  <span className="text-[11px] text-gray-500 mb-1.5 block">
+                    Bấm để thêm nhanh các loại thông số phổ biến:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {COMMON_SPEC_SUGGESTIONS.map((sug) => {
+                      const alreadyAdded = formData.specs.some(
+                        (s) => s.name.toLowerCase().trim() === sug.toLowerCase().trim()
+                      );
+                      return (
+                        <button
+                          type="button"
+                          key={sug}
+                          onClick={() => handleQuickAddSpec(sug)}
+                          disabled={alreadyAdded}
+                          className={`px-2 py-0.5 text-[11px] rounded transition-all cursor-pointer flex items-center gap-1 ${
+                            alreadyAdded
+                              ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                              : "bg-amber-50/60 border border-amber-300 text-amber-800 hover:bg-amber-100"
+                          }`}
+                        >
+                          <Tag className="w-2.5 h-2.5" />
+                          <span>+ {sug}</span>
+                        </button>
+                      );
+                    })}
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Bộ nhớ trong (RAM)
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.ram}
-                      onChange={(e) => setFormData({ ...formData, ram: e.target.value })}
-                      placeholder="VD: 16GB DDR5 5200MHz"
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
-                    />
-                  </div>
+                {/* Spec Key-Value Rows */}
+                <div className="space-y-2 border border-gray-200 rounded-md p-2.5 bg-gray-50/50 max-h-72 overflow-y-auto">
+                  {formData.specs.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={item.name}
+                        onChange={(e) => handleSpecChange(idx, "name", e.target.value)}
+                        placeholder="Tên thông số (VD: CPU, Cổng giao tiếp...)"
+                        className="w-1/3 min-w-[120px] h-7.5 px-2.5 text-xs bg-white border border-gray-300 rounded font-semibold text-gray-700 focus:outline-none focus:border-red-600"
+                      />
+                      <input
+                        type="text"
+                        value={item.value}
+                        onChange={(e) => handleSpecChange(idx, "value", e.target.value)}
+                        placeholder="Giá trị (VD: Intel Core i5, 16GB, 2x USB Type-A...)"
+                        className="flex-1 h-7.5 px-2.5 text-xs bg-white border border-gray-300 rounded text-gray-800 focus:outline-none focus:border-red-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSpec(idx)}
+                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer shrink-0"
+                        title="Xóa thông số này"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
 
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Ổ cứng lưu trữ (SSD)
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.storage}
-                      onChange={(e) => setFormData({ ...formData, storage: e.target.value })}
-                      placeholder="VD: 512GB SSD NVMe PCIe"
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Card đồ họa (GPU)
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.gpu}
-                      onChange={(e) => setFormData({ ...formData, gpu: e.target.value })}
-                      placeholder="VD: NVIDIA GeForce RTX 4050 6GB"
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
-                    />
-                  </div>
-
-                  <div className="col-span-2">
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Màn hình hiển thị
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.screen}
-                      onChange={(e) => setFormData({ ...formData, screen: e.target.value })}
-                      placeholder="VD: 15.6 inch FHD 144Hz IPS 100% sRGB"
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
-                    />
-                  </div>
+                  {formData.specs.length === 0 && (
+                    <div className="py-4 text-center text-xs text-gray-400">
+                      Chưa có thông số nào. Nhấn "+ Thêm thông số" hoặc bấm các thẻ gợi ý bên trên.
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Description */}
+              {/* 4. Description */}
               <div className="space-y-1 pt-2">
                 <label className="block text-xs font-semibold text-gray-700">
-                  Mô tả sản phẩm & Đặc điểm nổi bật
+                  4. Mô tả sản phẩm & Đặc điểm nổi bật
                 </label>
                 <textarea
                   rows={3}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Nhập thông tin giới thiệu, các ưu điểm của sản phẩm..."
-                  className="w-full p-2.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                  className="w-full p-2.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 leading-relaxed"
                 />
               </div>
 

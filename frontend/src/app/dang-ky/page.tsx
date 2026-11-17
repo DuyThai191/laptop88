@@ -78,6 +78,7 @@ export default function RegisterPage() {
               <input
                 type="text"
                 required
+                suppressHydrationWarning
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Nguyễn Văn A"
@@ -95,6 +96,7 @@ export default function RegisterPage() {
               <input
                 type="email"
                 required
+                suppressHydrationWarning
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@gmail.com"
@@ -112,6 +114,7 @@ export default function RegisterPage() {
               <input
                 type="tel"
                 required
+                suppressHydrationWarning
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0987654321"
@@ -130,6 +133,7 @@ export default function RegisterPage() {
                 type="password"
                 required
                 minLength={8}
+                suppressHydrationWarning
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -142,6 +146,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
+            suppressHydrationWarning
             className="w-full h-10 mt-2 bg-[#ce181e] hover:bg-[#b01318] disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>{loading ? "Đang tạo tài khoản..." : "Đăng ký thành viên"}</span>

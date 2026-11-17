@@ -13,24 +13,21 @@ import {
   Gamepad2,
   FileText,
   SlidersHorizontal,
+  Usb,
+  Keyboard,
+  Volume2,
+  Battery,
+  Scale,
+  Sparkles,
 } from "lucide-react";
-import { HOT_PRODUCTS, STUDENT_OFFICE_PRODUCTS } from "@/data/mock-data";
 import { formatPrice } from "@/lib/utils";
 import AddToCartActions from "@/components/product/AddToCartActions";
+import ProductGallery from "@/components/product/ProductGallery";
 import { Product } from "@/types";
-
-const ALL_PRODUCTS = [...HOT_PRODUCTS, ...STUDENT_OFFICE_PRODUCTS];
-
-export function generateStaticParams() {
-  return ALL_PRODUCTS.map((p) => ({
-    slug: p.slug,
-  }));
-}
 
 export const dynamicParams = true;
 
 async function getProduct(slug: string): Promise<Product | null> {
-  // 1. Thử gọi backend API lấy sản phẩm mới nhất từ CSDL
   try {
     const res = await fetch(`http://localhost:8080/api/products/${slug}`, {
       cache: "no-store",
@@ -59,12 +56,42 @@ async function getProduct(slug: string): Promise<Product | null> {
       }
     }
   } catch {
-    // Backend offline hoặc chưa có kết nối -> fallback
+    // Backend offline hoặc lỗi
   }
 
-  // 2. Fallback sang mock data
-  const fallback = ALL_PRODUCTS.find((p) => p.slug === slug);
-  return fallback || null;
+  return null;
+}
+
+// Helper tìm giá trị thông số theo các từ khóa
+function findSpecValue(
+  specs: Record<string, string | undefined> | undefined,
+  keywords: string[]
+): string | undefined {
+  if (!specs) return undefined;
+  for (const [k, v] of Object.entries(specs)) {
+    if (!v) continue;
+    const lowerKey = k.toLowerCase().trim();
+    if (keywords.some((kw) => lowerKey === kw.toLowerCase() || lowerKey.includes(kw.toLowerCase()))) {
+      return String(v);
+    }
+  }
+  return undefined;
+}
+
+// Icon tương ứng cho các loại thông số phổ biến
+function getSpecIcon(key: string) {
+  const k = key.toLowerCase();
+  if (k.includes("cpu") || k.includes("vi xử lý") || k.includes("chip")) return Cpu;
+  if (k.includes("ram") || k.includes("bộ nhớ")) return Layers;
+  if (k.includes("ổ cứng") || k.includes("storage") || k.includes("ssd") || k.includes("hdd")) return HardDrive;
+  if (k.includes("card") || k.includes("gpu") || k.includes("đồ họa") || k.includes("vga")) return Gamepad2;
+  if (k.includes("màn hình") || k.includes("screen") || k.includes("display")) return Monitor;
+  if (k.includes("cổng") || k.includes("port") || k.includes("usb") || k.includes("hdmi")) return Usb;
+  if (k.includes("bàn phím") || k.includes("keyboard")) return Keyboard;
+  if (k.includes("loa") || k.includes("audio") || k.includes("âm thanh")) return Volume2;
+  if (k.includes("pin") || k.includes("battery")) return Battery;
+  if (k.includes("trọng lượng") || k.includes("cân nặng") || k.includes("weight")) return Scale;
+  return SlidersHorizontal;
 }
 
 export default async function ProductDetailPage({
@@ -86,91 +113,83 @@ export default async function ProductDetailPage({
         )
       : 0;
 
-  const specsList = [
-    { label: "Vi xử lý (CPU)", value: product.specs.cpu, icon: Cpu },
-    { label: "Bộ nhớ trong (RAM)", value: product.specs.ram, icon: Layers },
-    { label: "Ổ cứng (Storage)", value: product.specs.storage, icon: HardDrive },
-    { label: "Màn hình", value: product.specs.screen, icon: Monitor },
-    { label: "Card đồ họa (GPU)", value: product.specs.gpu, icon: Gamepad2 },
-    ...Object.entries(product.specs)
-      .filter(([k]) => !["cpu", "ram", "storage", "screen", "gpu"].includes(k.toLowerCase()))
-      .map(([k, v]) => ({ label: k, value: v, icon: SlidersHorizontal })),
-  ].filter((s) => Boolean(s.value));
+  // Lấy các thông số tóm tắt nổi bật (CPU, RAM, Ổ cứng, Card đồ họa)
+  const cpuSummary = findSpecValue(product.specs, ["cpu", "vi xử lý"]) || "Intel / AMD";
+  const ramSummary = findSpecValue(product.specs, ["ram", "bộ nhớ"]) || "16GB";
+  const storageSummary = findSpecValue(product.specs, ["ổ cứng", "storage", "ssd"]) || "512GB SSD";
+  const gpuSummary = findSpecValue(product.specs, ["gpu", "card đồ họa", "vga", "đồ họa"]) || "NVIDIA / Intel";
+
+  // Chuẩn hóa và khử trùng lặp các tên đồng nghĩa (VD: "gpu" và "Card đồ họa" gộp thành 1 dòng duy nhất)
+  const normalizedSpecsMap = new Map<string, string>();
+  if (product.specs && typeof product.specs === "object") {
+    for (const [k, v] of Object.entries(product.specs)) {
+      if (!v || !String(v).trim()) continue;
+      let standardKey = k.trim();
+      const lk = standardKey.toLowerCase();
+      if (lk === "cpu" || lk.includes("vi xử lý")) standardKey = "Vi xử lý (CPU)";
+      else if (lk === "ram" || lk.includes("bộ nhớ")) standardKey = "Bộ nhớ trong (RAM)";
+      else if (lk === "storage" || lk.includes("ổ cứng") || lk === "ssd") standardKey = "Ổ cứng lưu trữ";
+      else if (lk === "gpu" || lk === "vga" || lk.includes("card đồ họa") || lk.includes("đồ họa")) standardKey = "Card đồ họa (GPU)";
+      else if (lk === "screen" || lk.includes("màn hình")) standardKey = "Màn hình";
+      else if (lk === "keyboard" || lk.includes("bàn phím")) standardKey = "Bàn phím";
+      else if (lk === "battery" || lk.includes("pin")) standardKey = "Pin";
+      else if (lk === "weight" || lk.includes("trọng lượng") || lk.includes("cân nặng")) standardKey = "Trọng lượng";
+
+      if (!normalizedSpecsMap.has(standardKey)) {
+        normalizedSpecsMap.set(standardKey, String(v));
+      }
+    }
+  }
+  const allSpecsEntries = Array.from(normalizedSpecsMap.entries());
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-4">
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 text-xs text-gray-500 mb-4">
-        <Link href="/" className="hover:text-red-600">Trang chủ</Link>
-        <ChevronRight className="w-3 h-3 text-gray-400" />
-        <Link href="/laptop" className="hover:text-red-600">Laptop</Link>
+      <nav className="flex items-center gap-1.5 text-xs text-gray-500 mb-4 overflow-x-auto whitespace-nowrap pb-1">
+        <Link href="/" className="hover:text-red-600 transition-colors">Trang chủ</Link>
+        <ChevronRight className="w-3 h-3 text-gray-400 shrink-0" />
+        <Link href="/laptop" className="hover:text-red-600 transition-colors">Laptop</Link>
         {product.brand && (
           <>
-            <ChevronRight className="w-3 h-3 text-gray-400" />
-            <Link href={`/laptop?brand=${product.brand}`} className="hover:text-red-600">
+            <ChevronRight className="w-3 h-3 text-gray-400 shrink-0" />
+            <Link href={`/laptop?brand=${product.brand}`} className="hover:text-red-600 transition-colors">
               {product.brand}
             </Link>
           </>
         )}
-        <ChevronRight className="w-3 h-3 text-gray-400" />
+        <ChevronRight className="w-3 h-3 text-gray-400 shrink-0" />
         <span className="font-semibold text-gray-800 truncate">{product.name}</span>
       </nav>
 
-      {/* Main Product Info (2 columns) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 bg-white border border-gray-200 rounded-md p-5 mb-6">
-        {/* Col 1: Images (5 cols) */}
-        <div className="md:col-span-5 flex flex-col gap-3">
-          <div className="w-full aspect-[4/3] bg-gray-50 border border-gray-100 rounded-md flex items-center justify-center text-gray-400 relative overflow-hidden">
-            {product.images && product.images.length > 0 && product.images[0] ? (
-              <img
-                src={product.images[0]}
-                alt={product.name}
-                className="w-full h-full object-contain p-4"
-              />
-            ) : (
-              <div className="flex flex-col items-center justify-center">
-                <svg className="w-16 h-16 text-gray-300 stroke-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <rect width="20" height="14" x="2" y="3" rx="2" />
-                  <line x1="8" x2="16" y1="21" y2="21" />
-                  <line x1="12" x2="12" y1="17" y2="21" />
-                </svg>
-                <span className="text-xs font-medium text-gray-500 mt-2">
-                  Ảnh sản phẩm chính thức
-                </span>
-              </div>
-            )}
-          </div>
+      {/* Main Product Info (2 columns: Gallery + Details) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white border border-gray-200 rounded-lg p-5 mb-6 shadow-2xs">
+        {/* Col 1: Product Image Gallery (5 cols) */}
+        <div className="lg:col-span-5 flex flex-col justify-start">
+          <ProductGallery images={product.images} productName={product.name} />
 
-          <div className="grid grid-cols-4 gap-2">
-            {[1, 2, 3, 4].map((i) => {
-              const currentImg = product.images?.[i - 1] || product.images?.[0];
-              return (
-                <div
-                  key={i}
-                  className={`aspect-square bg-gray-50 border rounded flex items-center justify-center overflow-hidden p-1 ${
-                    i === 1 ? "border-red-500" : "border-gray-200"
-                  }`}
-                >
-                  {currentImg ? (
-                    <img
-                      src={currentImg}
-                      alt={`${product.name} góc ${i}`}
-                      className="w-full h-full object-contain opacity-80 hover:opacity-100 transition-opacity"
-                    />
-                  ) : (
-                    <span className="text-[10px] text-gray-400">Góc {i}</span>
-                  )}
-                </div>
-              );
-            })}
+          {/* Cam kết bán hàng bên dưới ảnh */}
+          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3.5 mt-4 text-[11px] text-gray-600">
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Bảo hành chính hãng</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <RefreshCw className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Đổi mới 15 ngày</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Truck className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Giao toàn quốc</span>
+            </div>
           </div>
         </div>
 
-        {/* Col 2: Info & Purchasing (7 cols) */}
-        <div className="md:col-span-7 flex flex-col justify-between">
+        {/* Col 2: Info, Specs Summary & Actions (7 cols) */}
+        <div className="lg:col-span-7 flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[11px] font-bold px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+            {/* Badges & Title */}
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
+              <span className="text-[11px] font-bold px-2 py-0.5 bg-gray-100 text-gray-800 rounded">
                 {product.brand}
               </span>
               {product.categoryName && (
@@ -190,65 +209,86 @@ export default async function ProductDetailPage({
               )}
             </div>
 
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight mb-3">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight mb-3 leading-snug">
               {product.name}
             </h1>
 
             {/* Price Box */}
-            <div className="bg-red-50/50 border border-red-100 rounded-md p-3.5 mb-4 flex items-baseline gap-3">
-              <span className="text-2xl font-black text-red-600">
+            <div className="bg-amber-50/40 border border-amber-200 rounded-lg p-3.5 mb-4 flex items-baseline gap-3 flex-wrap">
+              <span className="text-2xl sm:text-3xl font-black text-amber-600">
                 {formatPrice(product.price)}
               </span>
               {product.originalPrice > product.price && (
                 <>
                   <span className="text-sm text-gray-400 line-through">
-                    {formatPrice(product.originalPrice)}
+                    Giá gốc: {formatPrice(product.originalPrice)}
                   </span>
-                  <span className="text-xs font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
+                  <span className="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
                     -{discountPercent}%
                   </span>
                 </>
               )}
+              <span className="text-xs font-semibold px-2 py-0.5 bg-white border border-gray-200 text-gray-700 rounded ml-auto">
+                Mới 100%
+              </span>
             </div>
 
-            {/* Quick Specs List */}
-            <div className="border border-gray-200 rounded-md p-3 text-xs space-y-1.5 mb-5 bg-gray-50/50">
-              <div className="font-bold text-gray-800 mb-1">Cấu hình tiêu chuẩn:</div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">Bộ vi xử lý (CPU):</span>
-                <span className="font-semibold text-gray-800">{product.specs.cpu || "Intel Core"}</span>
+            {/* Tóm tắt cấu hình nổi bật với Badge viền cam đặc trưng Laptop88 */}
+            <div className="mb-5">
+              <div className="text-xs text-amber-700 font-semibold mb-2 flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Cấu hình nổi bật của máy:</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-gray-100">
-                <span className="text-gray-500">Bộ nhớ (RAM & Ổ cứng):</span>
-                <span className="font-semibold text-gray-800">
-                  {product.specs.ram || "8GB"} {product.specs.storage ? `/ ${product.specs.storage}` : ""}
-                </span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-gray-500">Màn hình & Đồ họa:</span>
-                <span className="font-semibold text-gray-800">
-                  {product.specs.screen || "15.6 inch"} {product.specs.gpu ? `• ${product.specs.gpu}` : ""}
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
+                  <span className="w-20 text-gray-500 font-medium shrink-0">CPU:</span>
+                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
+                    {cpuSummary}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
+                  <span className="w-20 text-gray-500 font-medium shrink-0">RAM:</span>
+                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
+                    {ramSummary}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
+                  <span className="w-20 text-gray-500 font-medium shrink-0">Ổ cứng:</span>
+                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
+                    {storageSummary}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
+                  <span className="w-20 text-gray-500 font-medium shrink-0">Card đồ họa:</span>
+                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
+                    {gpuSummary}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Interactive Add To Cart / Buy Now / So sánh actions */}
+            {/* Interactive Add To Cart / Buy Now actions */}
             <AddToCartActions productId={product.id} product={product} />
           </div>
 
-          {/* Retail Commitments */}
-          <div className="grid grid-cols-3 gap-2 border-t border-gray-200 pt-4 text-[11px] text-gray-600 mt-5">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-red-600 shrink-0" />
-              <span>Bảo hành 12 tháng chính hãng</span>
+          {/* Hộp Thông tin bảo hành & Giao hàng chuẩn phong cách Laptop88 */}
+          <div className="mt-5 p-3.5 bg-gray-50 border border-gray-200 rounded-lg text-xs space-y-2">
+            <div className="font-bold text-gray-800 flex items-center gap-1.5 pb-1 border-b border-gray-200">
+              <ShieldCheck className="w-4 h-4 text-green-600" />
+              <span>Chính sách bán hàng & Thông tin bảo hành:</span>
             </div>
-            <div className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4 text-red-600 shrink-0" />
-              <span>Đổi mới trong 15 ngày lỗi NSX</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-red-600 shrink-0" />
-              <span>Giao hàng toàn quốc</span>
+            <div className="text-gray-600 space-y-1 text-[11px] leading-relaxed">
+              <p className="flex items-center gap-1.5 text-green-700 font-medium">
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                Bảo hành chính hãng 12 - 24 tháng theo tiêu chuẩn nhà sản xuất.
+              </p>
+              <p className="flex items-center gap-1.5 text-green-700 font-medium">
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                MIỄN PHÍ GIAO HÀNG TẬN NHÀ: Đơn hàng &gt; 4.000.000đ miễn phí bán kính 5km.
+              </p>
+              <p className="text-gray-500">
+                Hỗ trợ trả góp 0% qua thẻ tín dụng, thủ tục nhanh chóng lấy máy ngay trong ngày.
+              </p>
             </div>
           </div>
         </div>
@@ -257,9 +297,9 @@ export default async function ProductDetailPage({
       {/* Description & Detailed Specs Sections (2 columns) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Product Description (7 cols) */}
-        <div className="lg:col-span-7 bg-white border border-gray-200 rounded-md p-5">
+        <div className="lg:col-span-7 bg-white border border-gray-200 rounded-lg p-5 shadow-2xs">
           <div className="flex items-center gap-2 pb-3 border-b border-gray-200 mb-4">
-            <FileText className="w-4 h-4 text-red-600" />
+            <FileText className="w-4 h-4 text-amber-600" />
             <h2 className="text-base font-bold text-gray-900 tracking-tight">
               Đặc điểm nổi bật & Đánh giá chi tiết
             </h2>
@@ -267,7 +307,7 @@ export default async function ProductDetailPage({
 
           <div className="text-xs text-gray-700 leading-relaxed space-y-3">
             {product.description ? (
-              <p className="whitespace-pre-line">{product.description}</p>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-gray-800">{product.description}</p>
             ) : (
               <>
                 <p>
@@ -275,31 +315,34 @@ export default async function ProductDetailPage({
                   <strong>{product.brand}</strong>, đáp ứng trọn vẹn nhu cầu học tập, làm việc văn phòng đa nhiệm và giải trí hàng ngày.
                 </p>
                 <p>
-                  Sở hữu vi xử lý <strong>{product.specs.cpu || "thế hệ mới"}</strong> kết hợp cùng bộ nhớ RAM{" "}
-                  <strong>{product.specs.ram || "tốc độ cao"}</strong> và ổ cứng SSD siêu tốc, máy mang lại khả năng khởi động Windows nhanh chóng, mở ứng dụng mượt mà không độ trễ.
+                  Sở hữu vi xử lý <strong>{cpuSummary}</strong> kết hợp cùng bộ nhớ RAM{" "}
+                  <strong>{ramSummary}</strong> và ổ cứng siêu tốc <strong>{storageSummary}</strong>, máy mang lại khả năng khởi động hệ điều hành tức thì và đa nhiệm mượt mà.
                 </p>
                 <p>
-                  Màn hình <strong>{product.specs.screen || "sắc nét"}</strong> với tấm nền chống chói IPS giúp bảo vệ thị lực trong suốt thời gian dài học tập và làm việc.
+                  Trang bị card đồ họa <strong>{gpuSummary}</strong> giúp tối ưu khả năng xử lý hình ảnh, chơi game mượt mà và làm việc thiết kế đồ họa hiệu quả.
                 </p>
               </>
             )}
 
-            <div className="bg-red-50/60 border border-red-200 rounded-md p-3.5 mt-4 text-[11px] text-gray-700">
-              <div className="font-bold text-red-700 mb-1">🎁 Quà tặng & Khuyến mại kèm theo:</div>
+            {/* Quà tặng kèm theo */}
+            <div className="bg-amber-50/50 border border-amber-200 rounded-md p-3.5 mt-4 text-[11px] text-gray-700">
+              <div className="font-bold text-amber-800 mb-1 flex items-center gap-1.5">
+                <span>🎁 Quà tặng & Khuyến mại kèm theo máy:</span>
+              </div>
               <ul className="list-disc pl-4 space-y-1 text-gray-600">
                 <li>Tặng Balo Laptop thời trang chống sốc cao cấp.</li>
                 <li>Tặng Chuột không dây chính hãng + Lót chuột Laptop88.</li>
                 <li>Miễn phí cài đặt phần mềm và vệ sinh laptop trọn đời máy.</li>
-                <li>Giảm 10% khi nâng cấp thêm RAM hoặc mua thêm phụ kiện.</li>
+                <li>Giảm ngay 10% khi nâng cấp thêm RAM hoặc mua thêm phụ kiện kèm máy.</li>
               </ul>
             </div>
           </div>
         </div>
 
-        {/* Right: Detailed Specs Table (5 cols) */}
-        <div className="lg:col-span-5 bg-white border border-gray-200 rounded-md p-5">
+        {/* Right: Dynamic Detailed Specs Table (5 cols) */}
+        <div className="lg:col-span-5 bg-white border border-gray-200 rounded-lg p-5 shadow-2xs">
           <div className="flex items-center gap-2 pb-3 border-b border-gray-200 mb-4">
-            <SlidersHorizontal className="w-4 h-4 text-red-600" />
+            <SlidersHorizontal className="w-4 h-4 text-amber-600" />
             <h2 className="text-base font-bold text-gray-900 tracking-tight">
               Thông số kỹ thuật chi tiết
             </h2>
@@ -308,35 +351,45 @@ export default async function ProductDetailPage({
           <div className="border border-gray-200 rounded-md overflow-hidden text-xs">
             <table className="w-full">
               <tbody className="divide-y divide-gray-200">
-                <tr className="bg-gray-50/60">
-                  <td className="py-2.5 px-3 font-medium text-gray-500 w-2/5">Thương hiệu</td>
+                <tr className="bg-gray-50/80">
+                  <td className="py-2.5 px-3 font-semibold text-gray-600 w-1/3">Thương hiệu</td>
                   <td className="py-2.5 px-3 font-bold text-gray-900">{product.brand}</td>
                 </tr>
                 {product.categoryName && (
                   <tr>
-                    <td className="py-2.5 px-3 font-medium text-gray-500">Phân khúc</td>
+                    <td className="py-2.5 px-3 font-semibold text-gray-600">Phân khúc</td>
                     <td className="py-2.5 px-3 text-gray-800 font-semibold">{product.categoryName}</td>
                   </tr>
                 )}
-                {specsList.map((spec, index) => {
-                  const Icon = spec.icon;
+
+                {/* Render toàn bộ thông số kỹ thuật động từ CSDL */}
+                {allSpecsEntries.map(([key, value], index) => {
+                  const Icon = getSpecIcon(key);
                   return (
-                    <tr key={index} className={index % 2 === 0 ? "bg-white" : "bg-gray-50/40"}>
-                      <td className="py-2.5 px-3 font-medium text-gray-500 flex items-center gap-1.5">
-                        <Icon className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                        <span>{spec.label}</span>
+                    <tr
+                      key={key}
+                      className={index % 2 === 0 ? "bg-white" : "bg-gray-50/40"}
+                    >
+                      <td className="py-2.5 px-3 font-semibold text-gray-600 align-top">
+                        <div className="flex items-center gap-1.5">
+                          <Icon className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                          <span>{key}</span>
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 text-gray-800 font-semibold">{spec.value}</td>
+                      <td className="py-2.5 px-3 text-gray-900 font-medium whitespace-pre-line leading-relaxed">
+                        {value}
+                      </td>
                     </tr>
                   );
                 })}
-                <tr className="bg-gray-50/60">
-                  <td className="py-2.5 px-3 font-medium text-gray-500">Tình trạng máy</td>
+
+                <tr className="bg-gray-50/80">
+                  <td className="py-2.5 px-3 font-semibold text-gray-600">Tình trạng máy</td>
                   <td className="py-2.5 px-3 text-green-700 font-bold">Mới 100% nguyên hộp (Fullbox)</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-3 font-medium text-gray-500">Bảo hành</td>
-                  <td className="py-2.5 px-3 text-gray-800">12 tháng chính hãng tại hệ thống Laptop88</td>
+                  <td className="py-2.5 px-3 font-semibold text-gray-600">Bảo hành</td>
+                  <td className="py-2.5 px-3 text-gray-800 font-medium">12 tháng chính hãng tại hệ thống Laptop88</td>
                 </tr>
               </tbody>
             </table>

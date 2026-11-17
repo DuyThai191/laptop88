@@ -73,6 +73,7 @@ export default function Header() {
           <div className="relative flex items-center">
             <input
               type="text"
+              suppressHydrationWarning
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -83,6 +84,7 @@ export default function Header() {
             />
             <button
               type="submit"
+              suppressHydrationWarning
               className="absolute right-1 top-1 bottom-1 px-3.5 bg-[#ce181e] hover:bg-[#b01419] rounded-md flex items-center justify-center text-white cursor-pointer transition-colors shadow-xs"
               title="Tìm kiếm"
             >

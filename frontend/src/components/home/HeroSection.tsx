@@ -1,14 +1,108 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import { CATEGORIES_TREE } from "@/data/mock-data";
+import { ChevronRight, Layers } from "lucide-react";
+
+interface SubCategoryItem {
+  id: number;
+  name: string;
+}
+
+interface ParentCategoryItem {
+  id: number;
+  name: string;
+  categories?: SubCategoryItem[];
+}
+
+// Fallback chuẩn 100% theo CSDL MySQL (dùng khi Backend chưa khởi động)
+const DEFAULT_CATEGORIES: ParentCategoryItem[] = [
+  {
+    id: 1,
+    name: "Máy tính xách tay",
+    categories: [
+      { id: 101, name: "Laptop Mới" },
+      { id: 102, name: "Laptop Gaming" },
+      { id: 103, name: "Laptop Văn phòng" },
+      { id: 104, name: "Laptop Đồ họa" },
+      { id: 105, name: "Laptop Mỏng nhẹ" },
+    ],
+  },
+  {
+    id: 2,
+    name: "Linh kiện PC",
+    categories: [
+      { id: 201, name: "CPU - Bộ vi xử lý" },
+      { id: 202, name: "RAM máy tính" },
+      { id: 203, name: "Ổ cứng SSD" },
+    ],
+  },
+  {
+    id: 3,
+    name: "PC - Máy tính để bàn",
+    categories: [
+      { id: 301, name: "PC Văn phòng S88" },
+      { id: 302, name: "PC Gaming" },
+    ],
+  },
+  {
+    id: 4,
+    name: "Màn hình máy tính",
+    categories: [],
+  },
+  {
+    id: 5,
+    name: "Bàn ghế gaming",
+    categories: [],
+  },
+  {
+    id: 6,
+    name: "Phụ kiện máy tính",
+    categories: [
+      { id: 601, name: "Chuột máy tính" },
+      { id: 602, name: "Bàn phím cơ" },
+    ],
+  },
+  {
+    id: 7,
+    name: "Phụ kiện điện thoại",
+    categories: [],
+  },
+  {
+    id: 8,
+    name: "Máy tính bảng",
+    categories: [],
+  },
+];
 
 export default function HeroSection() {
+  const [categories, setCategories] = useState<ParentCategoryItem[]>(DEFAULT_CATEGORIES);
   const [hoveredCategory, setHoveredCategory] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const activeCat = CATEGORIES_TREE.find((c) => c.id === hoveredCategory);
+  useEffect(() => {
+    // Gọi trực tiếp API Backend lấy danh mục sống từ MySQL
+    fetch("/api/categories")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
+          const mapped: ParentCategoryItem[] = json.data.map((p: any) => ({
+            id: p.id,
+            name: p.name,
+            categories: (p.categories || []).map((c: any) => ({
+              id: c.id,
+              name: c.name,
+            })),
+          }));
+          setCategories(mapped);
+        }
+      })
+      .catch(() => {
+        // Nếu Backend chưa bật, dùng DEFAULT_CATEGORIES
+      });
+  }, []);
+
+  const activeCat = categories.find((c) => c.id === hoveredCategory);
 
   return (
     <section className="pt-3 pb-2">
@@ -17,11 +111,11 @@ export default function HeroSection() {
         <div className="grid grid-cols-12 gap-3.5 relative">
           {/* Col 1: Vertical Category Menu (Width: 3 cols = 260px) */}
           <div
-            className="col-span-12 lg:col-span-3 bg-white border border-gray-200 rounded-md shadow-2xs relative z-20"
+            className="col-span-12 lg:col-span-3 bg-white border border-gray-200 rounded-md shadow-2xs relative z-20 min-h-[340px] flex flex-col justify-between"
             onMouseLeave={() => setHoveredCategory(null)}
           >
             <ul className="divide-y divide-gray-100 text-xs">
-              {CATEGORIES_TREE.map((cat) => {
+              {categories.map((cat) => {
                 const isHovered = hoveredCategory === cat.id;
                 return (
                   <li

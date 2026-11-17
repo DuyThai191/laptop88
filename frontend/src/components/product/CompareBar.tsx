@@ -6,13 +6,11 @@ import { useRouter } from "next/navigation";
 import { X, Plus, Search, ChevronDown, ChevronUp, Trash2, ArrowRight } from "lucide-react";
 import { useCompare } from "@/lib/compare-context";
 import { formatPrice } from "@/lib/utils";
-import { HOT_PRODUCTS, STUDENT_OFFICE_PRODUCTS } from "@/data/mock-data";
 import { Product } from "@/types";
-
-const ALL_PRODUCTS: Product[] = [...HOT_PRODUCTS, ...STUDENT_OFFICE_PRODUCTS];
 
 export default function CompareBar() {
   const [mounted, setMounted] = useState(false);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const { compareItems, isOpenBar, setIsOpenBar, removeFromCompare, clearCompare, addToCompare } = useCompare();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchKeyword, setSearchKeyword] = useState("");
@@ -20,6 +18,14 @@ export default function CompareBar() {
 
   useEffect(() => {
     setMounted(true);
+    fetch("/api/products?size=48")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.data?.items && Array.isArray(json.data.items)) {
+          setAllProducts(json.data.items);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   if (!mounted || compareItems.length === 0) return null;
@@ -34,7 +40,7 @@ export default function CompareBar() {
     }
   };
 
-  const filteredSuggestions = ALL_PRODUCTS.filter((prod) => {
+  const filteredSuggestions = allProducts.filter((prod) => {
     // Không hiện sản phẩm đã có trong khung so sánh
     if (compareItems.some((item) => item.id === prod.id)) return false;
     if (!searchKeyword.trim()) return true;
