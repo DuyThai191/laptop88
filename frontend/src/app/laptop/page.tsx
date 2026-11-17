@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight, Filter, SlidersHorizontal, Search, FolderTree, X, Check, PackageOpen } from "lucide-react";
@@ -101,6 +101,17 @@ function LaptopListing() {
   const [selectedBrand, setSelectedBrand] = useState(initialBrand);
   const [selectedPriceIndex, setSelectedPriceIndex] = useState(0);
   const [sortBy, setSortBy] = useState("default");
+
+  // Danh sách thương hiệu tự động: gom các hãng mặc định và bất kỳ thương hiệu mới nào được tạo trong CSDL
+  const availableBrands = useMemo(() => {
+    const brandSet = new Set<string>(["Tất cả", "Dell", "HP", "Lenovo", "MSI", "Asus", "Acer", "Apple"]);
+    products.forEach((p) => {
+      if (p.brand && p.brand.trim()) {
+        brandSet.add(p.brand.trim());
+      }
+    });
+    return Array.from(brandSet);
+  }, [products]);
 
   // 1. Tải danh mục động trực tiếp từ CSDL Backend
   useEffect(() => {
@@ -359,7 +370,7 @@ function LaptopListing() {
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {BRANDS.map((brand) => {
+              {availableBrands.map((brand) => {
                 const isActive = selectedBrand === brand;
                 return (
                   <button

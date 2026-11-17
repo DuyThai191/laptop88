@@ -28,6 +28,7 @@ export interface Product {
   categoryName?: string;
   status: "ACTIVE" | "HIDDEN";
   images: string[];
+  colors?: string[];
   specs: {
     cpu?: string;
     ram?: string;

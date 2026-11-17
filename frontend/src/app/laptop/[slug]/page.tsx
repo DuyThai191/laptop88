@@ -19,6 +19,7 @@ import {
   Battery,
   Scale,
   Sparkles,
+  Palette,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import AddToCartActions from "@/components/product/AddToCartActions";
@@ -49,6 +50,7 @@ async function getProduct(slug: string): Promise<Product | null> {
           categoryName: d.categoryName,
           status: d.status,
           images: d.images && d.images.length > 0 ? d.images : ["/images/products/dell-15.svg"],
+          colors: Array.isArray(d.colors) ? d.colors : [],
           specs: d.specs || {},
           tags: d.tags || [],
         };
@@ -267,6 +269,50 @@ export default async function ProductDetailPage({
               </div>
             </div>
 
+            {/* Màu sắc có sẵn từ CSDL MauSac */}
+            <div className="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+              <div className="text-xs text-gray-700 font-semibold mb-2 flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Palette className="w-3.5 h-3.5 text-red-600" />
+                  <span>Màu sắc có sẵn:</span>
+                </div>
+                <span className="text-red-700 font-bold text-[11px] bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+                  {product.colors && product.colors.length > 0
+                    ? product.colors.join(", ")
+                    : "Đen tiêu chuẩn"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {(product.colors && product.colors.length > 0
+                  ? product.colors
+                  : ["Đen (Black)"]
+                ).map((c, idx) => {
+                  const cLower = c.toLowerCase();
+                  const dotColor =
+                    cLower.includes("đen") || cLower.includes("black")
+                      ? "bg-gray-900"
+                      : cLower.includes("bạc") || cLower.includes("silver")
+                      ? "bg-slate-300"
+                      : cLower.includes("xám") || cLower.includes("grey")
+                      ? "bg-stone-500"
+                      : cLower.includes("trắng") || cLower.includes("white")
+                      ? "bg-white"
+                      : cLower.includes("xanh") || cLower.includes("blue")
+                      ? "bg-blue-600"
+                      : "bg-red-600";
+                  return (
+                    <span
+                      key={idx}
+                      className="px-2.5 py-1 bg-white border border-red-500 text-gray-900 rounded text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full border border-gray-300 ${dotColor}`} />
+                      <span>{c}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Interactive Add To Cart / Buy Now actions */}
             <AddToCartActions productId={product.id} product={product} />
           </div>
@@ -341,14 +387,22 @@ export default async function ProductDetailPage({
 
         {/* Right: Dynamic Detailed Specs Table (5 cols) */}
         <div className="lg:col-span-5 bg-white border border-gray-200 rounded-lg p-5 shadow-2xs">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-200 mb-4">
-            <SlidersHorizontal className="w-4 h-4 text-amber-600" />
-            <h2 className="text-base font-bold text-gray-900 tracking-tight">
-              Thông số kỹ thuật chi tiết
-            </h2>
+          <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-amber-600" />
+              <h2 className="text-base font-bold text-gray-900 tracking-tight">
+                Thông số kỹ thuật chi tiết
+              </h2>
+            </div>
+            {allSpecsEntries.length > 5 && (
+              <span className="text-[11px] text-gray-500 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded font-medium">
+                Cuộn/vuốt để xem thêm ↓
+              </span>
+            )}
           </div>
 
-          <div className="border border-gray-200 rounded-md overflow-hidden text-xs">
+          {/* Bảng thông số có thanh cuộn / thanh kéo mượt mà */}
+          <div className="border border-gray-200 rounded-md overflow-hidden text-xs max-h-[460px] overflow-y-auto">
             <table className="w-full">
               <tbody className="divide-y divide-gray-200">
                 <tr className="bg-gray-50/80">

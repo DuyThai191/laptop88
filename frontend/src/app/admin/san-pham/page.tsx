@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { formatPrice } from "@/lib/utils";
 import { Product } from "@/types";
 import {
@@ -23,7 +23,30 @@ import {
 
 const INITIAL_PRODUCTS: Product[] = [];
 
-const BRANDS = ["Dell", "HP", "Lenovo", "Asus", "Acer", "MSI", "Apple"];
+const DEFAULT_BRAND_SUGGESTIONS = [
+  // Laptop & PC
+  "Dell",
+  "HP",
+  "Lenovo",
+  "Asus",
+  "Acer",
+  "MSI",
+  "Apple",
+  "Gigabyte",
+  // Phụ kiện: Chuột, Bàn phím, Tai nghe
+  "Logitech",
+  "Razer",
+  "Corsair",
+  "DareU",
+  "Akko",
+  "Keychron",
+  "SteelSeries",
+  // Linh kiện PC
+  "Kingston",
+  "Samsung",
+  "Intel",
+  "AMD",
+];
 
 const CATEGORIES = [
   { id: 101, name: "Laptop Mới" },
@@ -89,14 +112,14 @@ const DEFAULT_SPECS: ProductSpecItem[] = [
 
 const EMPTY_FORM: ProductFormData = {
   name: "",
-  brand: "Dell",
-  categoryId: 103,
-  originalPrice: 18000000,
-  price: 16500000,
-  stock: 10,
+  brand: "",
+  categoryId: 101,
+  originalPrice: 0,
+  price: 0,
+  stock: 0,
   description: "",
-  images: ["/images/products/dell-15.svg"],
-  specs: DEFAULT_SPECS,
+  images: [""],
+  specs: [],
 };
 
 export default function AdminProductsPage() {
@@ -117,6 +140,17 @@ export default function AdminProductsPage() {
   // Delete Confirm Modal State
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Danh sách gợi ý thương hiệu phong phú (Laptop, PC, Chuột, Bàn phím...)
+  const suggestedBrands = useMemo(() => {
+    const set = new Set<string>(DEFAULT_BRAND_SUGGESTIONS);
+    products.forEach((p) => {
+      if (p.brand && p.brand.trim()) {
+        set.add(p.brand.trim());
+      }
+    });
+    return Array.from(set);
+  }, [products]);
 
   useEffect(() => {
     fetchProducts();
@@ -245,7 +279,7 @@ export default function AdminProductsPage() {
     setFormData({
       id: p.id,
       name: p.name,
-      brand: p.brand || "Dell",
+      brand: p.brand || "",
       categoryId: p.categoryId || 103,
       originalPrice: p.originalPrice || p.price,
       price: p.price,
@@ -347,6 +381,10 @@ export default function AdminProductsPage() {
       setFormError("Vui lòng nhập tên sản phẩm");
       return;
     }
+    if (!formData.brand.trim()) {
+      setFormError("Vui lòng nhập hoặc chọn thương hiệu sản phẩm");
+      return;
+    }
     if (formData.price <= 0 || formData.originalPrice <= 0) {
       setFormError("Giá bán và giá gốc phải lớn hơn 0");
       return;
@@ -375,7 +413,7 @@ export default function AdminProductsPage() {
 
     const payload = {
       name: formData.name.trim(),
-      brand: formData.brand,
+      brand: formData.brand.trim(),
       categoryId: formData.categoryId,
       originalPrice: formData.originalPrice,
       price: formData.price,
@@ -868,17 +906,23 @@ export default function AdminProductsPage() {
                     <label className="block text-xs font-semibold text-gray-700 mb-1">
                       Thương hiệu <span className="text-red-600">*</span>
                     </label>
-                    <select
-                      value={formData.brand}
-                      onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                      className="w-full h-8 px-2 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 bg-white"
-                    >
-                      {BRANDS.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        list="admin-brand-suggestions"
+                        value={formData.brand}
+                        onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                        placeholder="Chọn hoặc gõ (VD: Dell, Logitech...)"
+                        className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 bg-white"
+                      />
+                      <datalist id="admin-brand-suggestions">
+                        {suggestedBrands.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
+                      </datalist>
+                    </div>
                   </div>
 
                   <div>
@@ -911,9 +955,10 @@ export default function AdminProductsPage() {
                       required
                       min="0"
                       step="any"
-                      value={formData.originalPrice}
+                      placeholder="VD: 18000000"
+                      value={formData.originalPrice === 0 ? "" : formData.originalPrice}
                       onChange={(e) =>
-                        setFormData({ ...formData, originalPrice: Number(e.target.value) })
+                        setFormData({ ...formData, originalPrice: e.target.value === "" ? 0 : Number(e.target.value) })
                       }
                       className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
                     />
@@ -928,9 +973,10 @@ export default function AdminProductsPage() {
                       required
                       min="0"
                       step="any"
-                      value={formData.price}
+                      placeholder="VD: 16500000"
+                      value={formData.price === 0 ? "" : formData.price}
                       onChange={(e) =>
-                        setFormData({ ...formData, price: Number(e.target.value) })
+                        setFormData({ ...formData, price: e.target.value === "" ? 0 : Number(e.target.value) })
                       }
                       className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 font-bold text-red-600"
                     />
@@ -944,9 +990,10 @@ export default function AdminProductsPage() {
                       type="number"
                       required
                       min="0"
-                      value={formData.stock}
+                      placeholder="VD: 10"
+                      value={formData.stock === 0 ? "" : formData.stock}
                       onChange={(e) =>
-                        setFormData({ ...formData, stock: Number(e.target.value) })
+                        setFormData({ ...formData, stock: e.target.value === "" ? 0 : Number(e.target.value) })
                       }
                       className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
                     />

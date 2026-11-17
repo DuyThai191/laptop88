@@ -82,6 +82,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
               <button
                 key={index}
                 type="button"
+                suppressHydrationWarning
                 onClick={() => setActiveIndex(index)}
                 onMouseEnter={() => setActiveIndex(index)}
                 className={`w-18 h-18 sm:w-20 sm:h-20 shrink-0 bg-white border-2 rounded-md overflow-hidden p-1 transition-all cursor-pointer flex items-center justify-center ${

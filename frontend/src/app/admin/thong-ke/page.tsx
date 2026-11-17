@@ -439,47 +439,65 @@ export default function AdminStatisticsPage() {
             {/* Cột 2: Biểu đồ doanh thu */}
             <div className="lg:col-span-6 bg-white border border-gray-200 rounded-lg p-4 shadow-2xs flex flex-col justify-between">
               <div>
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                  <BarChart3 className="w-4 h-4 text-red-600" />
-                  <span>Biểu đồ doanh thu {statType === "month" ? "theo tháng" : "theo ngày"}</span>
-                </h3>
-                <div className="text-[11px] text-gray-400 mb-4">Đơn vị: triệu đồng</div>
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <BarChart3 className="w-4 h-4 text-red-600" />
+                    <span>Biểu đồ doanh thu {statType === "month" ? "theo tháng" : "theo ngày"}</span>
+                  </h3>
+                  <span className="text-[10px] text-gray-400 font-medium">Đơn vị: Triệu VNĐ</span>
+                </div>
+                <div className="text-[11px] text-gray-400 mb-3">
+                  Tự động trực quan hóa trên các đơn hàng hoàn tất thực tế
+                </div>
 
-                {/* SVG Bar Chart Responsive */}
-                <div className="h-64 flex items-end justify-between gap-1.5 pt-6 pb-2 px-2 border-b border-l border-gray-200 bg-gray-50/40 rounded">
-                  {stats.details.map((item, index) => {
-                    const millionVnd = Math.round(item.revenue / 1000000);
-                    const barHeightPercent = maxRevenue > 0
-                      ? Math.max(6, Math.round((item.revenue / maxRevenue) * 85))
-                      : 6;
+                {/* SVG Bar Chart with Horizontal Guidelines and Custom Scroll */}
+                <div className="relative border-b border-l border-gray-200 bg-gray-50/50 rounded p-2 overflow-x-auto">
+                  {/* Grid Lines */}
+                  <div className="absolute inset-0 flex flex-col justify-between pointer-events-none p-3 pb-8 opacity-25">
+                    <div className="border-b border-dashed border-gray-400 w-full" />
+                    <div className="border-b border-dashed border-gray-400 w-full" />
+                    <div className="border-b border-dashed border-gray-400 w-full" />
+                  </div>
 
-                    const shortLabel = item.timeLabel.length >= 5 ? item.timeLabel.slice(0, 5) : item.timeLabel;
+                  <div className="h-64 min-w-[340px] flex items-end justify-between gap-2 pt-6 pb-2 px-1 relative z-1">
+                    {stats.details.map((item, index) => {
+                      const millionVnd = Math.round(item.revenue / 1000000);
+                      const barHeightPercent = maxRevenue > 0
+                        ? Math.max(item.revenue > 0 ? 8 : 2, Math.round((item.revenue / maxRevenue) * 85))
+                        : 2;
 
-                    return (
-                      <div key={index} className="flex-1 flex flex-col items-center justify-end h-full group relative">
-                        {/* Hover Tooltip */}
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-9 bg-gray-900 text-white text-[10px] py-1 px-1.5 rounded whitespace-nowrap pointer-events-none z-10 shadow-lg">
-                          {item.timeLabel}: {formatPrice(item.revenue)} ({item.orderCount} đơn)
+                      const shortLabel = item.timeLabel.length >= 5 ? item.timeLabel.slice(0, 5) : item.timeLabel;
+
+                      return (
+                        <div key={index} className="flex-1 min-w-[28px] max-w-[48px] flex flex-col items-center justify-end h-full group relative">
+                          {/* Hover Tooltip */}
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-10 bg-gray-900 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap pointer-events-none z-20 shadow-lg">
+                            <span className="font-bold text-amber-300">{item.timeLabel}</span>: {formatPrice(item.revenue)} ({item.orderCount} đơn)
+                          </div>
+
+                          {/* Top value in millions */}
+                          <span className={`text-[10px] font-bold mb-1 ${item.revenue > 0 ? "text-red-600" : "text-gray-400"}`}>
+                            {millionVnd > 0 ? millionVnd : (item.revenue > 0 ? "<1" : "0")}
+                          </span>
+
+                          {/* Bar with Brand Gradient & Hover Glow */}
+                          <div
+                            style={{ height: `${barHeightPercent}%` }}
+                            className={`w-full rounded-t transition-all duration-200 shadow-2xs ${
+                              item.revenue > 0
+                                ? "bg-gradient-to-t from-red-600 to-amber-500 hover:from-red-700 hover:to-amber-600 border border-red-500"
+                                : "bg-gray-200 border border-gray-300"
+                            }`}
+                          />
+
+                          {/* X-axis label */}
+                          <span className="text-[9px] font-semibold text-gray-600 mt-2 truncate w-full text-center">
+                            {shortLabel}
+                          </span>
                         </div>
-
-                        {/* Top value in millions */}
-                        <span className="text-[9px] font-bold text-gray-700 mb-1">
-                          {millionVnd > 0 ? millionVnd : 0}
-                        </span>
-
-                        {/* Bar */}
-                        <div
-                          style={{ height: `${barHeightPercent}%` }}
-                          className="w-full max-w-[32px] bg-sky-400 hover:bg-sky-500 border border-sky-500 rounded-t transition-all duration-200"
-                        />
-
-                        {/* X-axis label */}
-                        <span className="text-[9px] font-medium text-gray-500 mt-2 truncate w-full text-center">
-                          {shortLabel}
-                        </span>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
