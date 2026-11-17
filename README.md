@@ -1,10 +1,5 @@
 # Laptop88 - Hệ Thống Bán Lẻ Laptop & Chatbot AI
-
-<<<<<<< HEAD
 Dự án website thương mại điện tử **Laptop88** theo kiến trúc **Hướng  (Modular Monolith)**, thiết kế giao diện bán lẻ chuẩn 100% theo bản vẽ wireframe thực tế của Laptop88 và quy ước trong `CLAUDE.md`.
-=======
-Dự án website thương mại điện tử **Laptop88** theo kiến trúc **Hướng 1.5 (Modular Monolith)**, thiết kế giao diện bán lẻ chuẩn 100% theo bản vẽ wireframe thực tế của Laptop88 `.
->>>>>>> 25d74c7845ec5bf9cd8d6ce90b717842fb68752e
 
 ---
 
