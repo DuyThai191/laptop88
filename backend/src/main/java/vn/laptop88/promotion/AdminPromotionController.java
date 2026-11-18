@@ -25,8 +25,9 @@ public class AdminPromotionController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<List<PromotionDTO>>> getAllPromotions() {
-        List<Promotion> promotions = promotionRepository.findAll();
+        List<Promotion> promotions = promotionRepository.findAllWithProducts();
         List<PromotionDTO> dtoList = promotions.stream().map(PromotionDTO::fromEntity).toList();
         return ResponseEntity.ok(ApiResponse.ok(dtoList));
     }

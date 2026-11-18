@@ -1,15 +1,10 @@
 package vn.laptop88.cart;
 
 import jakarta.persistence.*;
-import lombok.*;
 import vn.laptop88.user.User;
 
 @Entity
 @Table(name = "GioHang")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class Cart {
 
     @Id
@@ -21,7 +16,31 @@ public class Cart {
     @JoinColumn(name = "maKH", nullable = false, unique = true)
     private User user;
 
+    public Cart() {
+    }
+
+    public Cart(Long id, User user) {
+        this.id = id;
+        this.user = user;
+    }
+
     public Cart(User user) {
+        this.user = user;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
         this.user = user;
     }
 }

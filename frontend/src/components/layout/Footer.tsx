@@ -120,9 +120,7 @@ export default function Footer() {
           <div>
             Laptop88 – Hệ thống bán lẻ Laptop, máy tính chính hãng
           </div>
-          <div>
-            Bản phác thảo tĩnh - Giá và chương trình là dữ liệu tham chiếu
-          </div>
+      
         </div>
       </div>
     </footer>

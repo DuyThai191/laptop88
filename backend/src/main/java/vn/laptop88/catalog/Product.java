@@ -3,6 +3,7 @@ package vn.laptop88.catalog;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import vn.laptop88.promotion.Promotion;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -61,6 +62,9 @@ public class Product {
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductSpec> specs = new ArrayList<>();
+
+    @ManyToMany(mappedBy = "products", fetch = FetchType.LAZY)
+    private List<Promotion> promotions = new ArrayList<>();
 
     public Product() {}
 
@@ -182,5 +186,13 @@ public class Product {
 
     public void setSpecs(List<ProductSpec> specs) {
         this.specs = specs;
+    }
+
+    public List<Promotion> getPromotions() {
+        return promotions;
+    }
+
+    public void setPromotions(List<Promotion> promotions) {
+        this.promotions = promotions;
     }
 }

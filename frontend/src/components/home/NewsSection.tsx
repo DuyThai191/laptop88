@@ -1,6 +1,36 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { ADVICE_ARTICLES } from "@/data/mock-data";
+import { Article } from "@/types";
+
+const ADVICE_ARTICLES: Article[] = [
+  {
+    id: 1,
+    title: "Gợi ý chọn Laptop cho sinh viên năm 2026",
+    category: "TƯ VẤN MUA HÀNG",
+    summary: "Những tiêu chí quan trọng về CPU, RAM, thời lượng pin và tầm giá phù hợp cho tân sinh viên các khối ngành kinh tế, kỹ thuật.",
+    slug: "goi-y-chon-laptop-cho-sinh-vien",
+    publishedAt: "05/11/2026",
+    readTime: "5 phút đọc",
+  },
+  {
+    id: 2,
+    title: "Hiểu cấu hình trước khi chọn laptop Gaming",
+    category: "KIẾN THỨC CÔNG NGHỆ",
+    summary: "So sánh RTX 3050 vs RTX 4050, công suất TGP card đồ họa và hệ thống tản nhiệt thực tế khi chơi game nặng.",
+    slug: "hieu-cau-hinh-khi-chon-laptop-gaming",
+    publishedAt: "03/11/2026",
+    readTime: "7 phút đọc",
+  },
+  {
+    id: 3,
+    title: "Những phụ kiện thiết yếu cho góc làm việc tại nhà",
+    category: "GÓC SETUP",
+    summary: "Bàn phím cơ chống ồn, chuột công thái học, giá đỡ laptop tản nhiệt và camera họp online sắc nét.",
+    slug: "nhung-phu-kien-cho-goc-lam-viec",
+    publishedAt: "01/11/2026",
+    readTime: "4 phút đọc",
+  },
+];
 
 export default function NewsSection() {
   return (

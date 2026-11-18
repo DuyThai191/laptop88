@@ -28,6 +28,10 @@ export interface Product {
   categoryName?: string;
   status: "ACTIVE" | "HIDDEN";
   images: string[];
+  colors?: string[];
+  promotionName?: string;
+  promotionDiscount?: number;
+  promotionalPrice?: number;
   specs: {
     cpu?: string;
     ram?: string;

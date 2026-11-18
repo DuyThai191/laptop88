@@ -1,6 +1,37 @@
 import Link from "next/link";
 import { ArrowRight, MapPin, Phone } from "lucide-react";
-import { STORE_LOCATIONS } from "@/data/mock-data";
+import { StoreLocation } from "@/types";
+
+const STORE_LOCATIONS: StoreLocation[] = [
+  {
+    id: 1,
+    name: "Cơ sở 1",
+    address: "125 Trần Đại Nghĩa, Hai Bà Trưng, Hà Nội",
+    phone: "0904.583.588",
+    hours: "8h30 - 21h30 (Tất cả các ngày)",
+  },
+  {
+    id: 2,
+    name: "Cơ sở 2",
+    address: "87 Nguyễn Văn Lộc, Hà Đông, Hà Nội",
+    phone: "0904.666.488",
+    hours: "8h30 - 21h30 (Tất cả các ngày)",
+  },
+  {
+    id: 3,
+    name: "Cơ sở 3",
+    address: "34 Hồ Tùng Mậu, Cầu Giấy, Hà Nội",
+    phone: "0911.042.665",
+    hours: "8h30 - 21h30 (Tất cả các ngày)",
+  },
+  {
+    id: 4,
+    name: "Cơ sở 4",
+    address: "63 Thái Hà, Đống Đa, Hà Nội",
+    phone: "0906.299.288",
+    hours: "8h30 - 21h30 (Tất cả các ngày)",
+  },
+];
 
 export default function StoresSection() {
   return (

@@ -67,6 +67,8 @@ export default function AddToCartActions({
   return (
     <div className="flex items-center gap-3 mb-6">
       <button
+        type="button"
+        suppressHydrationWarning
         onClick={() => handleAddToCart(true)}
         disabled={loading}
         className="flex-1 h-11 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center transition-colors cursor-pointer"
@@ -79,6 +81,8 @@ export default function AddToCartActions({
       </button>
 
       <button
+        type="button"
+        suppressHydrationWarning
         onClick={() => handleAddToCart(false)}
         disabled={loading}
         className={`h-11 px-4 border rounded-md flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
@@ -102,6 +106,8 @@ export default function AddToCartActions({
 
       {product && (
         <button
+          type="button"
+          suppressHydrationWarning
           onClick={handleToggleCompare}
           className={`h-11 px-3 border rounded-md flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
             isCompared

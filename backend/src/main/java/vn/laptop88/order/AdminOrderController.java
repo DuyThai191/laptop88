@@ -114,4 +114,10 @@ public class AdminOrderController {
         OrderDTO order = orderService.updateOrderStatusAdmin(code, newStatus);
         return ResponseEntity.ok(ApiResponse.ok(order, "Cập nhật trạng thái đơn hàng thành công"));
     }
+
+    @DeleteMapping("/{code}")
+    public ResponseEntity<ApiResponse<Void>> deleteOrder(@PathVariable String code) {
+        orderService.deleteOrderByCode(code);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xóa đơn hàng thành công"));
+    }
 }

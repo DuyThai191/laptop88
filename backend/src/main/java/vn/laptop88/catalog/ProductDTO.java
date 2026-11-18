@@ -20,6 +20,9 @@ public class ProductDTO {
     private List<String> images;
     private List<String> colors;
     private Map<String, String> specs;
+    private String promotionName;
+    private Integer promotionDiscount;
+    private BigDecimal promotionalPrice;
 
     public ProductDTO() {}
 
@@ -60,6 +63,26 @@ public class ProductDTO {
         dto.setSpecs(p.getSpecs() != null ? p.getSpecs().stream().collect(
                 Collectors.toMap(ProductSpec::getName, ProductSpec::getValue, (v1, v2) -> v1)
         ) : Map.of());
+
+        // Kiểm tra xem sản phẩm có đang trong chiến dịch khuyến mãi hợp lệ nào không
+        if (p.getPromotions() != null && !p.getPromotions().isEmpty()) {
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+            vn.laptop88.promotion.Promotion activePromo = p.getPromotions().stream()
+                    .filter(pr -> pr.getStartDate() != null && pr.getEndDate() != null
+                            && !now.isBefore(pr.getStartDate()) && !now.isAfter(pr.getEndDate()))
+                    .findFirst()
+                    .orElse(null);
+            if (activePromo != null) {
+                dto.setPromotionName(activePromo.getName());
+                dto.setPromotionDiscount(activePromo.getDiscountPercent());
+                if (p.getPrice() != null && activePromo.getDiscountPercent() != null) {
+                    BigDecimal rate = BigDecimal.valueOf(100 - activePromo.getDiscountPercent())
+                            .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+                    dto.setPromotionalPrice(p.getPrice().multiply(rate).setScale(0, java.math.RoundingMode.HALF_UP));
+                }
+            }
+        }
+
         return dto;
     }
 
@@ -173,5 +196,29 @@ public class ProductDTO {
 
     public void setSpecs(Map<String, String> specs) {
         this.specs = specs;
+    }
+
+    public String getPromotionName() {
+        return promotionName;
+    }
+
+    public void setPromotionName(String promotionName) {
+        this.promotionName = promotionName;
+    }
+
+    public Integer getPromotionDiscount() {
+        return promotionDiscount;
+    }
+
+    public void setPromotionDiscount(Integer promotionDiscount) {
+        this.promotionDiscount = promotionDiscount;
+    }
+
+    public BigDecimal getPromotionalPrice() {
+        return promotionalPrice;
+    }
+
+    public void setPromotionalPrice(BigDecimal promotionalPrice) {
+        this.promotionalPrice = promotionalPrice;
     }
 }

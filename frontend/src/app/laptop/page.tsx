@@ -1,25 +1,83 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, Filter, SlidersHorizontal, Search, FolderTree, X, Check } from "lucide-react";
-import { HOT_PRODUCTS, STUDENT_OFFICE_PRODUCTS } from "@/data/mock-data";
+import { ChevronRight, Filter, SlidersHorizontal, Search, FolderTree, X, Check, PackageOpen } from "lucide-react";
 import ProductCard from "@/components/home/ProductCard";
 import { Product } from "@/types";
 
-const FALLBACK_PRODUCTS: Product[] = [...HOT_PRODUCTS, ...STUDENT_OFFICE_PRODUCTS];
+interface SubCategoryItem {
+  id: number;
+  name: string;
+}
+
+interface ParentCategoryItem {
+  id: number;
+  name: string;
+  categories?: SubCategoryItem[];
+}
+
+const DEFAULT_CATEGORIES_TREE: ParentCategoryItem[] = [
+  {
+    id: 1,
+    name: "Máy tính xách tay",
+    categories: [
+      { id: 101, name: "Laptop Mới" },
+      { id: 102, name: "Laptop Gaming" },
+      { id: 103, name: "Laptop Văn phòng" },
+      { id: 104, name: "Laptop Đồ họa" },
+      { id: 105, name: "Laptop Mỏng nhẹ" },
+    ],
+  },
+  {
+    id: 2,
+    name: "Linh kiện PC",
+    categories: [
+      { id: 201, name: "CPU - Bộ vi xử lý" },
+      { id: 202, name: "RAM máy tính" },
+      { id: 203, name: "Ổ cứng SSD" },
+    ],
+  },
+  {
+    id: 3,
+    name: "PC - Máy tính để bàn",
+    categories: [
+      { id: 301, name: "PC Văn phòng S88" },
+      { id: 302, name: "PC Gaming" },
+    ],
+  },
+  {
+    id: 4,
+    name: "Màn hình máy tính",
+    categories: [],
+  },
+  {
+    id: 5,
+    name: "Bàn ghế gaming",
+    categories: [],
+  },
+  {
+    id: 6,
+    name: "Phụ kiện máy tính",
+    categories: [
+      { id: 601, name: "Chuột máy tính" },
+      { id: 602, name: "Bàn phím cơ" },
+    ],
+  },
+  {
+    id: 7,
+    name: "Phụ kiện điện thoại",
+    categories: [],
+  },
+  {
+    id: 8,
+    name: "Máy tính bảng",
+    categories: [],
+  },
+];
 
 const BRANDS = ["Tất cả", "Dell", "HP", "Lenovo", "MSI", "Asus", "Acer"];
-
-const LAPTOP_CATEGORIES = [
-  { id: 0, name: "Tất cả danh mục", desc: "Toàn bộ dòng máy" },
-  { id: 101, name: "Laptop Mới", desc: "Máy mới nguyên hộp" },
-  { id: 102, name: "Laptop Gaming", desc: "Chuyên game & đồ họa nặng" },
-  { id: 103, name: "Laptop Văn phòng", desc: "Học tập, làm việc mượt mà" },
-  { id: 104, name: "Laptop Đồ họa", desc: "Thiết kế & dựng phim" },
-  { id: 105, name: "Laptop Mỏng nhẹ", desc: "Thời thượng, pin bền" },
-];
 
 const PRICE_RANGES = [
   { label: "Tất cả mức giá", min: 0, max: Infinity },
@@ -31,27 +89,67 @@ const PRICE_RANGES = [
 
 function LaptopListing() {
   const searchParams = useSearchParams();
+
   const initialQuery = searchParams.get("q") || "";
   const initialBrand = searchParams.get("brand") || "Tất cả";
   const categoryParam = searchParams.get("category");
   const parentCategoryParam = searchParams.get("parentCategory");
 
-  const [products, setProducts] = useState<Product[]>(FALLBACK_PRODUCTS);
+  const [categoriesTree, setCategoriesTree] = useState<ParentCategoryItem[]>(DEFAULT_CATEGORIES_TREE);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedBrand, setSelectedBrand] = useState(initialBrand);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number>(
-    categoryParam ? Number(categoryParam) : 0
-  );
   const [selectedPriceIndex, setSelectedPriceIndex] = useState(0);
   const [sortBy, setSortBy] = useState("default");
 
-  // Đồng bộ state khi URL thay đổi (VD người dùng bấm từ Menu hoặc Pill ngoài trang chủ)
+  // Danh sách thương hiệu tự động: gom các hãng mặc định và bất kỳ thương hiệu mới nào được tạo trong CSDL
+  const availableBrands = useMemo(() => {
+    const brandSet = new Set<string>(["Tất cả", "Dell", "HP", "Lenovo", "MSI", "Asus", "Acer", "Apple"]);
+    products.forEach((p) => {
+      if (p.brand && p.brand.trim()) {
+        brandSet.add(p.brand.trim());
+      }
+    });
+    return Array.from(brandSet);
+  }, [products]);
+
+  // 1. Tải danh mục động trực tiếp từ CSDL Backend
   useEffect(() => {
-    if (categoryParam) {
-      setSelectedCategoryId(Number(categoryParam));
-    } else {
-      setSelectedCategoryId(0);
+    fetch("/api/categories")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
+          setCategoriesTree(json.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // 2. Xác định danh mục cha và con đang được chọn
+  let activeParentCat: ParentCategoryItem | undefined;
+  let activeSubCat: SubCategoryItem | undefined;
+
+  const currentCatId = categoryParam ? Number(categoryParam) : null;
+  const currentParentId = parentCategoryParam ? Number(parentCategoryParam) : null;
+
+  if (currentCatId) {
+    for (const p of categoriesTree) {
+      const foundSub = (p.categories || []).find((c) => c.id === currentCatId);
+      if (foundSub) {
+        activeParentCat = p;
+        activeSubCat = foundSub;
+        break;
+      }
     }
-  }, [categoryParam]);
+  } else if (currentParentId) {
+    activeParentCat = categoriesTree.find((p) => p.id === currentParentId);
+  } else {
+    // Mặc định nhóm Máy tính xách tay
+    activeParentCat = categoriesTree.find((p) => p.id === 1) || categoriesTree[0];
+  }
+
+  // Danh sách các danh mục con hiển thị ở Sidebar
+  const sidebarSubcategories = activeParentCat?.categories || [];
 
   useEffect(() => {
     if (initialBrand) {
@@ -59,8 +157,8 @@ function LaptopListing() {
     }
   }, [initialBrand]);
 
+  // 3. Gọi Backend API với đầy đủ tham số lọc
   useEffect(() => {
-    // Attempt to load live products from Backend API with URL parameters
     const params = new URLSearchParams();
     params.set("size", "48");
     if (categoryParam && categoryParam !== "0") {
@@ -76,32 +174,26 @@ function LaptopListing() {
       params.set("q", initialQuery);
     }
 
+    setLoading(true);
     fetch(`/api/products?${params.toString()}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.success && data?.data?.items?.length > 0) {
+        if (data?.success && data?.data?.items) {
           setProducts(data.data.items);
+        } else {
+          setProducts([]);
         }
       })
       .catch(() => {
-        // Keep fallback products
+        setProducts([]);
+      })
+      .finally(() => {
+        setLoading(false);
       });
   }, [categoryParam, parentCategoryParam, initialBrand, initialQuery]);
 
+  // 4. Lọc phụ tại Client (Giá, Hãng, Search text)
   const filtered = products.filter((prod) => {
-    // Category filter
-    if (selectedCategoryId !== 0) {
-      if (prod.categoryId && prod.categoryId !== selectedCategoryId) {
-        return false;
-      }
-      if (!prod.categoryId) {
-        const catObj = LAPTOP_CATEGORIES.find((c) => c.id === selectedCategoryId);
-        if (catObj && prod.categoryName && !prod.categoryName.toLowerCase().includes(catObj.name.toLowerCase())) {
-          return false;
-        }
-      }
-    }
-
     // Brand filter
     if (selectedBrand !== "Tất cả" && prod.brand?.toLowerCase() !== selectedBrand.toLowerCase()) {
       return false;
@@ -130,30 +222,41 @@ function LaptopListing() {
     filtered.sort((a, b) => b.price - a.price);
   }
 
-  const activeCategory = LAPTOP_CATEGORIES.find((c) => c.id === selectedCategoryId);
+  // Tên tiêu đề trang hiển thị
+  const pageTitle = activeSubCat
+    ? `${activeSubCat.name} chính hãng`
+    : activeParentCat
+    ? `${activeParentCat.name} chính hãng`
+    : "Tất cả sản phẩm chính hãng";
+
+  const pageDescription = activeSubCat
+    ? `Danh sách sản phẩm thuộc phân khúc ${activeSubCat.name} tại hệ thống Laptop88`
+    : activeParentCat
+    ? `Các dòng sản phẩm ${activeParentCat.name} chính hãng, giá tốt nhất với nhiều ưu đãi`
+    : "Hệ thống bán lẻ máy tính, laptop và linh kiện chính hãng Laptop88";
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-4">
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 text-xs text-gray-500 mb-4">
+      <nav className="flex items-center gap-1.5 text-xs text-gray-500 mb-4 flex-wrap">
         <Link href="/" className="hover:text-red-600">
           Trang chủ
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-        <Link
-          href="/laptop"
-          onClick={() => {
-            setSelectedCategoryId(0);
-            setSelectedBrand("Tất cả");
-          }}
-          className={`hover:text-red-600 ${selectedCategoryId === 0 && !initialQuery ? "text-gray-900 font-medium" : ""}`}
-        >
-          Laptop
-        </Link>
-        {activeCategory && activeCategory.id !== 0 && (
+        {activeParentCat && (
+          <>
+            <Link
+              href={`/laptop?parentCategory=${activeParentCat.id}`}
+              className={`hover:text-red-600 ${!activeSubCat && !initialQuery ? "text-gray-900 font-semibold" : ""}`}
+            >
+              {activeParentCat.name}
+            </Link>
+          </>
+        )}
+        {activeSubCat && (
           <>
             <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-            <span className="text-red-600 font-bold">{activeCategory.name}</span>
+            <span className="text-red-600 font-bold">{activeSubCat.name}</span>
           </>
         )}
         {initialQuery && (
@@ -164,7 +267,7 @@ function LaptopListing() {
         )}
       </nav>
 
-      {/* Page Title / Search Results Header (Hình 3.1.3) */}
+      {/* Page Title / Search Results Header */}
       {initialQuery ? (
         <div className="bg-white border border-gray-200 rounded-md p-4 mb-4 shadow-xs">
           <div className="flex items-center gap-2 text-xs text-red-600 font-bold uppercase tracking-wider mb-1">
@@ -181,14 +284,10 @@ function LaptopListing() {
       ) : (
         <div className="mb-4">
           <h1 className="text-xl font-black text-gray-900 tracking-tight">
-            {activeCategory && activeCategory.id !== 0
-              ? `${activeCategory.name} chính hãng`
-              : "Tất cả sản phẩm Laptop chính hãng"}
+            {pageTitle}
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            {activeCategory && activeCategory.id !== 0
-              ? `${activeCategory.desc} – Phân phối chính hãng giá tốt nhất tại Laptop88`
-              : "Phân phối chính hãng các dòng laptop văn phòng, mỏng nhẹ và laptop gaming giá tốt nhất"}
+            {pageDescription}
           </p>
         </div>
       )}
@@ -201,43 +300,56 @@ function LaptopListing() {
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
                 <FolderTree className="w-3.5 h-3.5 text-red-600" />
-                <span>Danh mục laptop</span>
+                <span>{activeParentCat ? activeParentCat.name : "Danh mục"}</span>
               </h3>
-              {selectedCategoryId !== 0 && (
-                <button
-                  onClick={() => setSelectedCategoryId(0)}
+              {currentCatId && (
+                <Link
+                  href={activeParentCat ? `/laptop?parentCategory=${activeParentCat.id}` : "/laptop"}
                   className="text-[11px] text-red-600 hover:underline font-medium cursor-pointer"
                 >
-                  Xóa lọc
-                </button>
+                  Xem tất cả
+                </Link>
               )}
             </div>
-            <div className="space-y-1">
-              {LAPTOP_CATEGORIES.map((cat) => {
-                const isActive = selectedCategoryId === cat.id;
-                const count = cat.id === 0
-                  ? products.length
-                  : products.filter(
-                      (p) =>
-                        p.categoryId === cat.id ||
-                        (p.categoryName && p.categoryName.toLowerCase().includes(cat.name.toLowerCase()))
-                    ).length;
 
+            <div className="space-y-1">
+              {/* Tất cả của nhóm cha */}
+              {activeParentCat && (
+                <Link
+                  href={`/laptop?parentCategory=${activeParentCat.id}`}
+                  className={`w-full text-left text-xs px-2.5 py-2 rounded-md transition-colors flex items-center justify-between ${
+                    !currentCatId
+                      ? "bg-red-50 text-red-600 font-bold border border-red-200"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                  }`}
+                >
+                  <span>Tất cả {activeParentCat.name}</span>
+                </Link>
+              )}
+
+              {/* Danh sách danh mục con động */}
+              {sidebarSubcategories.map((sub) => {
+                const isActive = currentCatId === sub.id;
                 return (
-                  <button
-                    key={cat.id}
-                    onClick={() => setSelectedCategoryId(cat.id)}
-                    className={`w-full text-left text-xs px-2.5 py-2 rounded-md transition-colors flex items-center justify-between cursor-pointer ${
+                  <Link
+                    key={sub.id}
+                    href={`/laptop?category=${sub.id}`}
+                    className={`w-full text-left text-xs px-2.5 py-2 rounded-md transition-colors flex items-center justify-between ${
                       isActive
                         ? "bg-red-50 text-red-600 font-bold border border-red-200"
                         : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
                     }`}
                   >
-                    <span>{cat.name}</span>
-                    <span className="text-[11px] font-mono text-gray-400">({count})</span>
-                  </button>
+                    <span>{sub.name}</span>
+                  </Link>
                 );
               })}
+
+              {sidebarSubcategories.length === 0 && (
+                <p className="text-[11px] text-gray-400 italic py-1 px-2.5">
+                  Chưa có phân mục con
+                </p>
+              )}
             </div>
           </div>
 
@@ -258,16 +370,16 @@ function LaptopListing() {
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {BRANDS.map((brand) => {
+              {availableBrands.map((brand) => {
                 const isActive = selectedBrand === brand;
                 return (
                   <button
                     key={brand}
                     onClick={() => setSelectedBrand(brand)}
-                    className={`text-xs px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs rounded-md border transition-colors cursor-pointer ${
                       isActive
-                        ? "bg-red-600 border-red-600 text-white font-semibold"
-                        : "bg-white border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50"
+                        ? "border-red-600 bg-red-50 text-red-600 font-bold"
+                        : "border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50"
                     }`}
                   >
                     {brand}
@@ -279,51 +391,58 @@ function LaptopListing() {
 
           {/* Price Range Filter */}
           <div className="bg-white border border-gray-200 rounded-md p-4">
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-red-600" />
-              <span>Mức giá</span>
-            </h3>
-            <div className="space-y-1.5">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-red-600" />
+                <span>Mức giá</span>
+              </h3>
+              {selectedPriceIndex !== 0 && (
+                <button
+                  onClick={() => setSelectedPriceIndex(0)}
+                  className="text-[11px] text-red-600 hover:underline font-medium cursor-pointer"
+                >
+                  Xóa lọc
+                </button>
+              )}
+            </div>
+            <div className="space-y-1">
               {PRICE_RANGES.map((range, index) => {
                 const isActive = selectedPriceIndex === index;
                 return (
-                  <label
+                  <button
                     key={range.label}
-                    className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer select-none py-0.5"
+                    onClick={() => setSelectedPriceIndex(index)}
+                    className={`w-full text-left text-xs px-2.5 py-1.5 rounded transition-colors flex items-center justify-between cursor-pointer ${
+                      isActive
+                        ? "bg-red-50 text-red-600 font-bold"
+                        : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                    }`}
                   >
-                    <input
-                      type="radio"
-                      name="price-range"
-                      checked={isActive}
-                      onChange={() => setSelectedPriceIndex(index)}
-                      className="text-red-600 focus:ring-red-500 h-3.5 w-3.5"
-                    />
-                    <span className={isActive ? "font-semibold text-red-600" : ""}>
-                      {range.label}
-                    </span>
-                  </label>
+                    <span>{range.label}</span>
+                    {isActive && <Check className="w-3.5 h-3.5 text-red-600" />}
+                  </button>
                 );
               })}
             </div>
           </div>
         </aside>
 
-        {/* Product Grid */}
+        {/* Product Grid Area */}
         <section className="col-span-12 lg:col-span-9">
-          {/* Header Bar */}
-          <div className="bg-white border border-gray-200 rounded-md p-3 mb-4 flex items-center justify-between gap-4">
+          {/* Top Sort & Count Bar */}
+          <div className="bg-white border border-gray-200 rounded-md px-4 py-2.5 mb-4 flex items-center justify-between flex-wrap gap-3">
             <div className="text-xs text-gray-600">
-              Tìm thấy <strong className="text-gray-900 font-bold">{filtered.length}</strong> sản phẩm
+              Tìm thấy <strong className="text-red-600 font-bold">{filtered.length}</strong> sản phẩm
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-gray-500">Sắp xếp:</span>
+              <span className="text-gray-500">Sắp xếp theo:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="h-8 border border-gray-300 rounded px-2 bg-white text-gray-700 focus:outline-none focus:border-red-600 text-xs"
+                className="h-8 border border-gray-300 rounded px-2 bg-white text-gray-700 focus:outline-none focus:border-red-600 text-xs cursor-pointer"
               >
-                <option value="default">Nổi bật nhất</option>
+                <option value="default">Mới nhất</option>
                 <option value="price-asc">Giá tăng dần</option>
                 <option value="price-desc">Giá giảm dần</option>
               </select>
@@ -331,16 +450,19 @@ function LaptopListing() {
           </div>
 
           {/* Active Filter Tags */}
-          {(selectedCategoryId !== 0 || selectedBrand !== "Tất cả" || selectedPriceIndex !== 0) && (
+          {(currentCatId !== null || currentParentId !== null || selectedBrand !== "Tất cả" || selectedPriceIndex !== 0) && (
             <div className="flex flex-wrap items-center gap-2 mb-4 bg-gray-50 border border-gray-200 rounded-md p-2.5 text-xs">
               <span className="text-gray-500 font-medium">Đang lọc theo:</span>
 
-              {selectedCategoryId !== 0 && (
+              {activeSubCat && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-gray-300 rounded-md text-red-600 font-semibold shadow-2xs">
-                  <span>Danh mục: {activeCategory?.name}</span>
-                  <button onClick={() => setSelectedCategoryId(0)} className="hover:text-red-800 cursor-pointer">
+                  <span>Phân mục: {activeSubCat.name}</span>
+                  <Link
+                    href={activeParentCat ? `/laptop?parentCategory=${activeParentCat.id}` : "/laptop"}
+                    className="hover:text-red-800"
+                  >
                     <X className="w-3 h-3" />
-                  </button>
+                  </Link>
                 </span>
               )}
 
@@ -362,21 +484,33 @@ function LaptopListing() {
                 </span>
               )}
 
-              <button
+              <Link
+                href="/laptop"
                 onClick={() => {
-                  setSelectedCategoryId(0);
                   setSelectedBrand("Tất cả");
                   setSelectedPriceIndex(0);
                 }}
                 className="text-[11px] text-gray-500 hover:text-red-600 underline ml-auto cursor-pointer"
               >
                 Xóa tất cả bộ lọc
-              </button>
+              </Link>
             </div>
           )}
 
           {/* Grid */}
-          {filtered.length > 0 ? (
+          {loading ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                <div key={i} className="bg-white border border-gray-200 rounded-md p-3.5 animate-pulse min-h-[300px]">
+                  <div className="w-full aspect-[4/3] bg-gray-100 rounded-md mb-3" />
+                  <div className="h-4 bg-gray-100 rounded w-3/4 mb-2" />
+                  <div className="h-4 bg-gray-100 rounded w-1/2 mb-3" />
+                  <div className="h-3 bg-gray-100 rounded w-full mb-1" />
+                  <div className="h-3 bg-gray-100 rounded w-2/3" />
+                </div>
+              ))}
+            </div>
+          ) : filtered.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {filtered.map((prod) => (
                 <ProductCard key={prod.id} product={prod} />
@@ -385,16 +519,17 @@ function LaptopListing() {
           ) : (
             <div className="bg-white border border-gray-200 rounded-md p-12 text-center text-xs text-gray-600 space-y-3 shadow-xs">
               <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto">
-                <Search className="w-6 h-6" />
+                <PackageOpen className="w-6 h-6" />
               </div>
               <div className="text-base font-bold text-gray-900">
-                Không tìm thấy sản phẩm phù hợp
+                Chưa có sản phẩm nào trong danh mục này
               </div>
-              <p className="text-xs text-gray-500 max-w-md mx-auto">
-                {initialQuery
-                  ? `Không có sản phẩm nào khớp với từ khóa "${initialQuery}" và các tiêu chí lọc đã chọn.`
-                  : "Không có sản phẩm nào phù hợp với bộ lọc hiện tại."}
-                {" "}Quý khách vui lòng thử tìm theo thương hiệu (Dell, HP, Lenovo...) hoặc chọn lại tiêu chí lọc.
+              <p className="text-xs text-gray-500 max-w-md mx-auto leading-relaxed">
+                {activeSubCat
+                  ? `Hiện tại chưa có sản phẩm nào thuộc phân mục "${activeSubCat.name}". Quý khách có thể vào trang Quản trị để thêm sản phẩm mới vào danh mục này.`
+                  : activeParentCat
+                  ? `Hiện tại chưa có sản phẩm nào thuộc danh mục "${activeParentCat.name}". Quý khách vui lòng chọn danh mục khác hoặc thêm sản phẩm trong Quản trị.`
+                  : "Không tìm thấy sản phẩm nào phù hợp với điều kiện tìm kiếm hiện tại."}
               </p>
               <div className="pt-2">
                 <Link
@@ -405,7 +540,7 @@ function LaptopListing() {
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded text-xs transition-colors cursor-pointer"
                 >
-                  <span>Xem tất cả laptop</span>
+                  <span>Xem tất cả sản phẩm</span>
                 </Link>
               </div>
             </div>
