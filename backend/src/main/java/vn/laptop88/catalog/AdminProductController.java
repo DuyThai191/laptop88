@@ -192,15 +192,41 @@ public class AdminProductController {
 
     @DeleteMapping("/{id}")
     @Transactional
-    public ResponseEntity<ApiResponse<Void>> deleteProduct(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> deleteProduct(@PathVariable Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm với ID: " + id));
 
-        // Soft delete: set status to HIDDEN
-        product.setStatus("HIDDEN");
-        productRepository.save(product);
+        boolean inOrders = productRepository.existsInOrders(id);
+        boolean inCarts = productRepository.existsInCarts(id);
 
-        return ResponseEntity.ok(ApiResponse.ok(null, "Đã ẩn sản phẩm (xóa mềm) thành công"));
+        if (inOrders || inCarts) {
+            // Không xóa cứng để tránh lỗi khóa ngoại, chuyển sang trạng thái HIDDEN
+            product.setStatus("HIDDEN");
+            productRepository.save(product);
+
+            String reason = inOrders
+                    ? "Sản phẩm đã phát sinh trong đơn hàng nên không thể xóa vĩnh viễn. Đã chuyển sang trạng thái Ẩn (HIDDEN)."
+                    : "Sản phẩm đang nằm trong giỏ hàng của khách nên không thể xóa vĩnh viễn. Đã chuyển sang trạng thái Ẩn (HIDDEN).";
+
+            return ResponseEntity.ok(ApiResponse.ok(Map.of("action", "SOFT_DELETED"), reason));
+        }
+
+        // Gỡ liên kết khuyến mãi (nếu có) ở owning side trước khi xóa cứng để tránh lỗi FK bảng trung gian
+        if (product.getPromotions() != null && !product.getPromotions().isEmpty()) {
+            for (vn.laptop88.promotion.Promotion promo : new ArrayList<>(product.getPromotions())) {
+                promo.getProducts().remove(product);
+            }
+            product.getPromotions().clear();
+        }
+
+        // Xóa cứng khỏi bảng SanPham (images, colors, specs tự xóa theo CascadeType.ALL)
+        productRepository.delete(product);
+        productRepository.flush();
+
+        return ResponseEntity.ok(ApiResponse.ok(
+                Map.of("action", "HARD_DELETED"),
+                "Đã xóa vĩnh viễn sản phẩm khỏi cơ sở dữ liệu"
+        ));
     }
 
     @PatchMapping("/{id}/stock")

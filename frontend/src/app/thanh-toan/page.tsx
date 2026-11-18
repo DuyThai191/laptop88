@@ -2,8 +2,19 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, CreditCard, Truck, ShieldCheck, ChevronLeft } from "lucide-react";
+import {
+  CheckCircle2,
+  CreditCard,
+  Truck,
+  ShieldCheck,
+  ChevronLeft,
+  Loader2,
+  AlertCircle,
+  QrCode,
+} from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import apiClient from "@/lib/api-client";
+import { OrderDTO } from "@/types";
 
 interface OrderCartItem {
   productId: number;
@@ -19,10 +30,12 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("125 Trần Đại Nghĩa, Hai Bà Trưng, Hà Nội");
   const [note, setNote] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "VNPAY">("COD");
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "SEPAY">("SEPAY");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [orderCode, setOrderCode] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const [cartItems, setCartItems] = useState<OrderCartItem[]>([
     {
       productId: 1,
@@ -37,12 +50,12 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     // 1. Tải thông tin người dùng nếu đã đăng nhập
-    fetch("/api/users/me")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.success && data?.data) {
-          if (data.data.fullName) setFullName(data.data.fullName);
-          if (data.data.phone) setPhone(data.data.phone);
+    apiClient
+      .get("/users/me")
+      .then((res: any) => {
+        if (res?.success && res?.data) {
+          if (res.data.fullName) setFullName(res.data.fullName);
+          if (res.data.phone) setPhone(res.data.phone);
         } else {
           setFullName("Nguyễn Văn A");
           setPhone("0987654321");
@@ -54,12 +67,12 @@ export default function CheckoutPage() {
       });
 
     // 2. Tải giỏ hàng thực tế từ backend
-    fetch("/api/cart")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.success && data?.data?.items?.length > 0) {
-          setCartItems(data.data.items);
-          setTotalAmount(data.data.totalAmount);
+    apiClient
+      .get("/cart")
+      .then((res: any) => {
+        if (res?.success && res?.data?.items?.length > 0) {
+          setCartItems(res.data.items);
+          setTotalAmount(res.data.totalAmount);
         }
       })
       .catch(() => {});
@@ -67,57 +80,67 @@ export default function CheckoutPage() {
 
   const handleOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     setIsSubmitting(true);
 
     try {
       const customerInfo = `${fullName.trim()} - ${phone.trim()} - ${address.trim()}`;
-      
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerInfo,
-          note,
-          paymentMethod,
-        }),
+
+      // Bước 1: Gọi POST /api/orders để tạo đơn hàng PENDING
+      const orderRes: any = await apiClient.post("/orders", {
+        customerInfo,
+        note,
+        paymentMethod,
       });
 
-      const data = await res.json();
+      const orderData: OrderDTO = orderRes?.data;
+      const createdCode = orderData?.code;
 
-      if (res.ok && data.success && data.data?.code) {
-        const createdCode = data.data.code;
-        setOrderCode(createdCode);
+      if (!createdCode) {
+        throw new Error(orderRes?.message || "Không thể tạo mã đơn hàng. Vui lòng thử lại.");
+      }
 
-        if (paymentMethod === "VNPAY") {
-          // Gọi API tạo URL thanh toán VNPay Sandbox
-          const payRes = await fetch("/api/payments/vnpay/create", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderCode: createdCode }),
+      setOrderCode(createdCode);
+      // Backend đã xóa giỏ hàng sau khi tạo đơn, đồng bộ lại badge giỏ hàng trên Header
+      window.dispatchEvent(new Event("cart-updated"));
+
+      // Bước 2: Xử lý theo phương thức thanh toán
+      if (paymentMethod === "SEPAY") {
+        // Gọi POST /api/payments/sepay/create để lấy checkoutUrl và fields
+        const sepayRes: any = await apiClient.post("/payments/sepay/create", {
+          orderCode: createdCode,
+        });
+
+        const checkoutUrl = sepayRes?.data?.checkoutUrl;
+        const fields = sepayRes?.data?.fields;
+
+        if (sepayRes?.success && checkoutUrl && fields) {
+          // Tạo Form ẩn bằng Javascript thuần và submit POST sang SePay
+          const form = document.createElement("form");
+          form.method = "POST";
+          form.action = checkoutUrl;
+
+          Object.entries(fields).forEach(([key, value]) => {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = key;
+            input.value = String(value ?? "");
+            form.appendChild(input);
           });
 
-          const payData = await payRes.json();
-          if (payRes.ok && payData.data?.paymentUrl) {
-            window.location.href = payData.data.paymentUrl;
-            return;
-          }
+          document.body.appendChild(form);
+          form.submit();
+          return;
+        } else {
+          throw new Error(sepayRes?.message || "Không thể tạo liên kết thanh toán SePay.");
         }
-
-        setIsSuccess(true);
-      } else {
-        // Fallback demo nếu chưa đăng nhập hoặc giỏ backend trống
-        const fakeCode = `L88-20261109-${Math.floor(1000 + Math.random() * 9000)}`;
-        setOrderCode(fakeCode);
-        if (paymentMethod === "VNPAY") {
-          alert(`Chế độ demo: Đang chuyển hướng sang cổng thanh toán VNPay Sandbox cho đơn hàng ${fakeCode}...`);
-        }
-        setIsSuccess(true);
       }
-    } catch {
-      const fakeCode = `L88-20261109-${Math.floor(1000 + Math.random() * 9000)}`;
-      setOrderCode(fakeCode);
+
+      // Thanh toán COD thành công
       setIsSuccess(true);
-    } finally {
+    } catch (err: any) {
+      const msg = err?.message || "Đã xảy ra lỗi trong quá trình đặt hàng. Vui lòng thử lại.";
+      setErrorMessage(msg);
       setIsSubmitting(false);
     }
   };
@@ -137,7 +160,11 @@ export default function CheckoutPage() {
             {orderCode}
           </div>
           <p className="text-xs text-gray-500 mb-6">
-            Nhân viên chăm sóc khách hàng Laptop88 sẽ gọi điện xác nhận trong vòng 15 phút tới số điện thoại{" "}
+            Đơn hàng đã được lưu với phương thức{" "}
+            <span className="font-semibold text-gray-800">
+              {paymentMethod === "COD" ? "Thanh toán khi nhận hàng (COD)" : "Thanh toán SePay"}
+            </span>
+            . Nhân viên chăm sóc khách hàng sẽ liên hệ xác nhận trong vòng 15 phút tới số điện thoại{" "}
             <span className="font-semibold text-gray-800">{phone}</span>.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -172,6 +199,13 @@ export default function CheckoutPage() {
       </div>
 
       <h1 className="text-xl font-bold text-gray-900 mb-5">Thanh toán đơn hàng</h1>
+
+      {errorMessage && (
+        <div className="mb-5 p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
 
       <form onSubmit={handleOrder} className="grid grid-cols-12 gap-6">
         {/* Left Form (7 cols) */}
@@ -247,6 +281,7 @@ export default function CheckoutPage() {
             </h2>
 
             <div className="space-y-2.5 text-xs">
+              {/* Option 1: COD */}
               <label
                 className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer transition-colors ${
                   paymentMethod === "COD"
@@ -273,9 +308,10 @@ export default function CheckoutPage() {
                 </div>
               </label>
 
+              {/* Option 2: SePay */}
               <label
                 className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer transition-colors ${
-                  paymentMethod === "VNPAY"
+                  paymentMethod === "SEPAY"
                     ? "border-red-600 bg-red-50/40"
                     : "border-gray-200 hover:border-gray-300"
                 }`}
@@ -283,18 +319,23 @@ export default function CheckoutPage() {
                 <input
                   type="radio"
                   name="payment"
-                  value="VNPAY"
-                  checked={paymentMethod === "VNPAY"}
-                  onChange={() => setPaymentMethod("VNPAY")}
+                  value="SEPAY"
+                  checked={paymentMethod === "SEPAY"}
+                  onChange={() => setPaymentMethod("SEPAY")}
                   className="mt-1 text-red-600"
                 />
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 font-bold text-gray-900">
-                    <CreditCard className="w-4 h-4 text-gray-700" />
-                    <span>Thanh toán online qua cổng VNPay Sandbox</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 font-bold text-gray-900">
+                      <QrCode className="w-4 h-4 text-red-600" />
+                      <span>Cổng thanh toán trực tuyến SePay (Sandbox)</span>
+                    </div>
+                    <span className="text-[10px] font-semibold bg-red-100 text-red-700 px-2 py-0.5 rounded">
+                      Khuyên dùng
+                    </span>
                   </div>
                   <p className="text-[11px] text-gray-500 mt-0.5">
-                    Hỗ trợ quét mã VNPAY-QR, thẻ ATM nội địa tất cả các ngân hàng hoặc thẻ quốc tế Visa/Master.
+                    Quét mã VietQR chuyển khoản ngân hàng tự động xác nhận trong 3 giây, hỗ trợ Napas247 và thẻ ngân hàng.
                   </p>
                 </div>
               </label>
@@ -354,9 +395,18 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center transition-colors cursor-pointer"
+              className="w-full h-11 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              {isSubmitting ? "Đang xử lý đơn hàng..." : "Xác nhận đặt hàng"}
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Đang xử lý đơn hàng...</span>
+                </>
+              ) : paymentMethod === "SEPAY" ? (
+                "Xác nhận & Thanh toán SePay"
+              ) : (
+                "Xác nhận đặt hàng"
+              )}
             </button>
 
             <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-center gap-1.5 text-[11px] text-gray-500">

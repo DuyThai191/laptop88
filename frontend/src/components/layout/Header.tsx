@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Phone, ShoppingCart, User as UserIcon, LogOut, Shield, Package } from "lucide-react";
 
@@ -16,11 +16,42 @@ export default function Header() {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchError, setSearchError] = useState(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [cartCount, setCartCount] = useState(0);
   const router = useRouter();
+
+  const fetchCartCount = useCallback(async () => {
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+      const res = await fetch("/api/cart", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        setCartCount(0);
+        return;
+      }
+      const data = await res.json();
+      if (data?.success && data?.data) {
+        const count =
+          typeof data.data.totalQuantity === "number"
+            ? data.data.totalQuantity
+            : Array.isArray(data.data.items)
+            ? data.data.items.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0)
+            : 0;
+        setCartCount(count);
+      } else {
+        setCartCount(0);
+      }
+    } catch {
+      setCartCount(0);
+    }
+  }, []);
 
   useEffect(() => {
     // Check if user is currently logged in
-    fetch("/api/users/me")
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    fetch("/api/users/me", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.data) {
@@ -30,7 +61,19 @@ export default function Header() {
         }
       })
       .catch(() => setCurrentUser(null));
-  }, []);
+
+    // Tải số lượng giỏ hàng ban đầu và lắng nghe sự kiện cập nhật giỏ hàng
+    fetchCartCount();
+
+    const handleCartUpdated = () => {
+      fetchCartCount();
+    };
+
+    window.addEventListener("cart-updated", handleCartUpdated);
+    return () => {
+      window.removeEventListener("cart-updated", handleCartUpdated);
+    };
+  }, [fetchCartCount]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,9 +89,14 @@ export default function Header() {
   const handleLogout = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
       setCurrentUser(null);
+      setCartCount(0);
       window.location.href = "/";
     } catch {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
       window.location.href = "/";
     }
   };
@@ -122,7 +170,7 @@ export default function Header() {
             <div className="relative">
               <ShoppingCart className="w-5 h-5 text-white" />
               <span className="absolute -top-1.5 -right-2 bg-amber-400 text-gray-900 text-[10px] font-black px-1.5 py-0.2 rounded-full">
-                0
+                {cartCount}
               </span>
             </div>
             <span className="hidden sm:inline">Giỏ hàng</span>

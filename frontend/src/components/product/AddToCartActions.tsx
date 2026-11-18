@@ -34,9 +34,13 @@ export default function AddToCartActions({
   const handleAddToCart = async (redirectCheckout: boolean = false) => {
     setLoading(true);
     try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
       const res = await fetch("/api/cart/items", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           productId,
           quantity: 1,
@@ -51,6 +55,7 @@ export default function AddToCartActions({
 
       const data = await res.json();
       if (res.ok && data.success) {
+        window.dispatchEvent(new Event("cart-updated"));
         if (redirectCheckout) {
           router.push("/thanh-toan");
         } else {

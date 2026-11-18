@@ -507,11 +507,15 @@ export default function AdminProductsPage() {
       });
 
       if (res.ok) {
+        const data = await res.json().catch(() => null);
         setDeletingProduct(null);
         await fetchProducts();
+        if (data?.data?.action === "SOFT_DELETED" && data?.message) {
+          alert(data.message);
+        }
       } else {
         const data = await res.json().catch(() => null);
-        alert(data?.message || "Không thể xóa sản phẩm. Vui lòng kiểm tra quyền Admin.");
+        alert(data?.message || data?.error?.message || "Không thể xóa sản phẩm. Vui lòng kiểm tra quyền Admin.");
         setDeletingProduct(null);
       }
     } catch {
@@ -1240,7 +1244,7 @@ export default function AdminProductsPage() {
                 <p className="text-xs text-gray-500 mt-1 leading-relaxed">
                   Bạn có chắc chắn muốn xóa sản phẩm{" "}
                   <strong className="text-gray-900">{deletingProduct.name}</strong>?
-                  Sản phẩm sẽ bị chuyển trạng thái ẩn trong CSDL.
+                  Nếu sản phẩm chưa phát sinh trong đơn hàng hay giỏ hàng, sản phẩm sẽ bị xóa vĩnh viễn khỏi CSDL; ngược lại sẽ được chuyển sang trạng thái Ẩn.
                 </p>
               </div>
             </div>

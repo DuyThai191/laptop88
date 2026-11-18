@@ -52,3 +52,5 @@ build/
 tmp/
 *.zip
 *.tsbuildinfo
+
+ngrok.exe

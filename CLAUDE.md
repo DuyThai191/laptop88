@@ -8,7 +8,7 @@ Tài liệu thiết kế và quy ước cho **Laptop88**: website bán laptop t�
 
 ## 1. Tổng quan
 
-- **Storefront** (khách hàng): xem, tìm kiếm, lọc laptop; giỏ hàng; đặt hàng; thanh toán COD hoặc VNPay; xem lịch sử đơn; hỏi chatbot.
+- **Storefront** (khách hàng): xem, tìm kiếm, lọc laptop; giỏ hàng; đặt hàng; thanh toán COD hoặc trực tuyến qua SePay; xem lịch sử đơn; hỏi chatbot.
 - **Admin** (quản trị viên): quản lý sản phẩm, đơn hàng, người dùng, khuyến mãi.
 - **Chatbot AI**: tư vấn chọn laptop, kiểm tra tồn kho, tra cứu đơn hàng (cần đăng nhập), trả lời chính sách cửa hàng. Chỉ trả lời bằng dữ liệu thật.
 - Thị trường Việt Nam: giao diện tiếng Việt, tiền tệ VND không có phần thập phân.
@@ -25,7 +25,7 @@ Tài liệu thiết kế và quy ước cho **Laptop88**: website bán laptop t�
 | Database chatbot | **PostgreSQL 16 + pgvector** (hội thoại, kho tri thức vector) |
 | Thư viện chính | Redis, MapStruct, Zustand, shadcn/ui |
 | Chatbot | Giống nhóm Coolmate: FastAPI + Gemini, kết hợp **RAG** (chính sách) và **tool-calling** (dữ liệu thật qua API của backend) |
-| Thanh toán | COD và **VNPay sandbox** (không làm MoMo) |
+| Thanh toán | COD và **SePay sandbox** (cổng thanh toán SePay; không làm VNPay, MoMo) |
 | Schema | Dựa theo **ERD trong báo cáo** (mục 6) |
 
 Backend là bước đệm: nếu còn thời gian, có thể tách module thành service riêng, nên **bắt buộc giữ kỷ luật module** (mục 9).
@@ -39,7 +39,7 @@ Backend là bước đệm: nếu còn thời gian, có thể tách module thàn
 | DB cửa hàng | MySQL 8 (Flyway quản lý schema) |
 | Cache | Redis (cache danh mục/thương hiệu, rate limit) — ưu tiên P3 |
 | Ảnh | Giai đoạn đầu: lưu đường dẫn ảnh. Sau: Cloudinary — ưu tiên P3 |
-| Thanh toán | COD, VNPay sandbox |
+| Thanh toán | COD, SePay sandbox |
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Zustand, React Hook Form + Zod, pnpm |
 | Chatbot | Python 3.12, FastAPI, Pydantic, httpx, SQLAlchemy, Alembic, pgvector, Google Gemini SDK |
 | Hạ tầng | Docker Compose (chỉ chạy MySQL, PostgreSQL + pgvector, Redis) |
@@ -54,7 +54,7 @@ Trình duyệt ──► Next.js (localhost:3000)
                   │            /api/*       ──► backend (Spring Boot :8080)
                   ▼
         Backend ──► MySQL (laptop88_db) ──► Redis (tùy chọn)
-                 └─► VNPay sandbox
+                 └─► SePay sandbox (checkout; SePay gọi lại IPN vào backend)
 
         Chatbot ──► PostgreSQL + pgvector (chatbot_db)
                  ├─► Gemini API
@@ -93,7 +93,7 @@ backend/src/main/
 │   ├── promotion/     # KhuyenMai, ChiTietKM
 │   ├── cart/          # GioHang, ChiTietGH
 │   ├── order/         # DonHang, ChiTietDH
-│   └── payment/       # PhuongThucTT, GiaoDichThanhToan, VNPay
+│   └── payment/       # PhuongThucTT, GiaoDichThanhToan, SePay
 └── resources/
     ├── application.yml, application-dev.yml
     └── db/migration/  # V1__init.sql, V2__...
@@ -123,7 +123,7 @@ frontend/src/
 │   │   ├── danh-muc/[slug]/page.tsx
 │   │   ├── gio-hang/page.tsx
 │   │   ├── thanh-toan/page.tsx
-│   │   ├── thanh-toan/ket-qua/page.tsx # kết quả VNPay
+│   │   ├── thanh-toan/ket-qua/page.tsx # kết quả SePay
 │   │   └── tai-khoan/...               # hồ sơ, đơn hàng
 │   ├── (auth)/dang-nhap/page.tsx, dang-ky/page.tsx
 │   ├── admin/                          # san-pham, don-hang, nguoi-dung, khuyen-mai
@@ -168,13 +168,13 @@ chatbot/
 | FR-05 | Chi tiết sản phẩm: ảnh, màu sắc, bảng thông số, giá, tồn kho | P1 |
 | FR-06 | Giỏ hàng (phải đăng nhập): thêm, sửa số lượng, xóa | P1 |
 | FR-07 | Đặt hàng COD, nhập thông tin nhận hàng | P1 |
-| FR-08 | **Thanh toán VNPay sandbox** | P1 |
+| FR-08 | **Thanh toán SePay sandbox** | P1 |
 | FR-09 | Lịch sử đơn, xem trạng thái, hủy đơn khi còn `PENDING` | P1 |
 | FR-10 | Chatbot: tư vấn laptop theo nhu cầu/ngân sách, kiểm tra tồn kho, tra cứu đơn | P1 |
 | FR-11 | Hồ sơ cá nhân, đổi mật khẩu | P2 |
 | FR-12 | Khuyến mãi theo sản phẩm (hiển thị giá sau giảm) | P2 |
 | FR-13 | Chatbot trả lời chính sách bằng RAG | P2 |
-| FR-14 | Tự hủy đơn VNPay chưa thanh toán sau 30 phút, hoàn tồn kho | P2 |
+| FR-14 | Tự hủy đơn SePay chưa thanh toán sau 30 phút, hoàn tồn kho | P2 |
 
 ### 5.2. Quản trị
 
@@ -190,7 +190,7 @@ chatbot/
 ### 5.3. Phi chức năng
 
 - **Hiệu năng:** mọi danh sách phải phân trang (`size` tối đa 48); tránh N+1 (`@EntityGraph` hoặc `JOIN FETCH`).
-- **Bảo mật:** cookie httpOnly, rate limit đăng nhập và chat, xác thực chữ ký thanh toán VNPay, không trả Entity ra ngoài.
+- **Bảo mật:** cookie httpOnly, rate limit đăng nhập và chat, ký form thanh toán SePay đúng chuẩn, xác thực IPN bằng `X-Secret-Key`, không trả Entity ra ngoài.
 - **Độ tin cậy:** không bán vượt tồn kho; tạo đơn nằm trong một transaction.
 - **SEO cơ bản:** trang chi tiết và danh sách render phía server, có `generateMetadata`, URL dạng slug không dấu.
 - **Giao diện:** tiếng Việt, tiền định dạng `25.990.000 ₫`.
@@ -376,13 +376,15 @@ CREATE TABLE payment_transactions (
   payment_method_id BIGINT NOT NULL,
   amount            DECIMAL(12,0) NOT NULL,                      -- soTien
   status            VARCHAR(20) NOT NULL,                        -- PENDING | SUCCESS | FAILED
-  external_txn_id   VARCHAR(100) UNIQUE,                         -- maGiaoDichNgoai: mã giao dịch từ VNPay
+  external_txn_id   VARCHAR(100) UNIQUE,                         -- maGiaoDichNgoai: mã giao dịch từ cổng thanh toán (SePay: transaction.transaction_id)
   paid_at           DATETIME,                                    -- thoiGianTT
   created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_pt_order  FOREIGN KEY (order_id)          REFERENCES orders(id),
   CONSTRAINT fk_pt_method FOREIGN KEY (payment_method_id) REFERENCES payment_methods(id)
 );
 ```
+
+> **Thay đổi cho SePay (làm bằng migration mới, không sửa V1):** thêm dòng `SEPAY` vào `payment_methods` (dòng `VNPAY` của V1 không dùng nữa, để nguyên) và thêm cột `payment_transactions.invoice_number VARCHAR(50) UNIQUE`: mã `order_invoice_number` gửi sang SePay, mỗi lần thanh toán một mã (ví dụ `<orderCode>-<id giao dịch>`) để thanh toán lại không bị trùng. Chi tiết: `PAYMENT_SEPAY_PLAN.md`.
 
 ### 6.3. PostgreSQL cho chatbot (Alembic)
 
@@ -461,12 +463,16 @@ Hạn chế đã biết của ERD (chấp nhận trong phạm vi đồ án):
 5. **Trạng thái đơn:** `PENDING → CONFIRMED → SHIPPING → COMPLETED`, hoặc `→ CANCELLED`.
 6. **Hủy đơn:** khách chỉ hủy khi `PENDING`. Admin hủy được khi `PENDING` hoặc `CONFIRMED`. Hủy đơn gọi `ProductService.releaseStock(...)` hoàn lại tồn kho, và đánh dấu giao dịch thanh toán chưa thành công là `FAILED`.
 7. **COD:** giao dịch `PENDING`; khi admin chuyển đơn sang `COMPLETED` thì giao dịch chuyển `SUCCESS` và ghi `paid_at`.
-8. **VNPay:**
-   - Backend tạo URL thanh toán (số tiền theo quy định của VNPay, chữ ký HMAC-SHA512 bằng `VNPAY_HASH_SECRET`), chuyển hướng khách sang VNPay.
-   - **Bắt buộc xác thực chữ ký** ở cả IPN và Return URL, đối chiếu số tiền với `total_amount` và mã đơn.
-   - Idempotent: nếu giao dịch đã `SUCCESS` thì không xử lý lại; `external_txn_id` là duy nhất.
-   - Thành công: giao dịch `SUCCESS`, đơn chuyển `CONFIRMED`. Thất bại: giao dịch `FAILED`, đơn giữ `PENDING` để khách thanh toán lại hoặc hủy.
-   - Khi chạy cục bộ, VNPay không gọi được IPN vào `localhost`: dùng tunnel (ví dụ ngrok) hoặc cập nhật trạng thái ở Return URL (đã xác thực chữ ký, idempotent).
+8. **SePay:** (chi tiết và prompt từng bước: `PAYMENT_SEPAY_PLAN.md`)
+   - Backend tạo bộ trường form checkout kèm `signature` (HMAC-SHA256, ký bằng Secret Key của đơn vị bán hàng `SEPAY_SECRET_KEY`, **đúng thứ tự trường của SePay**). Frontend **POST form** sang `SEPAY_CHECKOUT_URL`. Số tiền gửi theo VND, không nhân 100.
+   - `order_invoice_number` là duy nhất cho mỗi lần thanh toán (lưu ở `payment_transactions.invoice_number`).
+   - **IPN là nguồn sự thật duy nhất** để đổi trạng thái đơn. `success_url`, `error_url`, `cancel_url` trỏ về trang frontend, **chỉ để hiển thị**, không đổi trạng thái.
+   - IPN: xác thực header `X-Secret-Key` với `SEPAY_IPN_SECRET` (bằng so sánh thời gian hằng); chỉ xử lý `notification_type = ORDER_PAID` và `transaction_status = APPROVED`; đối chiếu `order.order_amount` với `total_amount` (parse `BigDecimal`) và `order_invoice_number` với giao dịch. Luôn trả HTTP 200 khi đã tiếp nhận hợp lệ.
+   - Idempotent: nếu giao dịch đã `SUCCESS` thì không xử lý lại; `external_txn_id` (lấy từ `transaction.transaction_id`) là duy nhất.
+   - Thành công: giao dịch `SUCCESS`, đơn chuyển `CONFIRMED`. Thất bại hoặc hủy: giao dịch `FAILED`, đơn giữ `PENDING` để khách thanh toán lại (tạo giao dịch và `invoice_number` mới) hoặc hủy. `TRANSACTION_VOID`: ghi log, đánh dấu `FAILED` nếu chưa `SUCCESS`.
+   - IPN đến có thể trễ hơn lúc khách quay về: trang `/thanh-toan/ket-qua` polling `GET /api/orders/{code}` (khoảng 2 giây một lần, tối đa ~30 giây) đến khi đơn `CONFIRMED`.
+   - Khi chạy cục bộ, IPN phải là **HTTPS công khai**: bắt buộc dùng tunnel (ngrok, cloudflared). Không có phương án cập nhật trạng thái ở `success_url`.
+   - Có hai secret khác nhau, không dùng lẫn: Secret Key của đơn vị bán hàng (ký form, gọi REST API) và Secret Key của IPN (xác thực IPN).
 9. **Xóa sản phẩm là xóa mềm:** `status = 'HIDDEN'`. Sản phẩm `HIDDEN` không xuất hiện ở storefront và không thêm vào giỏ được.
 10. **Danh mục hai cấp:** `parent_categories → categories`. Sản phẩm gắn với `categories`. API `/categories` trả cây hai cấp.
 11. **Phân quyền:** `CUSTOMER` và `ADMIN`. Tài khoản `LOCKED` không đăng nhập được. Đăng ký chỉ tạo `CUSTOMER`.
@@ -513,9 +519,8 @@ Mã HTTP: `200/201` thành công, `400` dữ liệu sai, `401` chưa đăng nh�
 | GET | `/api/orders` 🔒 | Đơn của tôi (phân trang, lọc `status`) |
 | GET | `/api/orders/{code}` 🔒 | Chi tiết đơn (chỉ chủ đơn hoặc admin) |
 | POST | `/api/orders/{code}/cancel` 🔒 | Hủy đơn theo quy tắc 6 |
-| POST | `/api/payments/vnpay/create` 🔒 | Tạo URL thanh toán `{ orderCode }` |
-| GET | `/api/payments/vnpay/return` | Khách quay về từ VNPay |
-| GET | `/api/payments/vnpay/ipn` | IPN của VNPay (xác thực chữ ký) |
+| POST | `/api/payments/sepay/create` 🔒 | Tạo form thanh toán `{ orderCode }` → `{ checkoutUrl, fields }` (đã có `signature`) |
+| POST | `/api/payments/sepay/ipn` | IPN của SePay (public, xác thực bằng header `X-Secret-Key`) |
 | GET | `/api/promotions/active` | Khuyến mãi đang chạy (P2) |
 | POST, PUT | `/api/admin/products`, `/api/admin/products/{id}` 🛡️ | Tạo, sửa sản phẩm (kèm ảnh, màu, thông số) |
 | DELETE | `/api/admin/products/{id}` 🛡️ | Ẩn sản phẩm |
@@ -622,7 +627,7 @@ Response của tin nhắn:
 - Schema chỉ thay đổi qua Flyway, `spring.jpa.hibernate.ddl-auto=validate`. **Không sửa migration đã chạy.**
 - Không log mật khẩu, token, payload thanh toán đầy đủ.
 - Đặt tên: class `PascalCase`, bảng/cột `snake_case`, endpoint `kebab-case` số nhiều.
-- Test: unit test cho `OrderService` và `PaymentService` (xác thực chữ ký, idempotent, trừ tồn kho). Không bắt buộc Testcontainers.
+- Test: unit test cho `OrderService` và `PaymentService` (ký form khớp chữ ký mẫu, xác thực `X-Secret-Key` của IPN, idempotent, trừ tồn kho). Không bắt buộc Testcontainers.
 
 ### Frontend
 
@@ -654,10 +659,12 @@ SPRING_DATA_REDIS_HOST=localhost
 JWT_SECRET=                      # tối thiểu 32 ký tự ngẫu nhiên, dùng chung với chatbot
 JWT_TTL_MINUTES=720
 APP_COOKIE_SECURE=false          # true khi chạy HTTPS
-VNPAY_TMN_CODE=
-VNPAY_HASH_SECRET=
-VNPAY_PAY_URL=                   # URL sandbox theo tài liệu VNPay
-VNPAY_RETURN_URL=http://localhost:3000/thanh-toan/ket-qua
+SEPAY_ENV=sandbox
+SEPAY_MERCHANT_ID=
+SEPAY_SECRET_KEY=                # Secret Key của đơn vị bán hàng (ký form), chỉ hiển thị một lần khi tạo
+SEPAY_IPN_SECRET=                # tự đặt ở Cấu hình → IPN trên SePay, Auth Type = SECRET_KEY
+SEPAY_CHECKOUT_URL=https://pay-sandbox.sepay.vn/v1/checkout/init
+FRONTEND_BASE_URL=http://localhost:3000   # dùng dựng success_url / error_url / cancel_url
 ```
 
 **Frontend (`.env.local`):**
@@ -721,7 +728,7 @@ Mỗi người làm trên nhánh Git riêng, gộp qua pull request. **Hai ngày
 | Tuần | Người A | Người B | Mốc cuối tuần |
 |---|---|---|---|
 | 1 | Khởi tạo, Flyway V1, auth, sản phẩm, danh mục, lọc, tìm kiếm | Khung Next.js, đăng nhập, danh sách và chi tiết sản phẩm, khung chatbot | Xem, lọc sản phẩm, đăng nhập được |
-| 2 | Giỏ hàng, đơn hàng, COD, VNPay, API admin | Giỏ hàng, thanh toán, trang admin, chatbot `search_products` / `get_product` | Mua hàng trọn vẹn với COD và VNPay |
+| 2 | Giỏ hàng, đơn hàng, COD, SePay, API admin | Giỏ hàng, thanh toán, trang admin, chatbot `search_products` / `get_product` | Mua hàng trọn vẹn với COD và SePay |
 | 3 | Khuyến mãi, hủy đơn, sửa lỗi, test | Chatbot tra đơn, RAG chính sách, sửa lỗi | Kiểm thử chéo, báo cáo, demo |
 
 3 đến 4 ngày cuối không thêm tính năng mới.
@@ -735,7 +742,8 @@ Mỗi người làm trên nhánh Git riêng, gộp qua pull request. **Hai ngày
 - Không sửa migration Flyway đã chạy; không dùng `ddl-auto=update`.
 - Không để module này truy cập Repository của module khác.
 - Không tin giá hoặc tổng tiền từ client; luôn tính lại ở server.
-- Không xử lý kết quả VNPay khi chưa xác thực chữ ký và chưa kiểm tra tính idempotent.
+- Không đổi trạng thái đơn dựa trên `success_url` hoặc tham số trên URL; chỉ đổi khi IPN SePay đã xác thực `X-Secret-Key`, đối chiếu số tiền và kiểm tra tính idempotent.
+- Không nhầm hai secret của SePay (đơn vị bán hàng và IPN); không ghi secret vào code, log hay commit.
 - Không lưu token trong `localStorage`.
 - Không để chatbot ghi dữ liệu cửa hàng, không để chatbot tự bịa giá hoặc tồn kho.
 - Không đọc hay ghi trực tiếp MySQL từ chatbot.

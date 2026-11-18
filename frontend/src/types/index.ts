@@ -74,3 +74,28 @@ export interface Article {
   publishedAt: string;
   readTime: string;
 }
+
+export interface OrderItemDTO {
+  productId: number;
+  productName: string;
+  productSlug?: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  colorName?: string;
+  imageUrl?: string;
+}
+
+export interface OrderDTO {
+  id: number;
+  code: string;
+  customerInfo: string;
+  note?: string;
+  orderDate: string;
+  totalAmount: number;
+  status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
+  paymentMethod?: string;
+  paymentStatus?: string;
+  items?: OrderItemDTO[];
+}
+

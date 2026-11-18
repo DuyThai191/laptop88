@@ -10,7 +10,7 @@ public class CreateOrderRequest {
     private String note;
 
     @NotBlank(message = "Phương thức thanh toán không được để trống")
-    private String paymentMethod; // COD | VNPAY
+    private String paymentMethod; // COD | VNPAY | SEPAY
 
     public CreateOrderRequest() {}
 

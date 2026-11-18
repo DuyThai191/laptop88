@@ -36,7 +36,12 @@ public class OrderDTO {
         dto.setStatus(order.getStatus());
 
         if (order.getTransactions() != null && !order.getTransactions().isEmpty()) {
-            var txn = order.getTransactions().get(0);
+            var txn = order.getTransactions().stream()
+                    .filter(t -> "SUCCESS".equalsIgnoreCase(t.getStatus()))
+                    .max(java.util.Comparator.comparing(t -> t.getId() != null ? t.getId() : 0L))
+                    .orElseGet(() -> order.getTransactions().stream()
+                            .max(java.util.Comparator.comparing(t -> t.getId() != null ? t.getId() : 0L))
+                            .orElse(order.getTransactions().get(order.getTransactions().size() - 1)));
             if (txn.getPaymentMethod() != null) {
                 dto.setPaymentMethod(txn.getPaymentMethod().getName());
             }

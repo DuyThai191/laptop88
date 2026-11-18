@@ -314,8 +314,16 @@ export default function MyOrdersPage() {
                     {/* Payment Badge */}
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 text-gray-700 border border-gray-200">
                       <CreditCard className="w-3 h-3 text-gray-500" />
-                      <span>{order.paymentMethod || "COD"}</span>
-                      {order.paymentStatus === "PAID" && (
+                      <span>
+                        {order.paymentMethod
+                          ? order.paymentMethod.toUpperCase() === "SEPAY"
+                            ? "SePay"
+                            : order.paymentMethod.toUpperCase() === "VNPAY"
+                            ? "VNPay"
+                            : order.paymentMethod
+                          : "Chưa xác định"}
+                      </span>
+                      {(order.paymentStatus === "SUCCESS" || order.paymentStatus === "PAID") && (
                         <span className="text-green-700 font-bold ml-1">
                           (Đã thanh toán)
                         </span>

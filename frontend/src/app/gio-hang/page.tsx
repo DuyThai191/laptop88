@@ -27,7 +27,10 @@ export default function CartPage() {
   ]);
 
   useEffect(() => {
-    fetch("/api/cart")
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    fetch("/api/cart", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data?.data?.items) {
@@ -60,11 +63,16 @@ export default function CartPage() {
     );
 
     try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
       await fetch(`/api/cart/items/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ quantity: newQty }),
       });
+      window.dispatchEvent(new Event("cart-updated"));
     } catch {
       // ignore
     }
@@ -73,9 +81,12 @@ export default function CartPage() {
   const removeItem = async (id: number) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
     try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
       await fetch(`/api/cart/items/${id}`, {
         method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+      window.dispatchEvent(new Event("cart-updated"));
     } catch {
       // ignore
     }

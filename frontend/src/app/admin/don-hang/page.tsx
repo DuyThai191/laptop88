@@ -149,7 +149,7 @@ export default function AdminOrdersPage() {
               productsSummary: summary,
               items: orderItems,
               total: Number(item.totalAmount || 0),
-              paymentMethod: item.paymentMethod || "COD",
+              paymentMethod: item.paymentMethod || "Chưa xác định",
               paymentStatus: item.paymentStatus || "PENDING",
               status: item.status || "PENDING",
               createdAt: item.orderDate
@@ -402,12 +402,18 @@ export default function AdminOrdersPage() {
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            order.paymentMethod === "VNPAY"
+                            order.paymentMethod.toUpperCase() === "SEPAY"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : order.paymentMethod.toUpperCase() === "VNPAY"
                               ? "bg-blue-50 text-blue-700 border border-blue-200"
                               : "bg-gray-100 text-gray-700 border border-gray-200"
                           }`}
                         >
-                          {order.paymentMethod}
+                          {order.paymentMethod.toUpperCase() === "SEPAY"
+                            ? "SePay"
+                            : order.paymentMethod.toUpperCase() === "VNPAY"
+                            ? "VNPay"
+                            : order.paymentMethod}
                         </span>
                       </td>
 
