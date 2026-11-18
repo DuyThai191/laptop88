@@ -8,6 +8,13 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ChiTietGH")
+<<<<<<< Updated upstream
+=======
+@Data
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
+>>>>>>> Stashed changes
 public class CartItem {
 
     @EmbeddedId

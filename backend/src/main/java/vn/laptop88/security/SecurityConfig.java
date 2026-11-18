@@ -38,6 +38,7 @@ public class SecurityConfig {
                     "/api/admin/**",
                     "/api/payments/vnpay/return",
                     "/api/payments/vnpay/ipn",
+                    "/api/payments/sepay/ipn",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/error"
@@ -46,7 +47,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/users/me",
                     "/api/cart/**",
-                    "/api/orders/**"
+                    "/api/orders/**",
+                    "/api/payments/sepay/create"
                 ).authenticated()
                 .anyRequest().permitAll()
             )

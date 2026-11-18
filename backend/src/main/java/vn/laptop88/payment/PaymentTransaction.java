@@ -32,6 +32,9 @@ public class PaymentTransaction {
     @Column(name = "maGiaoDichNgoai", unique = true, length = 100)
     private String externalTxnId;
 
+    @Column(name = "invoice_number", unique = true, length = 50)
+    private String invoiceNumber;
+
     @Column(name = "thoiGianTT")
     private LocalDateTime paidAt;
 
@@ -45,6 +48,15 @@ public class PaymentTransaction {
         this.paymentMethod = paymentMethod;
         this.amount = amount;
         this.status = status != null ? status : "PENDING";
+        this.createdAt = LocalDateTime.now();
+    }
+
+    public PaymentTransaction(Order order, PaymentMethod paymentMethod, BigDecimal amount, String status, String invoiceNumber) {
+        this.order = order;
+        this.paymentMethod = paymentMethod;
+        this.amount = amount;
+        this.status = status != null ? status : "PENDING";
+        this.invoiceNumber = invoiceNumber;
         this.createdAt = LocalDateTime.now();
     }
 
@@ -101,6 +113,14 @@ public class PaymentTransaction {
 
     public void setExternalTxnId(String externalTxnId) {
         this.externalTxnId = externalTxnId;
+    }
+
+    public String getInvoiceNumber() {
+        return invoiceNumber;
+    }
+
+    public void setInvoiceNumber(String invoiceNumber) {
+        this.invoiceNumber = invoiceNumber;
     }
 
     public LocalDateTime getPaidAt() {

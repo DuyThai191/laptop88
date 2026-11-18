@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, Long> {
     Optional<PaymentTransaction> findByExternalTxnId(String externalTxnId);
 
+    Optional<PaymentTransaction> findByInvoiceNumber(String invoiceNumber);
+
     @Query("SELECT pt FROM PaymentTransaction pt WHERE pt.order.id = :orderId")
     Optional<PaymentTransaction> findByOrderId(@Param("orderId") Long orderId);
 }
