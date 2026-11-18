@@ -5,13 +5,6 @@ import vn.laptop88.user.User;
 
 @Entity
 @Table(name = "GioHang")
-<<<<<<< Updated upstream
-=======
-@Data
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
-@Builder
->>>>>>> Stashed changes
 public class Cart {
 
     @Id
