@@ -27,40 +27,10 @@ interface PromotionItem {
   productIds?: number[];
 }
 
-const FALLBACK_PROMOTIONS: PromotionItem[] = [
-  {
-    id: 1,
-    name: "Back to School 2026 - Giảm giá sinh viên",
-    discountPercent: 10,
-    startDate: "2026-08-01T00:00:00",
-    endDate: "2026-11-30T23:59:59",
-    status: "ACTIVE",
-    productsCount: 12,
-  },
-  {
-    id: 2,
-    name: "Tuần lễ Gaming Lenovo LOQ & Acer Nitro",
-    discountPercent: 8,
-    startDate: "2026-11-01T00:00:00",
-    endDate: "2026-11-20T23:59:59",
-    status: "ACTIVE",
-    productsCount: 4,
-  },
-  {
-    id: 3,
-    name: "Black Friday Siêu Giảm Giá",
-    discountPercent: 15,
-    startDate: "2026-11-25T00:00:00",
-    endDate: "2026-11-30T23:59:59",
-    status: "UPCOMING",
-    productsCount: 20,
-  },
-];
-
 export default function AdminPromotionsPage() {
-  const [promotions, setPromotions] = useState<PromotionItem[]>(FALLBACK_PROMOTIONS);
+  const [promotions, setPromotions] = useState<PromotionItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState("");

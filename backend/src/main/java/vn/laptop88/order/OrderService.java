@@ -305,4 +305,11 @@ public class OrderService {
                 detailList
         );
     }
+
+    @Transactional
+    public void deleteOrderByCode(String code) {
+        Order order = orderRepository.findByCode(code)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng với mã: " + code));
+        orderRepository.delete(order);
+    }
 }

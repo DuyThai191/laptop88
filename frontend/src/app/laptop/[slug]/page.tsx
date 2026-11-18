@@ -51,6 +51,9 @@ async function getProduct(slug: string): Promise<Product | null> {
           status: d.status,
           images: d.images && d.images.length > 0 ? d.images : ["/images/products/dell-15.svg"],
           colors: Array.isArray(d.colors) ? d.colors : [],
+          promotionName: d.promotionName,
+          promotionDiscount: d.promotionDiscount,
+          promotionalPrice: d.promotionalPrice ? Number(d.promotionalPrice) : undefined,
           specs: d.specs || {},
           tags: d.tags || [],
         };
@@ -115,12 +118,6 @@ export default async function ProductDetailPage({
         )
       : 0;
 
-  // Lấy các thông số tóm tắt nổi bật (CPU, RAM, Ổ cứng, Card đồ họa)
-  const cpuSummary = findSpecValue(product.specs, ["cpu", "vi xử lý"]) || "Intel / AMD";
-  const ramSummary = findSpecValue(product.specs, ["ram", "bộ nhớ"]) || "16GB";
-  const storageSummary = findSpecValue(product.specs, ["ổ cứng", "storage", "ssd"]) || "512GB SSD";
-  const gpuSummary = findSpecValue(product.specs, ["gpu", "card đồ họa", "vga", "đồ họa"]) || "NVIDIA / Intel";
-
   // Chuẩn hóa và khử trùng lặp các tên đồng nghĩa (VD: "gpu" và "Card đồ họa" gộp thành 1 dòng duy nhất)
   const normalizedSpecsMap = new Map<string, string>();
   if (product.specs && typeof product.specs === "object") {
@@ -143,6 +140,32 @@ export default async function ProductDetailPage({
     }
   }
   const allSpecsEntries = Array.from(normalizedSpecsMap.entries());
+
+  // Kiểm tra xem sản phẩm có phải Laptop không
+  const isLaptop =
+    (product.categoryId && product.categoryId >= 101 && product.categoryId <= 105) ||
+    (product.categoryName && product.categoryName.toLowerCase().includes("laptop")) ||
+    Boolean(findSpecValue(product.specs, ["cpu", "vi xử lý", "ram"]));
+
+  // Lấy các thông số tóm tắt nổi bật THỰC TẾ (không tự bịa khi không có)
+  const cpuSummary = findSpecValue(product.specs, ["cpu", "vi xử lý"]);
+  const ramSummary = findSpecValue(product.specs, ["ram", "bộ nhớ"]);
+  const storageSummary = findSpecValue(product.specs, ["ổ cứng", "storage", "ssd"]);
+  const gpuSummary = findSpecValue(product.specs, ["gpu", "card đồ họa", "vga", "đồ họa"]);
+
+  // Danh sách thông số tóm tắt hiển thị
+  const highlightSpecs: { label: string; value: string }[] = [];
+  if (isLaptop) {
+    if (cpuSummary) highlightSpecs.push({ label: "CPU", value: cpuSummary });
+    if (ramSummary) highlightSpecs.push({ label: "RAM", value: ramSummary });
+    if (storageSummary) highlightSpecs.push({ label: "Ổ cứng", value: storageSummary });
+    if (gpuSummary) highlightSpecs.push({ label: "Card đồ họa", value: gpuSummary });
+  } else {
+    // Với phụ kiện (chuột, bàn phím...): Lấy tối đa 4 thông số thực tế có trong CSDL
+    allSpecsEntries.slice(0, 4).forEach(([label, value]) => {
+      highlightSpecs.push({ label, value });
+    });
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-4">
@@ -216,58 +239,67 @@ export default async function ProductDetailPage({
             </h1>
 
             {/* Price Box */}
-            <div className="bg-amber-50/40 border border-amber-200 rounded-lg p-3.5 mb-4 flex items-baseline gap-3 flex-wrap">
-              <span className="text-2xl sm:text-3xl font-black text-amber-600">
-                {formatPrice(product.price)}
-              </span>
-              {product.originalPrice > product.price && (
+            <div className="bg-red-50/40 border border-red-200 rounded-lg p-3.5 mb-4 flex items-baseline gap-3 flex-wrap">
+              {product.promotionDiscount ? (
+                <div className="w-full space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold bg-red-600 text-white px-2 py-0.5 rounded shadow-2xs">
+                      🔥 {product.promotionName || "Chiến dịch khuyến mãi"} (-{product.promotionDiscount}%)
+                    </span>
+                    <span className="text-xs text-gray-400 line-through">
+                      Giá niêm yết: {formatPrice(product.price)}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-2xl sm:text-3xl font-black text-red-600">
+                      {formatPrice(product.promotionalPrice || product.price)}
+                    </span>
+                    <span className="text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded">
+                      Tiết kiệm {formatPrice(product.price - (product.promotionalPrice || product.price))} từ CSDL Khuyến mãi
+                    </span>
+                  </div>
+                </div>
+              ) : (
                 <>
-                  <span className="text-sm text-gray-400 line-through">
-                    Giá gốc: {formatPrice(product.originalPrice)}
+                  <span className="text-2xl sm:text-3xl font-black text-red-600">
+                    {formatPrice(product.price)}
                   </span>
-                  <span className="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
-                    -{discountPercent}%
+                  {product.originalPrice > product.price && (
+                    <>
+                      <span className="text-sm text-gray-400 line-through">
+                        Giá gốc: {formatPrice(product.originalPrice)}
+                      </span>
+                      <span className="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">
+                        -{discountPercent}%
+                      </span>
+                    </>
+                  )}
+                  <span className="text-xs font-semibold px-2 py-0.5 bg-white border border-gray-200 text-gray-700 rounded ml-auto">
+                    Mới 100%
                   </span>
                 </>
               )}
-              <span className="text-xs font-semibold px-2 py-0.5 bg-white border border-gray-200 text-gray-700 rounded ml-auto">
-                Mới 100%
-              </span>
             </div>
 
-            {/* Tóm tắt cấu hình nổi bật với Badge viền cam đặc trưng Laptop88 */}
-            <div className="mb-5">
-              <div className="text-xs text-amber-700 font-semibold mb-2 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Cấu hình nổi bật của máy:</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
-                  <span className="w-20 text-gray-500 font-medium shrink-0">CPU:</span>
-                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
-                    {cpuSummary}
-                  </span>
+            {/* Tóm tắt thông số nổi bật THỰC TẾ từ CSDL */}
+            {highlightSpecs.length > 0 && (
+              <div className="mb-5">
+                <div className="text-xs text-amber-700 font-semibold mb-2 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{isLaptop ? "Cấu hình nổi bật của máy:" : "Thông số nổi bật:"}</span>
                 </div>
-                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
-                  <span className="w-20 text-gray-500 font-medium shrink-0">RAM:</span>
-                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
-                    {ramSummary}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
-                  <span className="w-20 text-gray-500 font-medium shrink-0">Ổ cứng:</span>
-                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
-                    {storageSummary}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
-                  <span className="w-20 text-gray-500 font-medium shrink-0">Card đồ họa:</span>
-                  <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate">
-                    {gpuSummary}
-                  </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  {highlightSpecs.map((spec, sIdx) => (
+                    <div key={sIdx} className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-md">
+                      <span className="w-24 text-gray-500 font-medium shrink-0 truncate">{spec.label}:</span>
+                      <span className="font-semibold text-gray-800 bg-white px-2 py-0.5 rounded border border-amber-400/80 shadow-2xs truncate flex-1">
+                        {spec.value}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Màu sắc có sẵn từ CSDL MauSac */}
             <div className="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
@@ -354,34 +386,36 @@ export default async function ProductDetailPage({
           <div className="text-xs text-gray-700 leading-relaxed space-y-3">
             {product.description ? (
               <p className="whitespace-pre-line text-sm leading-relaxed text-gray-800">{product.description}</p>
-            ) : (
+            ) : isLaptop ? (
               <>
                 <p>
                   <strong>{product.name}</strong> là dòng máy tính xách tay tiêu biểu của thương hiệu{" "}
                   <strong>{product.brand}</strong>, đáp ứng trọn vẹn nhu cầu học tập, làm việc văn phòng đa nhiệm và giải trí hàng ngày.
                 </p>
                 <p>
-                  Sở hữu vi xử lý <strong>{cpuSummary}</strong> kết hợp cùng bộ nhớ RAM{" "}
-                  <strong>{ramSummary}</strong> và ổ cứng siêu tốc <strong>{storageSummary}</strong>, máy mang lại khả năng khởi động hệ điều hành tức thì và đa nhiệm mượt mà.
-                </p>
-                <p>
-                  Trang bị card đồ họa <strong>{gpuSummary}</strong> giúp tối ưu khả năng xử lý hình ảnh, chơi game mượt mà và làm việc thiết kế đồ họa hiệu quả.
+                  Sở hữu cấu hình tối ưu giúp xử lý công việc mượt mà, khởi động ứng dụng tức thì và độ bền bỉ cao.
                 </p>
               </>
+            ) : (
+              <p>
+                <strong>{product.name}</strong> chính hãng thương hiệu <strong>{product.brand}</strong>, chất lượng cao, thiết kế hiện đại và độ bền bỉ vượt trội theo tiêu chuẩn nhà sản xuất.
+              </p>
             )}
 
-            {/* Quà tặng kèm theo */}
-            <div className="bg-amber-50/50 border border-amber-200 rounded-md p-3.5 mt-4 text-[11px] text-gray-700">
-              <div className="font-bold text-amber-800 mb-1 flex items-center gap-1.5">
-                <span>🎁 Quà tặng & Khuyến mại kèm theo máy:</span>
+            {/* Quà tặng kèm theo (Chỉ áp dụng cho laptop) */}
+            {isLaptop && (
+              <div className="bg-amber-50/50 border border-amber-200 rounded-md p-3.5 mt-4 text-[11px] text-gray-700">
+                <div className="font-bold text-amber-800 mb-1 flex items-center gap-1.5">
+                  <span>🎁 Quà tặng & Khuyến mại kèm theo máy:</span>
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-gray-600">
+                  <li>Tặng Balo Laptop thời trang chống sốc cao cấp.</li>
+                  <li>Tặng Chuột không dây chính hãng + Lót chuột Laptop88.</li>
+                  <li>Miễn phí cài đặt phần mềm và vệ sinh laptop trọn đời máy.</li>
+                  <li>Giảm ngay 10% khi nâng cấp thêm RAM hoặc mua thêm phụ kiện kèm máy.</li>
+                </ul>
               </div>
-              <ul className="list-disc pl-4 space-y-1 text-gray-600">
-                <li>Tặng Balo Laptop thời trang chống sốc cao cấp.</li>
-                <li>Tặng Chuột không dây chính hãng + Lót chuột Laptop88.</li>
-                <li>Miễn phí cài đặt phần mềm và vệ sinh laptop trọn đời máy.</li>
-                <li>Giảm ngay 10% khi nâng cấp thêm RAM hoặc mua thêm phụ kiện kèm máy.</li>
-              </ul>
-            </div>
+            )}
           </div>
         </div>
 
@@ -416,7 +450,7 @@ export default async function ProductDetailPage({
                   </tr>
                 )}
 
-                {/* Render toàn bộ thông số kỹ thuật động từ CSDL */}
+                {/* Render toàn bộ thông số kỹ thuật động từ CSDL thực tế */}
                 {allSpecsEntries.map(([key, value], index) => {
                   const Icon = getSpecIcon(key);
                   return (
@@ -436,15 +470,6 @@ export default async function ProductDetailPage({
                     </tr>
                   );
                 })}
-
-                <tr className="bg-gray-50/80">
-                  <td className="py-2.5 px-3 font-semibold text-gray-600">Tình trạng máy</td>
-                  <td className="py-2.5 px-3 text-green-700 font-bold">Mới 100% nguyên hộp (Fullbox)</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 px-3 font-semibold text-gray-600">Bảo hành</td>
-                  <td className="py-2.5 px-3 text-gray-800 font-medium">12 tháng chính hãng tại hệ thống Laptop88</td>
-                </tr>
               </tbody>
             </table>
           </div>
