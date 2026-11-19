@@ -36,46 +36,51 @@ export default function CheckoutPage() {
   const [orderCode, setOrderCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [cartItems, setCartItems] = useState<OrderCartItem[]>([
-    {
-      productId: 1,
-      productName: "Dell 15 DC15250 53158LK (Intel Core i5-1334U)",
-      quantity: 1,
-      unitPrice: 16990000,
-      totalPrice: 16990000,
-      imageUrl: "/images/products/dell-15.svg",
-    },
-  ]);
-  const [totalAmount, setTotalAmount] = useState<number>(16990000);
+  const [cartItems, setCartItems] = useState<OrderCartItem[]>([]);
+  const [totalAmount, setTotalAmount] = useState<number>(0);
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
-    // 1. Tải thông tin người dùng nếu đã đăng nhập
-    apiClient
-      .get("/users/me")
-      .then((res: any) => {
-        if (res?.success && res?.data) {
-          if (res.data.fullName) setFullName(res.data.fullName);
-          if (res.data.phone) setPhone(res.data.phone);
-        } else {
-          setFullName("Nguyễn Văn A");
-          setPhone("0987654321");
-        }
-      })
-      .catch(() => {
-        setFullName("Nguyễn Văn A");
-        setPhone("0987654321");
-      });
+    let cancelled = false;
 
-    // 2. Tải giỏ hàng thực tế từ backend
-    apiClient
-      .get("/cart")
-      .then((res: any) => {
-        if (res?.success && res?.data?.items?.length > 0) {
-          setCartItems(res.data.items);
-          setTotalAmount(res.data.totalAmount);
+    const loadCheckoutData = async () => {
+      try {
+        const [userRes, cartRes] = await Promise.all([
+          apiClient.get("/users/me"),
+          apiClient.get("/cart"),
+        ]);
+
+        if (cancelled) return;
+
+        if (userRes?.success && userRes?.data) {
+          if (userRes.data.fullName) setFullName(userRes.data.fullName);
+          if (userRes.data.phone) setPhone(userRes.data.phone);
         }
-      })
-      .catch(() => {});
+
+        if (cartRes?.success && cartRes?.data?.items) {
+          setCartItems(cartRes.data.items);
+          setTotalAmount(Number(cartRes.data.totalAmount || 0));
+        }
+
+        setAuthChecked(true);
+      } catch (err: any) {
+        if (cancelled) return;
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("user");
+          setCartItems([]);
+          window.location.replace("/dang-nhap?redirect=/thanh-toan");
+          return;
+        }
+        setAuthChecked(true);
+      }
+    };
+
+    loadCheckoutData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleOrder = async (e: React.FormEvent) => {
@@ -144,6 +149,15 @@ export default function CheckoutPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!authChecked) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-gray-500">
+        <Loader2 className="w-6 h-6 text-red-600 animate-spin mx-auto mb-2" />
+        Đang kiểm tra phiên đăng nhập và tải thông tin thanh toán...
+      </div>
+    );
+  }
 
   if (isSuccess) {
     return (

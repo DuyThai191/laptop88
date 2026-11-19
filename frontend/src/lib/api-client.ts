@@ -28,6 +28,7 @@ export const apiClient = {
     }
 
     const res = await fetch(buildUrl(path), {
+      credentials: "include",
       ...options,
       method: "GET",
       headers,
@@ -55,6 +56,7 @@ export const apiClient = {
     }
 
     const res = await fetch(buildUrl(path), {
+      credentials: "include",
       ...options,
       method: "POST",
       headers,

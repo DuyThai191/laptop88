@@ -106,10 +106,17 @@ export default function MyOrdersPage() {
           ? "/api/orders?size=50"
           : `/api/orders?status=${selectedTab}&size=50`;
 
-      const res = await fetch(url);
-      if (res.status === 401) {
+      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+      const res = await fetch(url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
+      });
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("user");
+        setOrders([]);
         setIsLoggedIn(false);
-        setLoading(false);
+        window.location.replace("/dang-nhap?redirect=/don-hang");
         return;
       }
 

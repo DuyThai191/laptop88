@@ -30,13 +30,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const handleLogout = async () => {
     try {
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("user");
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
     } catch {
       // ignore
     } finally {
-      window.location.href = "/dang-nhap";
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
+      sessionStorage.clear();
+      window.dispatchEvent(new Event("cart-updated"));
+      window.location.replace("/dang-nhap");
     }
   };
 

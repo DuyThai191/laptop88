@@ -15,25 +15,28 @@ interface CartItem {
 }
 
 export default function CartPage() {
-  const [items, setItems] = useState<CartItem[]>([
-    {
-      id: 1,
-      name: "Dell 15 DC15250 53158LK (Intel Core i5-1334U | RAM 8GB | SSD 512GB)",
-      slug: "dell-15-dc15250-53158lk",
-      price: 16990000,
-      quantity: 1,
-      imageUrl: "/images/products/dell-15.svg",
-    },
-  ]);
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
     const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
     fetch("/api/cart", {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: "include",
     })
-      .then((res) => (res.ok ? res.json() : null))
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("user");
+          setItems([]);
+          window.location.replace("/dang-nhap?redirect=/gio-hang");
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
       .then((data) => {
-        if (data?.success && data?.data?.items) {
+        if (!data) return;
+        if (data?.success && Array.isArray(data?.data?.items)) {
           const mapped: CartItem[] = data.data.items.map((i: any) => ({
             id: i.productId,
             name: i.productName,
@@ -43,9 +46,15 @@ export default function CartPage() {
             imageUrl: i.imageUrl || "/images/products/dell-15.svg",
           }));
           setItems(mapped);
+        } else {
+          setItems([]);
         }
+        setAuthChecked(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        setItems([]);
+        setAuthChecked(true);
+      });
   }, []);
 
   const updateQuantity = async (id: number, delta: number) => {
@@ -93,6 +102,14 @@ export default function CartPage() {
   };
 
   const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  if (!authChecked) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-gray-500">
+        Đang kiểm tra phiên đăng nhập và tải giỏ hàng...
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6">

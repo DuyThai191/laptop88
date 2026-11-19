@@ -31,10 +31,20 @@ export default function LoginPage() {
             localStorage.setItem("user", JSON.stringify(data.data.user));
           }
         }
-        if (data.data?.user?.role === "ADMIN") {
-          window.location.href = "/admin";
+        const params = new URLSearchParams(window.location.search);
+        const redirectParam = params.get("redirect");
+        const isSafeRedirect =
+          redirectParam &&
+          redirectParam.startsWith("/") &&
+          !redirectParam.startsWith("//") &&
+          !redirectParam.startsWith("/dang-nhap");
+
+        if (isSafeRedirect) {
+          window.location.replace(redirectParam);
+        } else if (data.data?.user?.role === "ADMIN") {
+          window.location.replace("/admin");
         } else {
-          window.location.href = "/";
+          window.location.replace("/");
         }
       } else {
         setErrorMessage(data?.error?.message || "Tài khoản hoặc mật khẩu không chính xác.");

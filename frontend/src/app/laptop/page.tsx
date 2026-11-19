@@ -82,10 +82,22 @@ const BRANDS = ["Tất cả", "Dell", "HP", "Lenovo", "MSI", "Asus", "Acer"];
 const PRICE_RANGES = [
   { label: "Tất cả mức giá", min: 0, max: Infinity },
   { label: "Dưới 15 triệu", min: 0, max: 15000000 },
+  { label: "15 triệu - 25 triệu", min: 15000000, max: 25000000 },
   { label: "15 triệu - 20 triệu", min: 15000000, max: 20000000 },
   { label: "20 triệu - 25 triệu", min: 20000000, max: 25000000 },
   { label: "Trên 25 triệu", min: 25000000, max: Infinity },
 ];
+
+function matchPriceRangeIndex(minParam: string | null, maxParam: string | null): number {
+  const minVal = minParam ? Number(minParam) : 0;
+  const maxVal = maxParam ? Number(maxParam) : Infinity;
+  if (!minParam && !maxParam) return 0;
+
+  const exactIdx = PRICE_RANGES.findIndex(
+    (r) => r.min === minVal && r.max === maxVal
+  );
+  return exactIdx >= 0 ? exactIdx : 0;
+}
 
 function LaptopListing() {
   const searchParams = useSearchParams();
@@ -94,12 +106,16 @@ function LaptopListing() {
   const initialBrand = searchParams.get("brand") || "Tất cả";
   const categoryParam = searchParams.get("category");
   const parentCategoryParam = searchParams.get("parentCategory");
+  const minPriceParam = searchParams.get("minPrice");
+  const maxPriceParam = searchParams.get("maxPrice");
 
   const [categoriesTree, setCategoriesTree] = useState<ParentCategoryItem[]>(DEFAULT_CATEGORIES_TREE);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedBrand, setSelectedBrand] = useState(initialBrand);
-  const [selectedPriceIndex, setSelectedPriceIndex] = useState(0);
+  const [selectedPriceIndex, setSelectedPriceIndex] = useState(() =>
+    matchPriceRangeIndex(minPriceParam, maxPriceParam)
+  );
   const [sortBy, setSortBy] = useState("default");
 
   // Danh sách thương hiệu tự động: gom các hãng mặc định và bất kỳ thương hiệu mới nào được tạo trong CSDL
@@ -157,6 +173,10 @@ function LaptopListing() {
     }
   }, [initialBrand]);
 
+  useEffect(() => {
+    setSelectedPriceIndex(matchPriceRangeIndex(minPriceParam, maxPriceParam));
+  }, [minPriceParam, maxPriceParam]);
+
   // 3. Gọi Backend API với đầy đủ tham số lọc
   useEffect(() => {
     const params = new URLSearchParams();
@@ -172,6 +192,12 @@ function LaptopListing() {
     }
     if (initialQuery) {
       params.set("q", initialQuery);
+    }
+    if (minPriceParam) {
+      params.set("minPrice", minPriceParam);
+    }
+    if (maxPriceParam) {
+      params.set("maxPrice", maxPriceParam);
     }
 
     setLoading(true);
@@ -190,7 +216,7 @@ function LaptopListing() {
       .finally(() => {
         setLoading(false);
       });
-  }, [categoryParam, parentCategoryParam, initialBrand, initialQuery]);
+  }, [categoryParam, parentCategoryParam, initialBrand, initialQuery, minPriceParam, maxPriceParam]);
 
   // 4. Lọc phụ tại Client (Giá, Hãng, Search text)
   const filtered = products.filter((prod) => {

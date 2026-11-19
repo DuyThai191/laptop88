@@ -5,12 +5,13 @@ import Link from "next/link";
 import { ArrowRight, PackageOpen } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { Product } from "@/types";
+import { HOME_CATEGORY_IDS, HOT_PRODUCTS_LIMIT } from "@/lib/home-config";
 
 const TABS = [
-  { id: "all", label: "Tất cả" },
-  { id: "van-phong", label: "Laptop văn phòng" },
-  { id: "gaming", label: "Laptop Gaming" },
-  { id: "ai", label: "Laptop AI" },
+  { id: "all", label: "Tất cả", query: `parentCategory=${HOME_CATEGORY_IDS.PARENT_LAPTOP}` },
+  { id: "van-phong", label: "Laptop văn phòng", query: `category=${HOME_CATEGORY_IDS.LAPTOP_OFFICE}` },
+  { id: "gaming", label: "Laptop Gaming", query: `category=${HOME_CATEGORY_IDS.LAPTOP_GAMING}` },
+  { id: "ai", label: "Laptop AI", query: `parentCategory=${HOME_CATEGORY_IDS.PARENT_LAPTOP}&q=Ultra` },
 ];
 
 export default function HotProductsSection() {
@@ -19,43 +20,34 @@ export default function HotProductsSection() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/products?size=16")
+    const controller = new AbortController();
+    const currentTab = TABS.find((t) => t.id === activeTab) || TABS[0];
+
+    setLoading(true);
+    fetch(`/api/products?${currentTab.query}&size=${HOT_PRODUCTS_LIMIT}`, {
+      signal: controller.signal,
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.success && data?.data?.items?.length > 0) {
+        if (data?.success && Array.isArray(data?.data?.items)) {
           setProducts(data.data.items);
+        } else {
+          setProducts([]);
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+      .catch((err) => {
+        if (err?.name !== "AbortError") {
+          setProducts([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
 
-  const filteredProducts = products.filter((product) => {
-    if (activeTab === "all") return true;
-    if (activeTab === "van-phong") {
-      return (
-        product.tags?.includes("van-phong") ||
-        product.categoryName?.toLowerCase().includes("văn phòng") ||
-        product.categoryId === 103
-      );
-    }
-    if (activeTab === "gaming") {
-      return (
-        product.tags?.includes("gaming") ||
-        product.name.toLowerCase().includes("gaming") ||
-        product.name.toLowerCase().includes("loq") ||
-        product.name.toLowerCase().includes("nitro") ||
-        product.categoryId === 102
-      );
-    }
-    if (activeTab === "ai") {
-      return (
-        product.specs?.cpu?.toLowerCase().includes("ultra") ||
-        product.specs?.cpu?.toLowerCase().includes("ai")
-      );
-    }
-    return true;
-  });
+    return () => controller.abort();
+  }, [activeTab]);
 
   return (
     <section className="py-5">
@@ -112,7 +104,7 @@ export default function HotProductsSection() {
         )}
 
         {/* Empty State */}
-        {!loading && filteredProducts.length === 0 && (
+        {!loading && products.length === 0 && (
           <div className="bg-white border border-dashed border-gray-300 rounded-lg p-8 text-center">
             <PackageOpen className="w-10 h-10 text-gray-400 mx-auto mb-2" />
             <p className="text-sm font-medium text-gray-700">Chưa có sản phẩm nào trong mục này</p>
@@ -121,9 +113,9 @@ export default function HotProductsSection() {
         )}
 
         {/* Product Grid */}
-        {!loading && filteredProducts.length > 0 && (
+        {!loading && products.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {filteredProducts.slice(0, 4).map((product) => (
+            {products.slice(0, HOT_PRODUCTS_LIMIT).map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
