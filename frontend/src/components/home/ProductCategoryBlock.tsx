@@ -6,12 +6,6 @@ import { ChevronRight, ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { Product } from "@/types";
 
-interface CategoryTabItem {
-  label: string;
-  categoryFilter: string;
-  seeAllUrl?: string;
-}
-
 interface ProductCategoryBlockProps {
   id: string;
   title: string;
@@ -22,11 +16,8 @@ interface ProductCategoryBlockProps {
   bannerGradient: string;
   bannerTextColor?: string;
   brands: string[];
-  filterByNameKeywords?: string[]; // Giải pháp tạm khi backend chưa tách danh mục con riêng (vd: Macbook Air, Macbook Pro)
-  categoryTabs?: CategoryTabItem[];
   categoryFilter?: string; // e.g. "category=103" or "category=102" or "brand=Apple"
   seeAllUrl: string;
-  minItemsToRender?: number;
 }
 
 export default function ProductCategoryBlock({
@@ -39,75 +30,37 @@ export default function ProductCategoryBlock({
   bannerGradient,
   bannerTextColor = "text-white",
   brands,
-  filterByNameKeywords = [],
-  categoryTabs,
   categoryFilter = "",
   seeAllUrl,
-  minItemsToRender = 0,
 }: ProductCategoryBlockProps) {
-  const [activeCategoryIdx, setActiveCategoryIdx] = useState(0);
   const [activeBrand, setActiveBrand] = useState("Tất cả");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const currentCategoryFilter =
-    categoryTabs && categoryTabs.length > 0
-      ? categoryTabs[activeCategoryIdx]?.categoryFilter || categoryFilter
-      : categoryFilter;
-
-  const currentSeeAllUrl =
-    categoryTabs && categoryTabs.length > 0
-      ? categoryTabs[activeCategoryIdx]?.seeAllUrl || seeAllUrl
-      : seeAllUrl;
-
   useEffect(() => {
-    const controller = new AbortController();
     setLoading(true);
-    const query = currentCategoryFilter ? `${currentCategoryFilter}&size=15` : "size=15";
-    fetch(`/api/products?${query}`, { signal: controller.signal })
+    const query = categoryFilter ? `${categoryFilter}&size=15` : "size=15";
+    fetch(`/api/products?${query}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json?.data?.items && Array.isArray(json.data.items)) {
           setProducts(json.data.items);
         } else if (Array.isArray(json?.data)) {
           setProducts(json.data);
-        } else {
-          setProducts([]);
         }
       })
-      .catch((err) => {
-        if (err?.name !== "AbortError") {
-          setProducts([]);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      });
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [categoryFilter]);
 
-    return () => controller.abort();
-  }, [currentCategoryFilter]);
-
-  // Lọc sản phẩm theo hãng đang chọn (hoặc theo từ khóa tên sản phẩm đối với giải pháp tạm filterByNameKeywords)
+  // Lọc sản phẩm theo hãng đang chọn
   const filteredProducts = products.filter((p) => {
     if (activeBrand === "Tất cả") return true;
-    const isNameKeyword = filterByNameKeywords.some(
-      (kw) => kw.toLowerCase() === activeBrand.toLowerCase()
-    );
-    if (isNameKeyword) {
-      return p.name?.toLowerCase().includes(activeBrand.toLowerCase());
-    }
     return p.brand?.toLowerCase() === activeBrand.toLowerCase();
   });
 
   // Hiển thị tối đa 5 sản phẩm như trong thiết kế mẫu
   const displayProducts = filteredProducts.slice(0, 5);
-
-  // Nếu có yêu cầu số sản phẩm tối thiểu: không render gì khi chưa tải xong hoặc không đủ số lượng
-  if (minItemsToRender > 0 && (loading || products.length < minItemsToRender)) {
-    return null;
-  }
 
   return (
     <section className="py-4">
@@ -116,7 +69,7 @@ export default function ProductCategoryBlock({
         <div className="mb-3 rounded-lg overflow-hidden border border-gray-200 shadow-2xs group relative bg-gray-950">
           {bannerImage ? (
             <Link
-              href={currentSeeAllUrl}
+              href={seeAllUrl}
               className="block w-full relative overflow-hidden group aspect-[2048/365]"
             >
               <img
@@ -134,7 +87,7 @@ export default function ProductCategoryBlock({
             </Link>
           ) : (
             <Link
-              href={currentSeeAllUrl}
+              href={seeAllUrl}
               className={`block w-full py-4 px-6 sm:px-8 bg-gradient-to-r ${bannerGradient} ${bannerTextColor} relative overflow-hidden transition-all duration-200 group-hover:brightness-105`}
             >
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -167,36 +120,10 @@ export default function ProductCategoryBlock({
           )}
         </div>
 
-        {/* 2. Thanh lọc danh mục con / hãng phụ & Nút "Xem tất cả" nhỏ bên phải */}
+        {/* 2. Thanh lọc hãng phụ & Nút "Xem tất cả" nhỏ bên phải */}
         <div className="flex items-center justify-between gap-3 mb-3.5 pb-2 border-b border-gray-100">
-          {/* Category Tabs & Brand Filter Pills */}
+          {/* Brand Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 no-scrollbar">
-            {categoryTabs && categoryTabs.length > 0 && (
-              <>
-                {categoryTabs.map((tab, idx) => {
-                  const isActiveCat = activeCategoryIdx === idx;
-                  return (
-                    <button
-                      key={tab.label}
-                      type="button"
-                      onClick={() => {
-                        setActiveCategoryIdx(idx);
-                        setActiveBrand("Tất cả");
-                      }}
-                      className={`px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                        isActiveCat
-                          ? "bg-[#ce181e] text-white shadow-2xs"
-                          : "bg-red-50 text-[#ce181e] hover:bg-red-100"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-                <span className="h-4 w-px bg-gray-200 mx-1 shrink-0" />
-              </>
-            )}
-
             {brands.map((brand) => {
               const isActive = activeBrand === brand;
               return (
@@ -218,7 +145,7 @@ export default function ProductCategoryBlock({
 
           {/* Nút Xem tất cả nhỏ ở bên phải */}
           <Link
-            href={currentSeeAllUrl}
+            href={seeAllUrl}
             className="text-xs font-semibold text-gray-600 hover:text-red-600 inline-flex items-center gap-0.5 shrink-0 transition-colors"
           >
             <span>Xem tất cả</span>
@@ -258,7 +185,7 @@ export default function ProductCategoryBlock({
               Chưa có sản phẩm nào thuộc mục &ldquo;{activeBrand}&rdquo; trong CSDL.
             </p>
             <Link
-              href={currentSeeAllUrl}
+              href={seeAllUrl}
               className="inline-block mt-2 text-xs font-bold text-red-600 hover:underline"
             >
               Xem tất cả sản phẩm liên quan &rarr;

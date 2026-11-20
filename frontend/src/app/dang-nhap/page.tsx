@@ -229,6 +229,13 @@ export default function LoginPage() {
                 >
                   Khách hàng mẫu (customer@laptop88.vn)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickFill("khachhang@gmail.com", "12345678")}
+                  className="px-2 py-1 bg-white border border-amber-300 rounded hover:bg-amber-100 font-medium cursor-pointer"
+                >
+                  Khách hàng (khachhang@gmail.com)
+                </button>
               </div>
             </div>
           </div>

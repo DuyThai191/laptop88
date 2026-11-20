@@ -51,16 +51,18 @@ public class AdminInitializer implements CommandLineRunner {
                 }
             );
 
-            // Cập nhật cả mật khẩu cho tài khoản khách hàng mẫu khachhang@gmail.com
-            userRepository.findByEmail("khachhang@gmail.com").ifPresent(customer -> {
-                if (!passwordEncoder.matches("12345678", customer.getPasswordHash())) {
-                    customer.setPasswordHash(passwordEncoder.encode("12345678"));
-                    userRepository.save(customer);
-                }
-                if (!cartRepository.existsByUserId(customer.getId())) {
-                    cartRepository.save(new Cart(customer));
-                }
-            });
+            // Cập nhật cả mật khẩu cho tài khoản khách hàng mẫu khachhang@gmail.com và customer@laptop88.vn
+            for (String email : java.util.List.of("khachhang@gmail.com", "customer@laptop88.vn")) {
+                userRepository.findByEmail(email).ifPresent(customer -> {
+                    if (!passwordEncoder.matches("12345678", customer.getPasswordHash())) {
+                        customer.setPasswordHash(passwordEncoder.encode("12345678"));
+                        userRepository.save(customer);
+                    }
+                    if (!cartRepository.existsByUserId(customer.getId())) {
+                        cartRepository.save(new Cart(customer));
+                    }
+                });
+            }
         } catch (Exception e) {
             // Không làm gián đoạn luồng khởi động
         }

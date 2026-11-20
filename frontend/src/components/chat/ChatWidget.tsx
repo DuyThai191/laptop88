@@ -29,6 +29,13 @@ const QUICK_PROMPTS = [
   "Chính sách bảo hành và đổi trả tại Laptop88",
 ];
 
+const DEFAULT_WELCOME_MESSAGE: Message = {
+  id: "welcome",
+  role: "assistant",
+  content:
+    "Xin chào quý khách! Em là Trợ lý tư vấn AI của Laptop88. Em có thể giúp quý khách tìm máy theo ngân sách, cấu hình (CPU, RAM, card đồ họa) hoặc giải đáp chính sách bảo hành, đổi trả. Quý khách đang quan tâm dòng máy nào ạ?",
+};
+
 export default function ChatWidget() {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -36,54 +43,56 @@ export default function ChatWidget() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content:
-        "Xin chào quý khách! Em là Trợ lý tư vấn AI của Laptop88. Em có thể giúp quý khách tìm máy theo ngân sách, cấu hình (CPU, RAM, card đồ họa) hoặc giải đáp chính sách bảo hành, đổi trả. Quý khách đang quan tâm dòng máy nào ạ?",
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([DEFAULT_WELCOME_MESSAGE]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const getLoggedInUserId = (): number | null => {
+    if (typeof window === "undefined") return null;
+    try {
+      const storedUser = localStorage.getItem("user");
+      if (storedUser) {
+        const parsed = JSON.parse(storedUser);
+        if (parsed.id || parsed.maKH) {
+          return Number(parsed.id || parsed.maKH);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  };
+
   useEffect(() => {
     setMounted(true);
-    const savedSession = typeof window !== "undefined" ? localStorage.getItem("laptop88_chat_session_id") : null;
-    if (savedSession) {
-      setSessionId(savedSession);
-    }
   }, []);
 
-  // Tự động tải lại lịch sử tin nhắn từ MySQL khi mở khung chat
+  // Tự động tải lại lịch sử tin nhắn từ MySQL khi mở khung chat (Chỉ áp dụng cho tài khoản đã đăng nhập)
   useEffect(() => {
     if (!isOpen || !mounted) return;
 
+    const currentUid = getLoggedInUserId();
+
+    // Khách vãng lai (chưa đăng nhập): Không lưu và không tải từ CSDL
+    if (!currentUid) {
+      setSessionId(null);
+      return;
+    }
+
     const restoreHistory = async () => {
       try {
-        const storedSession = localStorage.getItem("laptop88_chat_session_id");
-        let userId: number | undefined;
-        const storedUser = localStorage.getItem("user");
-        if (storedUser) {
-          const parsed = JSON.parse(storedUser);
-          if (parsed.id || parsed.maKH) {
-            userId = Number(parsed.id || parsed.maKH);
-          }
-        }
-
-        if (!storedSession && !userId) return;
-
         setIsRestoring(true);
+        const storedSession = localStorage.getItem(`laptop88_chat_user_${currentUid}`);
         const params = new URLSearchParams();
+        params.append("userId", String(currentUid));
         if (storedSession) params.append("sessionId", storedSession);
-        if (userId) params.append("userId", String(userId));
 
         const res = await fetch(`/api/chat/history?${params.toString()}`);
         if (res.ok) {
           const data = await res.json();
           if (data.sessionId) {
             setSessionId(data.sessionId);
-            localStorage.setItem("laptop88_chat_session_id", data.sessionId);
+            localStorage.setItem(`laptop88_chat_user_${currentUid}`, data.sessionId);
           }
           if (data.messages && data.messages.length > 0) {
             setMessages([
@@ -101,6 +110,9 @@ export default function ChatWidget() {
                 createdAt: m.createdAt,
               })),
             ]);
+          } else {
+            // Nếu tài khoản chưa có lịch sử chat trong CSDL
+            setMessages([DEFAULT_WELCOME_MESSAGE]);
           }
         }
       } catch (err) {
@@ -125,30 +137,25 @@ export default function ChatWidget() {
 
   // Tạo cuộc hội thoại mới sạch sẽ
   const handleNewConversation = async () => {
+    const uid = getLoggedInUserId();
     try {
-      let userId: number | undefined;
-      const storedUser = typeof window !== "undefined" ? localStorage.getItem("user") : null;
-      if (storedUser) {
-        const parsed = JSON.parse(storedUser);
-        if (parsed.id || parsed.maKH) {
-          userId = Number(parsed.id || parsed.maKH);
+      if (uid) {
+        const res = await fetch("/api/chat/new", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: uid }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.sessionId) {
+            setSessionId(data.sessionId);
+            localStorage.setItem(`laptop88_chat_user_${uid}`, data.sessionId);
+          }
         }
-      }
-
-      const res = await fetch("/api/chat/new", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.sessionId) {
-          setSessionId(data.sessionId);
-          localStorage.setItem("laptop88_chat_session_id", data.sessionId);
-        }
+      } else {
+        setSessionId(null);
       }
     } catch {
-      localStorage.removeItem("laptop88_chat_session_id");
       setSessionId(null);
     }
 
@@ -177,26 +184,15 @@ export default function ChatWidget() {
     setIsLoading(true);
 
     try {
-      let userId: number | undefined;
-      try {
-        const storedUser = typeof window !== "undefined" ? localStorage.getItem("user") : null;
-        if (storedUser) {
-          const parsed = JSON.parse(storedUser);
-          if (parsed.id || parsed.maKH) {
-            userId = Number(parsed.id || parsed.maKH);
-          }
-        }
-      } catch {
-        // ignore parse error
-      }
+      const uid = getLoggedInUserId();
 
       // Gửi tin nhắn tới Chatbot service qua Next.js rewrite (/api/chat)
       const res = await fetch("/api/chat/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          sessionId,
-          userId,
+          sessionId: uid ? sessionId : undefined,
+          userId: uid || undefined,
           message: text,
         }),
       });
@@ -206,9 +202,9 @@ export default function ChatWidget() {
       }
 
       const data = await res.json();
-      if (data.sessionId) {
+      if (data.sessionId && uid) {
         setSessionId(data.sessionId);
-        localStorage.setItem("laptop88_chat_session_id", data.sessionId);
+        localStorage.setItem(`laptop88_chat_user_${uid}`, data.sessionId);
       }
 
       setMessages((prev) => [

@@ -8,11 +8,20 @@ try:
     class Settings(BaseSettings):
         BACKEND_BASE_URL: str = os.getenv("BACKEND_BASE_URL", "http://localhost:8080")
         GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-        POSTGRES_HOST: str = os.getenv("POSTGRES_HOST", "localhost")
-        POSTGRES_PORT: int = int(os.getenv("POSTGRES_PORT", "5432"))
-        POSTGRES_DB: str = os.getenv("POSTGRES_DB", "chatbot_db")
-        POSTGRES_USER: str = os.getenv("POSTGRES_USER", "laptop88_user")
-        POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "laptop88_pg_pass")
+        
+        # MySQL Configuration (Shared DB with Spring Boot)
+        MYSQL_HOST: str = os.getenv("MYSQL_HOST", "localhost")
+        MYSQL_PORT: int = int(os.getenv("MYSQL_PORT", "3307"))
+        MYSQL_DATABASE: str = os.getenv("MYSQL_DATABASE", "laptop88_db")
+        MYSQL_USER: str = os.getenv("MYSQL_USER", "laptop88_user")
+        MYSQL_PASSWORD: str = os.getenv("MYSQL_PASSWORD", "laptop88_db_pass")
+
+        @property
+        def database_url(self) -> str:
+            return (
+                f"mysql+mysqlconnector://{self.MYSQL_USER}:{self.MYSQL_PASSWORD}"
+                f"@{self.MYSQL_HOST}:{self.MYSQL_PORT}/{self.MYSQL_DATABASE}?charset=utf8mb4"
+            )
 
         class Config:
             env_file = ".env"
@@ -22,10 +31,19 @@ except ImportError:
     class Settings(BaseModel):
         BACKEND_BASE_URL: str = os.getenv("BACKEND_BASE_URL", "http://localhost:8080")
         GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-        POSTGRES_HOST: str = os.getenv("POSTGRES_HOST", "localhost")
-        POSTGRES_PORT: int = int(os.getenv("POSTGRES_PORT", "5432"))
-        POSTGRES_DB: str = os.getenv("POSTGRES_DB", "chatbot_db")
-        POSTGRES_USER: str = os.getenv("POSTGRES_USER", "laptop88_user")
-        POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "laptop88_pg_pass")
+        
+        # MySQL Configuration
+        MYSQL_HOST: str = os.getenv("MYSQL_HOST", "localhost")
+        MYSQL_PORT: int = int(os.getenv("MYSQL_PORT", "3307"))
+        MYSQL_DATABASE: str = os.getenv("MYSQL_DATABASE", "laptop88_db")
+        MYSQL_USER: str = os.getenv("MYSQL_USER", "laptop88_user")
+        MYSQL_PASSWORD: str = os.getenv("MYSQL_PASSWORD", "laptop88_db_pass")
+
+        @property
+        def database_url(self) -> str:
+            return (
+                f"mysql+mysqlconnector://{self.MYSQL_USER}:{self.MYSQL_PASSWORD}"
+                f"@{self.MYSQL_HOST}:{self.MYSQL_PORT}/{self.MYSQL_DATABASE}?charset=utf8mb4"
+            )
 
 settings = Settings()
