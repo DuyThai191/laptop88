@@ -189,15 +189,10 @@ export default function AdminStatisticsPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-red-600" />
-            <span>Báo cáo thống kê doanh thu thực tế</span>
-          </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Theo dõi doanh số, số lượng đơn hàng và số sản phẩm bán ra theo ngày hoặc tháng từ các đơn hàng hoàn tất trong CSDL
-          </p>
-        </div>
+        <h1 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+          <BarChart3 className="w-6 h-6 text-red-600" />
+          <span>Báo cáo thống kê doanh thu thực tế</span>
+        </h1>
 
         <button
           onClick={() => fetchStatistics(statType, startDate, endDate)}
@@ -318,14 +313,9 @@ export default function AdminStatisticsPage() {
         <div className="space-y-6">
           {/* Header kết quả + Nút Xuất CSV */}
           <div className="bg-white border border-gray-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-            <div>
-              <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
-                Kết quả thống kê doanh thu ({stats.startDate} — {stats.endDate})
-              </h2>
-              <p className="text-[11px] text-gray-500">
-                Chỉ tính các đơn hàng có trạng thái &ldquo;Hoàn tất (COMPLETED)&rdquo; theo quy định kế toán
-              </p>
-            </div>
+            <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
+              Kết quả thống kê doanh thu ({stats.startDate} — {stats.endDate})
+            </h2>
 
             <button
               type="button"
@@ -342,12 +332,11 @@ export default function AdminStatisticsPage() {
             <div className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div>
                 <div className="text-xs text-gray-500 font-medium">Tổng số đơn hàng</div>
-                <div className="text-2xl font-black text-blue-600 mt-1">
+                <div className="text-2xl font-black text-blue-600 mt-1 leading-tight">
                   {stats.totalOrders} đơn
                 </div>
-                <div className="text-[10px] text-gray-400 mt-0.5">Đơn hoàn tất thành công</div>
               </div>
-              <div className="w-10 h-10 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                 <ShoppingBag className="w-5 h-5" />
               </div>
             </div>
@@ -355,12 +344,11 @@ export default function AdminStatisticsPage() {
             <div className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div>
                 <div className="text-xs text-gray-500 font-medium">Tổng số sản phẩm bán</div>
-                <div className="text-2xl font-black text-purple-600 mt-1">
+                <div className="text-2xl font-black text-purple-600 mt-1 leading-tight">
                   {stats.totalItemsSold} sản phẩm
                 </div>
-                <div className="text-[10px] text-gray-400 mt-0.5">Đã xuất kho thực tế</div>
               </div>
-              <div className="w-10 h-10 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
                 <PackageCheck className="w-5 h-5" />
               </div>
             </div>
@@ -368,12 +356,11 @@ export default function AdminStatisticsPage() {
             <div className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div>
                 <div className="text-xs text-gray-500 font-medium">Tổng doanh thu</div>
-                <div className="text-2xl font-black text-red-600 mt-1">
+                <div className="text-2xl font-black text-red-600 mt-1 leading-tight">
                   {formatPrice(stats.totalRevenue)}
                 </div>
-                <div className="text-[10px] text-gray-400 mt-0.5">Giá trị thanh toán thực nhận</div>
               </div>
-              <div className="w-10 h-10 rounded-md bg-red-50 text-red-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-md bg-red-50 text-red-600 flex items-center justify-center shrink-0">
                 <TrendingUp className="w-5 h-5" />
               </div>
             </div>
@@ -439,19 +426,20 @@ export default function AdminStatisticsPage() {
             {/* Cột 2: Biểu đồ doanh thu */}
             <div className="lg:col-span-6 bg-white border border-gray-200 rounded-lg p-4 shadow-2xs flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                   <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
                     <BarChart3 className="w-4 h-4 text-red-600" />
                     <span>Biểu đồ doanh thu {statType === "month" ? "theo tháng" : "theo ngày"}</span>
                   </h3>
                   <span className="text-[10px] text-gray-400 font-medium">Đơn vị: Triệu VNĐ</span>
                 </div>
-                <div className="text-[11px] text-gray-400 mb-3">
-                  Tự động trực quan hóa trên các đơn hàng hoàn tất thực tế
-                </div>
 
                 {/* SVG Bar Chart with Horizontal Guidelines and Custom Scroll */}
-                <div className="relative border-b border-l border-gray-200 bg-gray-50/50 rounded p-2 overflow-x-auto">
+                <div
+                  className={`relative border-b border-l border-gray-200 bg-gray-50/50 rounded p-2 ${
+                    stats.details.length <= 6 ? "overflow-x-visible" : "overflow-x-auto"
+                  }`}
+                >
                   {/* Grid Lines */}
                   <div className="absolute inset-0 flex flex-col justify-between pointer-events-none p-3 pb-8 opacity-25">
                     <div className="border-b border-dashed border-gray-400 w-full" />
@@ -459,25 +447,57 @@ export default function AdminStatisticsPage() {
                     <div className="border-b border-dashed border-gray-400 w-full" />
                   </div>
 
-                  <div className="h-64 min-w-[340px] flex items-end justify-between gap-2 pt-6 pb-2 px-1 relative z-1">
+                  <div
+                    className={`h-64 flex items-end pt-6 pb-2 px-2 relative z-1 ${
+                      stats.details.length <= 6
+                        ? "w-full justify-center gap-10 sm:gap-14"
+                        : "min-w-[340px] justify-between gap-2"
+                    }`}
+                  >
                     {stats.details.map((item, index) => {
-                      const millionVnd = Math.round(item.revenue / 1000000);
+                      const millionVal = item.revenue / 1_000_000;
+                      const formattedMillion =
+                        item.revenue === 0
+                          ? "0"
+                          : millionVal < 0.05
+                          ? "<0.1"
+                          : Number(millionVal.toFixed(1)).toString();
+
                       const barHeightPercent = maxRevenue > 0
                         ? Math.max(item.revenue > 0 ? 8 : 2, Math.round((item.revenue / maxRevenue) * 85))
                         : 2;
 
-                      const shortLabel = item.timeLabel.length >= 5 ? item.timeLabel.slice(0, 5) : item.timeLabel;
+                      const isMonthMode = stats.type === "month" || statType === "month";
+                      const xAxisLabel = isMonthMode
+                        ? item.timeLabel
+                        : item.timeLabel.length >= 5
+                        ? item.timeLabel.slice(0, 5)
+                        : item.timeLabel;
+
+                      const tooltipText = `${item.timeLabel}: ${formatPrice(item.revenue)} (${item.orderCount} đơn)`;
 
                       return (
-                        <div key={index} className="flex-1 min-w-[28px] max-w-[48px] flex flex-col items-center justify-end h-full group relative">
+                        <div
+                          key={index}
+                          title={tooltipText}
+                          className={`flex flex-col items-center justify-end h-full group relative ${
+                            stats.details.length <= 6
+                              ? "w-14 sm:w-16 shrink-0"
+                              : "flex-1 min-w-[32px] max-w-[52px]"
+                          }`}
+                        >
                           {/* Hover Tooltip */}
-                          <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-10 bg-gray-900 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap pointer-events-none z-20 shadow-lg">
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-9 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] py-1 px-2 rounded whitespace-nowrap pointer-events-none z-20 shadow-lg">
                             <span className="font-bold text-amber-300">{item.timeLabel}</span>: {formatPrice(item.revenue)} ({item.orderCount} đơn)
                           </div>
 
                           {/* Top value in millions */}
-                          <span className={`text-[10px] font-bold mb-1 ${item.revenue > 0 ? "text-red-600" : "text-gray-400"}`}>
-                            {millionVnd > 0 ? millionVnd : (item.revenue > 0 ? "<1" : "0")}
+                          <span
+                            className={`text-[10px] font-bold mb-1 whitespace-nowrap ${
+                              item.revenue > 0 ? "text-red-600" : "text-gray-400"
+                            }`}
+                          >
+                            {formattedMillion}
                           </span>
 
                           {/* Bar with Brand Gradient & Hover Glow */}
@@ -491,8 +511,12 @@ export default function AdminStatisticsPage() {
                           />
 
                           {/* X-axis label */}
-                          <span className="text-[9px] font-semibold text-gray-600 mt-2 truncate w-full text-center">
-                            {shortLabel}
+                          <span
+                            className={`text-[10px] font-semibold text-gray-600 mt-2 text-center whitespace-nowrap ${
+                              isMonthMode ? "" : "truncate w-full"
+                            }`}
+                          >
+                            {xAxisLabel}
                           </span>
                         </div>
                       );

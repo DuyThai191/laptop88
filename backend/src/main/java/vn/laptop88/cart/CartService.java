@@ -86,14 +86,14 @@ public class CartService {
                 // Cùng productId và colorId: lấy số lượng cũ + số lượng mới
                 int totalQuantity = item.getQuantity() + req.getQuantity();
                 if (totalQuantity > product.getStock()) {
-                    throw new IllegalArgumentException("Số lượng vượt quá tồn kho");
+                    throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + product.getStock() + " sản phẩm)");
                 }
                 item.setQuantity(totalQuantity);
             } else {
                 // Khác màu sắc: cập nhật số lượng mới và màu mới
                 int totalQuantity = req.getQuantity();
                 if (totalQuantity > product.getStock()) {
-                    throw new IllegalArgumentException("Số lượng vượt quá tồn kho");
+                    throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + product.getStock() + " sản phẩm)");
                 }
                 item.setQuantity(totalQuantity);
                 item.setColor(color);
@@ -103,7 +103,7 @@ public class CartService {
         } else {
             // Sản phẩm chưa có trong giỏ hàng: kiểm tra tồn kho soLuongCo
             if (req.getQuantity() > product.getStock()) {
-                throw new IllegalArgumentException("Số lượng vượt quá tồn kho");
+                throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + product.getStock() + " sản phẩm)");
             }
             CartItem newItem = new CartItem(cart, product, req.getQuantity(), product.getPrice(), color);
             cartItemRepository.save(newItem);
@@ -126,9 +126,13 @@ public class CartService {
             throw new IllegalArgumentException("Sản phẩm ngừng kinh doanh");
         }
 
-        // Kiểm tra số lượng tồn kho soLuongCo
-        if (req.getQuantity() > product.getStock()) {
-            throw new IllegalArgumentException("Số lượng vượt quá tồn kho");
+        // Kiểm tra số lượng tối thiểu và tồn kho soLuongCo
+        if (req.getQuantity() == null || req.getQuantity() < 1) {
+            throw new IllegalArgumentException("Số lượng sản phẩm tối thiểu là 1");
+        }
+        int availableStock = product.getStock() != null ? product.getStock() : 0;
+        if (req.getQuantity() > availableStock) {
+            throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + availableStock + " sản phẩm)");
         }
 
         item.setQuantity(req.getQuantity());
@@ -171,6 +175,7 @@ public class CartService {
                     .productName(p.getName())
                     .productSlug(p.getSlug())
                     .quantity(item.getQuantity())
+                    .stock(p.getStock() != null ? p.getStock() : 0)
                     .unitPrice(unitPrice)
                     .totalPrice(totalPrice)
                     .imageUrl(!p.getImages().isEmpty() ? p.getImages().get(0).getUrl() : null)

@@ -33,28 +33,62 @@ export default function AddToCartActions({
 
   const handleAddToCart = async (redirectCheckout: boolean = false) => {
     setLoading(true);
+    const currentPath =
+      typeof window !== "undefined"
+        ? `${window.location.pathname}${window.location.search}`
+        : "/laptop";
+    const redirectToLogin = () => {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("user");
+      }
+      router.push(`/dang-nhap?redirect=${encodeURIComponent(currentPath)}`);
+    };
+
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+      const authHeaders: Record<string, string> = token
+        ? { Authorization: `Bearer ${token}` }
+        : {};
+
+      // 1. Kiểm tra trạng thái đăng nhập theo cơ chế auth hiện có (cookie access_token / Bearer)
+      const authRes = await fetch("/api/users/me", {
+        headers: authHeaders,
+        credentials: "include",
+      });
+
+      if (authRes.status === 401 || authRes.status === 403 || !authRes.ok) {
+        redirectToLogin();
+        return;
+      }
+
+      const authData = await authRes.json().catch(() => null);
+      if (!authData?.success || !authData?.data) {
+        redirectToLogin();
+        return;
+      }
+
+      // 2. Gọi API thêm sản phẩm vào giỏ hàng
       const res = await fetch("/api/cart/items", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...authHeaders,
         },
+        credentials: "include",
         body: JSON.stringify({
           productId,
           quantity: 1,
         }),
       });
 
-      if (res.status === 401) {
-        alert("Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng");
-        router.push("/dang-nhap");
+      if (res.status === 401 || res.status === 403) {
+        redirectToLogin();
         return;
       }
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         window.dispatchEvent(new Event("cart-updated"));
         if (redirectCheckout) {
           router.push("/thanh-toan");
@@ -63,17 +97,14 @@ export default function AddToCartActions({
           setTimeout(() => setAdded(false), 2000);
         }
       } else {
-        if (redirectCheckout) {
-          router.push("/thanh-toan");
-        } else {
-          setAdded(true);
-          setTimeout(() => setAdded(false), 2000);
-        }
+        alert(
+          data?.message ||
+            data?.error?.message ||
+            "Không thể thêm sản phẩm vào giỏ hàng. Vui lòng thử lại."
+        );
       }
     } catch {
-      if (redirectCheckout) {
-        router.push("/thanh-toan");
-      }
+      alert("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }

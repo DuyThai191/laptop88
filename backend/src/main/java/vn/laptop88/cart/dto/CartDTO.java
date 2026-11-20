@@ -61,6 +61,7 @@ public class CartDTO {
         private String imageUrl;
         private BigDecimal unitPrice;
         private Integer quantity;
+        private Integer stock;
         private BigDecimal totalPrice;
         private Long colorId;
         private String colorName;
@@ -69,7 +70,7 @@ public class CartDTO {
         }
 
         public CartItemDTO(Long productId, String productName, String productSlug, String imageUrl,
-                           BigDecimal unitPrice, Integer quantity, BigDecimal totalPrice,
+                           BigDecimal unitPrice, Integer quantity, Integer stock, BigDecimal totalPrice,
                            Long colorId, String colorName) {
             this.productId = productId;
             this.productName = productName;
@@ -77,6 +78,7 @@ public class CartDTO {
             this.imageUrl = imageUrl;
             this.unitPrice = unitPrice;
             this.quantity = quantity;
+            this.stock = stock;
             this.totalPrice = totalPrice;
             this.colorId = colorId;
             this.colorName = colorName;
@@ -93,6 +95,7 @@ public class CartDTO {
             private String imageUrl;
             private BigDecimal unitPrice;
             private Integer quantity;
+            private Integer stock;
             private BigDecimal totalPrice;
             private Long colorId;
             private String colorName;
@@ -130,6 +133,11 @@ public class CartDTO {
                 return this;
             }
 
+            public CartItemDTOBuilder stock(Integer stock) {
+                this.stock = stock;
+                return this;
+            }
+
             public CartItemDTOBuilder totalPrice(BigDecimal totalPrice) {
                 this.totalPrice = totalPrice;
                 return this;
@@ -146,7 +154,7 @@ public class CartDTO {
             }
 
             public CartItemDTO build() {
-                return new CartItemDTO(productId, productName, productSlug, imageUrl, unitPrice, quantity, totalPrice, colorId, colorName);
+                return new CartItemDTO(productId, productName, productSlug, imageUrl, unitPrice, quantity, stock, totalPrice, colorId, colorName);
             }
         }
 
@@ -196,6 +204,14 @@ public class CartDTO {
 
         public void setQuantity(Integer quantity) {
             this.quantity = quantity;
+        }
+
+        public Integer getStock() {
+            return stock;
+        }
+
+        public void setStock(Integer stock) {
+            this.stock = stock;
         }
 
         public BigDecimal getTotalPrice() {

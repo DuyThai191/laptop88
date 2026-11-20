@@ -19,8 +19,11 @@ import {
   Phone,
   User,
   CreditCard,
+  RefreshCw,
+  Loader2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import apiClient from "@/lib/api-client";
 
 interface OrderItem {
   productId: number;
@@ -92,6 +95,7 @@ export default function MyOrdersPage() {
   const [selectedTab, setSelectedTab] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
+  const [repayingCode, setRepayingCode] = useState<string | null>(null);
   const [confirmModalCode, setConfirmModalCode] = useState<string | null>(null);
 
   useEffect(() => {
@@ -155,6 +159,43 @@ export default function MyOrdersPage() {
       alert("Đã xảy ra lỗi khi gửi yêu cầu hủy đơn.");
     } finally {
       setCancellingCode(null);
+    }
+  };
+
+  const handleRepayOrder = async (code: string) => {
+    if (!code) return;
+    setRepayingCode(code);
+    try {
+      // Gọi lại /api/payments/sepay/create để backend sinh invoice_number mới và PaymentTransaction mới
+      const sepayRes: any = await apiClient.post("/payments/sepay/create", {
+        orderCode: code,
+      });
+
+      const checkoutUrl = sepayRes?.data?.checkoutUrl;
+      const fields = sepayRes?.data?.fields;
+
+      if (sepayRes?.success && checkoutUrl && fields) {
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = checkoutUrl;
+        form.style.display = "none";
+
+        Object.entries(fields).forEach(([key, value]) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = key;
+          input.value = String(value ?? "");
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+      } else {
+        throw new Error(sepayRes?.message || "Không thể khởi tạo lại giao dịch SePay.");
+      }
+    } catch (err: any) {
+      alert(err?.message || "Đã có lỗi xảy ra khi tạo liên kết thanh toán lại.");
+      setRepayingCode(null);
     }
   };
 
@@ -432,12 +473,37 @@ export default function MyOrdersPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
+                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                    {/* Nút Thanh toán lại (chỉ khi SePay, chưa thanh toán và PENDING) */}
+                    {order.status === "PENDING" &&
+                      order.paymentMethod?.toUpperCase() === "SEPAY" &&
+                      order.paymentStatus !== "SUCCESS" &&
+                      order.paymentStatus !== "PAID" && (
+                        <button
+                          type="button"
+                          onClick={() => handleRepayOrder(order.code)}
+                          disabled={repayingCode === order.code || cancellingCode === order.code}
+                          className="px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold text-xs rounded-md inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          {repayingCode === order.code ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>Đang kết nối...</span>
+                            </>
+                          ) : (
+                            <>
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span>Thanh toán lại</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+
                     {/* Nút hủy đơn (chỉ khi PENDING) */}
                     {order.status === "PENDING" && (
                       <button
                         onClick={() => setConfirmModalCode(order.code)}
-                        disabled={cancellingCode === order.code}
+                        disabled={cancellingCode === order.code || repayingCode === order.code}
                         className="px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-xs rounded-md transition-colors cursor-pointer"
                       >
                         Hủy đơn hàng
