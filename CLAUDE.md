@@ -175,6 +175,7 @@ chatbot/
 | FR-12 | Khuyến mãi theo sản phẩm (hiển thị giá sau giảm) | P2 |
 | FR-13 | Chatbot trả lời chính sách bằng RAG | P2 |
 | FR-14 | Tự hủy đơn SePay chưa thanh toán sau 30 phút, hoàn tồn kho | P2 |
+| FR-15 | So sánh sản phẩm (không cần đăng nhập): tối đa 2 sản phẩm cùng nhóm so sánh, gợi ý cùng nhóm và bảng thông số động | P2 |
 
 ### 5.2. Quản trị
 
@@ -477,6 +478,7 @@ Hạn chế đã biết của ERD (chấp nhận trong phạm vi đồ án):
 10. **Danh mục hai cấp:** `parent_categories → categories`. Sản phẩm gắn với `categories`. API `/categories` trả cây hai cấp.
 11. **Phân quyền:** `CUSTOMER` và `ADMIN`. Tài khoản `LOCKED` không đăng nhập được. Đăng ký chỉ tạo `CUSTOMER`.
 12. **Mật khẩu:** băm bằng BCrypt, tối thiểu 8 ký tự.
+13. **So sánh sản phẩm:** tối đa 2 sản phẩm, không cần đăng nhập. Quy tắc **nhóm so sánh** (tính tại backend, không viết cứng ID danh mục): mọi danh mục con thuộc `Máy tính xách tay` (kể cả `Macbook`, Gaming, Văn phòng, Đồ họa, Mỏng nhẹ...) cùng một nhóm `LAPTOP`; sản phẩm khác (linh kiện PC, phụ kiện...) chỉ so với sản phẩm cùng danh mục lá (`CATEGORY:<categoryId>`). Gợi ý tìm kiếm chỉ trả sản phẩm `ACTIVE`, cùng nhóm, loại trừ sản phẩm gốc, tối đa 8 gợi ý. API so sánh luôn đọc mới từ DB, kiểm tra cùng nhóm (khác nhóm trả HTTP 400 `"Chỉ có thể so sánh các sản phẩm cùng loại"`), ưu tiên giá khuyến mãi đang chạy, sắp thông số theo ưu tiên nhóm và ẩn hàng trống ở cả hai; sản phẩm `HIDDEN` cùng nhóm vẫn trả `200 OK` kèm trạng thái để hiển thị `"Ngừng bán"` và vô hiệu nút mua.
 
 ## 8. API
 
@@ -509,6 +511,8 @@ Mã HTTP: `200/201` thành công, `400` dữ liệu sai, `401` chưa đăng nh�
 | PUT | `/api/users/me/password` 🔒 | Đổi mật khẩu (P2) |
 | GET | `/api/products` | Tìm kiếm, lọc, phân trang (xem bên dưới) |
 | GET | `/api/products/{idOrSlug}` | Chi tiết: ảnh, màu, thông số, giá hiệu lực, tồn kho |
+| GET | `/api/products/compare/suggestions` | Gợi ý so sánh cùng nhóm (`baseProductId`, `q`, `limit` ≤ 8, chỉ `ACTIVE`, loại trừ SP gốc) |
+| GET | `/api/products/compare` | Dữ liệu so sánh mới từ DB cho 2 sản phẩm (`ids=a,b`), kiểm tra cùng nhóm và trả bảng thông số động |
 | GET | `/api/categories` | Cây danh mục hai cấp |
 | GET | `/api/brands` | Danh sách hãng (giá trị `brand` khác nhau) |
 | GET | `/api/cart` 🔒 | Giỏ hàng hiện tại |

@@ -39,4 +39,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     @Query("SELECT COUNT(ci) > 0 FROM CartItem ci WHERE ci.product.id = :productId")
     boolean existsInCarts(@Param("productId") Long productId);
+
+    @Query("SELECT p FROM Product p JOIN FETCH p.category c JOIN FETCH c.parentCategory WHERE p.status = 'ACTIVE'")
+    List<Product> findAllActiveWithCategory();
+
+    @Query("SELECT p FROM Product p JOIN FETCH p.category c JOIN FETCH c.parentCategory WHERE p.id IN :ids")
+    List<Product> findAllByIdWithCategory(@Param("ids") List<Long> ids);
 }

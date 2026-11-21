@@ -16,19 +16,12 @@ export default function AddToCartActions({
   const [loading, setLoading] = useState(false);
   const [added, setAdded] = useState(false);
   const router = useRouter();
-  const { compareItems, addToCompare, removeFromCompare } = useCompare();
-  const isCompared = product ? compareItems.some((item) => item.id === product.id) : false;
+  const { isInCompare, addToCompare } = useCompare();
+  const isCompared = product ? isInCompare(product.id) : false;
 
   const handleToggleCompare = () => {
     if (!product) return;
-    if (isCompared) {
-      removeFromCompare(product.id);
-    } else {
-      const res = addToCompare(product);
-      if (!res.success) {
-        alert(res.message);
-      }
-    }
+    addToCompare(product);
   };
 
   const handleAddToCart = async (redirectCheckout: boolean = false) => {

@@ -11,19 +11,12 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { compareItems, addToCompare, removeFromCompare } = useCompare();
-  const isCompared = compareItems.some((item) => item.id === product.id);
+  const { isInCompare, addToCompare } = useCompare();
+  const isCompared = isInCompare(product.id);
 
   const handleToggleCompare = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (isCompared) {
-      removeFromCompare(product.id);
-    } else {
-      const res = addToCompare(product);
-      if (!res.success) {
-        alert(res.message);
-      }
-    }
+    addToCompare(product);
   };
 
   // Helper trích xuất thông số thực tế từ CSDL
@@ -193,10 +186,10 @@ export default function ProductCard({ product }: ProductCardProps) {
                 ? "bg-red-50 text-red-600 font-bold border border-red-200"
                 : "text-gray-400 hover:text-red-600"
             }`}
-            title={isCompared ? "Bỏ khỏi danh sách so sánh" : "Thêm vào danh sách so sánh"}
+            title={isCompared ? "Đã có trong khung so sánh" : "Thêm vào khung so sánh"}
           >
             {isCompared ? <Check className="w-3 h-3 text-red-600" /> : <Plus className="w-3 h-3" />}
-            <span>{isCompared ? "Đã so sánh" : "So sánh"}</span>
+            <span>{isCompared ? "Đã chọn so sánh" : "So sánh"}</span>
           </button>
         </div>
       </div>

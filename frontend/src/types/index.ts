@@ -26,6 +26,8 @@ export interface Product {
   brand: string;
   categoryId: number;
   categoryName?: string;
+  compareGroup?: string;
+  compareGroupLabel?: string;
   status: "ACTIVE" | "HIDDEN";
   images: string[];
   colors?: string[];
@@ -97,5 +99,66 @@ export interface OrderDTO {
   paymentMethod?: string;
   paymentStatus?: string;
   items?: OrderItemDTO[];
+}
+
+export interface CompareSlotItem {
+  id: number;
+  name: string;
+  slug: string;
+  imageUrl?: string;
+  price: number;
+  originalPrice?: number;
+  brand?: string;
+  categoryId?: number;
+  categoryName?: string;
+  compareGroup?: string;
+  compareGroupLabel?: string;
+}
+
+export interface CompareSuggestion {
+  id: number;
+  name: string;
+  slug: string;
+  originalPrice: number;
+  price: number;
+  imageUrl?: string | null;
+  brand?: string;
+  categoryId?: number;
+  categoryName?: string;
+  compareGroup: string;
+  compareGroupLabel: string;
+}
+
+export interface CompareProductDetail {
+  id: number;
+  name: string;
+  slug: string;
+  brand?: string;
+  originalPrice: number;
+  price: number;
+  basePrice: number;
+  promotionName?: string | null;
+  promotionDiscount?: number | null;
+  stock: number;
+  status: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  images?: string[];
+  categoryId?: number;
+  categoryName?: string;
+  compareGroup: string;
+  compareGroupLabel: string;
+}
+
+export interface CompareSpecRow {
+  name: string;
+  values: (string | null)[];
+}
+
+export interface ProductCompareResponse {
+  compareGroup: string;
+  compareGroupLabel: string;
+  products: CompareProductDetail[];
+  specRows: CompareSpecRow[];
 }
 

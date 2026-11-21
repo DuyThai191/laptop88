@@ -16,6 +16,8 @@ public class ProductDTO {
     private String brand;
     private Long categoryId;
     private String categoryName;
+    private String compareGroup;
+    private String compareGroupLabel;
     private String status;
     private List<String> images;
     private List<String> colors;
@@ -57,6 +59,9 @@ public class ProductDTO {
         dto.setBrand(p.getBrand());
         dto.setCategoryId(p.getCategory() != null ? p.getCategory().getId() : null);
         dto.setCategoryName(p.getCategory() != null ? p.getCategory().getName() : null);
+        CompareGroupResolver.CompareGroup group = CompareGroupResolver.resolve(p.getCategory());
+        dto.setCompareGroup(group.key());
+        dto.setCompareGroupLabel(group.label());
         dto.setStatus(p.getStatus());
         dto.setImages(p.getImages() != null ? p.getImages().stream().map(ProductImage::getUrl).toList() : List.of());
         dto.setColors(p.getColors() != null ? p.getColors().stream().map(ProductColor::getName).toList() : List.of());
@@ -164,6 +169,22 @@ public class ProductDTO {
 
     public void setCategoryName(String categoryName) {
         this.categoryName = categoryName;
+    }
+
+    public String getCompareGroup() {
+        return compareGroup;
+    }
+
+    public void setCompareGroup(String compareGroup) {
+        this.compareGroup = compareGroup;
+    }
+
+    public String getCompareGroupLabel() {
+        return compareGroupLabel;
+    }
+
+    public void setCompareGroupLabel(String compareGroupLabel) {
+        this.compareGroupLabel = compareGroupLabel;
     }
 
     public String getStatus() {
