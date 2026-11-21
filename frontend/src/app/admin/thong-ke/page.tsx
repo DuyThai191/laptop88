@@ -155,19 +155,55 @@ export default function AdminStatisticsPage() {
       // Fallback xuất client nếu backend có trục trặc mạng
     }
 
-    // Fallback Client CSV
+    // Fallback Client CSV (đồng bộ định dạng với backend: ';', UTF-8 BOM, CRLF)
     try {
-      const headerTitle = statType === "month" ? "Tháng" : "Ngày";
-      let csvContent = "\uFEFF"; // UTF-8 BOM cho Excel
-      csvContent += `${headerTitle},Số đơn hàng,Số sản phẩm bán,Doanh thu (VNĐ)\n`;
+      const formatTextCell = (raw: string | null | undefined) => {
+        let value = raw ?? "";
+        if (value.length > 0 && ["=", "+", "-", "@"].includes(value[0])) {
+          value = `'${value}`;
+        }
+        if (/[;"\r\n]/.test(value)) {
+          return `"${value.replace(/"/g, '""')}"`;
+        }
+        return value;
+      };
+      const formatIntCell = (val: number) => String(Math.trunc(Number(val) || 0));
+
+      const isMonth = stats.type === "month" || statType === "month";
+      const headerTitle = isMonth ? "Tháng" : "Ngày";
+      const lines: string[] = [
+        [
+          formatTextCell(headerTitle),
+          formatTextCell("Số đơn hàng"),
+          formatTextCell("Số sản phẩm bán"),
+          formatTextCell("Doanh thu (VNĐ)"),
+        ].join(";"),
+      ];
 
       stats.details.forEach((row) => {
-        csvContent += `"${row.timeLabel}",${row.orderCount},${row.itemsSold},${row.revenue}\n`;
+        const dateValue = row.dateKey && row.dateKey.trim() !== "" ? row.dateKey : row.timeLabel;
+        lines.push(
+          [
+            formatTextCell(dateValue),
+            formatIntCell(row.orderCount),
+            formatIntCell(row.itemsSold),
+            formatIntCell(row.revenue),
+          ].join(";")
+        );
       });
 
-      csvContent += `"Tổng cộng",${stats.totalOrders},${stats.totalItemsSold},${stats.totalRevenue}\n`;
+      lines.push(
+        [
+          formatTextCell("Tổng cộng"),
+          formatIntCell(stats.totalOrders),
+          formatIntCell(stats.totalItemsSold),
+          formatIntCell(stats.totalRevenue),
+        ].join(";")
+      );
 
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const csvContent = "\uFEFF" + lines.join("\r\n") + "\r\n";
+
+      const blob = new Blob([csvContent], { type: "text/csv; charset=UTF-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       const filename = `bao_cao_thong_ke_${startDate}_${endDate}.csv`;
@@ -177,7 +213,7 @@ export default function AdminStatisticsPage() {
       link.click();
       document.body.removeChild(link);
     } catch {
-      alert("Không thể xuất file, vui lòng thử lại.");
+      alert("Không thể xuất file, vui lòng thử lại");
     }
   };
 

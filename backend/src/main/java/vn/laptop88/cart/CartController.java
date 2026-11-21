@@ -7,6 +7,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import vn.laptop88.cart.dto.AddToCartRequest;
 import vn.laptop88.cart.dto.CartDTO;
+import vn.laptop88.cart.dto.StockValidationIssueDTO;
 import vn.laptop88.cart.dto.UpdateCartItemRequest;
 import vn.laptop88.common.ApiResponse;
 import vn.laptop88.security.UserPrincipal;
@@ -71,6 +72,30 @@ public class CartController {
         }
         CartDTO cart = cartService.removeCartItem(principal.getId(), productId);
         return ResponseEntity.ok(ApiResponse.ok(cart, "Đã xóa sản phẩm khỏi giỏ hàng"));
+    }
+
+    @PostMapping("/validate-stock")
+    public ResponseEntity<ApiResponse<List<StockValidationIssueDTO>>> validateStock(
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("UNAUTHORIZED", "Vui lòng đăng nhập để kiểm tra giỏ hàng", List.of()));
+        }
+        List<StockValidationIssueDTO> issues = cartService.validateCartStock(principal.getId());
+        if (!issues.isEmpty()) {
+            List<String> details = issues.stream()
+                    .map(StockValidationIssueDTO::getMessage)
+                    .toList();
+            ApiResponse<List<StockValidationIssueDTO>> response = ApiResponse.error(
+                    "INSUFFICIENT_STOCK",
+                    "Một số sản phẩm trong giỏ hàng không đủ tồn kho hoặc không còn kinh doanh",
+                    details
+            );
+            response.setData(issues);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+        return ResponseEntity.ok(ApiResponse.ok(List.of(), "Tồn kho hợp lệ"));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

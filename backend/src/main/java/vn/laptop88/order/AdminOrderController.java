@@ -10,7 +10,6 @@ import vn.laptop88.common.ApiResponse;
 import vn.laptop88.order.dto.OrderDTO;
 import vn.laptop88.order.dto.StatisticsDTO;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -73,21 +72,7 @@ public class AdminOrderController {
         }
         StatisticsDTO stats = orderService.getOrderStatistics(type, startDate, endDate);
 
-        StringBuilder sb = new StringBuilder();
-        sb.append('\ufeff'); // UTF-8 BOM for Excel
-        sb.append(type.equalsIgnoreCase("month") ? "Tháng" : "Ngày").append(",Số đơn hàng,Số sản phẩm bán,Doanh thu (VNĐ)\n");
-        for (StatisticsDTO.StatisticRowDTO row : stats.getDetails()) {
-            sb.append("\"").append(row.getTimeLabel()).append("\",")
-                    .append(row.getOrderCount()).append(",")
-                    .append(row.getItemsSold()).append(",")
-                    .append(row.getRevenue().toPlainString()).append("\n");
-        }
-        sb.append("\"Tổng cộng\",")
-                .append(stats.getTotalOrders()).append(",")
-                .append(stats.getTotalItemsSold()).append(",")
-                .append(stats.getTotalRevenue().toPlainString()).append("\n");
-
-        byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = StatisticsCsvExporter.toCsvBytes(stats);
         String filename = "bao_cao_thong_ke_" + startDate.toString().replace("-", "_") + "_" + endDate.toString().replace("-", "_") + ".csv";
 
         return ResponseEntity.ok()

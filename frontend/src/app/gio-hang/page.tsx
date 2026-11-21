@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Trash2,
   ArrowRight,
@@ -11,6 +12,7 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
+  Loader2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 
@@ -24,6 +26,15 @@ interface CartItem {
   imageUrl?: string;
 }
 
+interface StockValidationIssue {
+  productId: number;
+  productName: string;
+  requestedQuantity: number;
+  availableStock: number;
+  reason: string;
+  message: string;
+}
+
 interface AppliedPromotion {
   promotionId: number;
   code: string;
@@ -35,10 +46,16 @@ interface AppliedPromotion {
 const PROMO_STORAGE_KEY = "applied_promotion";
 
 export default function CartPage() {
+  const router = useRouter();
   const [items, setItems] = useState<CartItem[]>([]);
   const [qtyInputs, setQtyInputs] = useState<Record<number, string>>({});
   const [itemWarnings, setItemWarnings] = useState<Record<number, string>>({});
   const [authChecked, setAuthChecked] = useState(false);
+
+  // Kiểm tra tồn kho khi bấm "Tiến hành đặt hàng"
+  const [checkoutValidating, setCheckoutValidating] = useState(false);
+  const [checkoutStockErrors, setCheckoutStockErrors] = useState<StockValidationIssue[]>([]);
+  const [checkoutGeneralError, setCheckoutGeneralError] = useState<string | null>(null);
 
   // Mã khuyến mãi
   const [promoCode, setPromoCode] = useState("");
@@ -199,21 +216,10 @@ export default function CartPage() {
       normalizedQty = 1;
     }
 
-    const maxStock = current.stock;
-    if (maxStock > 0 && normalizedQty > maxStock) {
-      setItemWarning(
-        id,
-        `Số lượng vượt quá tồn kho hiện có (còn ${maxStock} sản phẩm)`
-      );
-      normalizedQty = maxStock;
-    } else if (maxStock <= 0) {
-      setItemWarning(id, "Sản phẩm hiện đã hết hàng trong kho");
-      setQtyInputs((prev) => ({ ...prev, [id]: String(current.quantity) }));
-      return;
-    } else {
-      setItemWarning(id, null);
-    }
-
+    // Cho phép người dùng tự do chỉnh số lượng; tồn kho sẽ được kiểm tra khi bấm "Tiến hành đặt hàng"
+    setItemWarning(id, null);
+    setCheckoutGeneralError(null);
+    setCheckoutStockErrors((prev) => prev.filter((err) => err.productId !== id));
     setQtyInputs((prev) => ({ ...prev, [id]: String(normalizedQty) }));
 
     if (normalizedQty === current.quantity) {
@@ -243,7 +249,7 @@ export default function CartPage() {
           id,
           data?.message ||
             data?.error?.message ||
-            `Số lượng vượt quá tồn kho hiện có (còn ${maxStock} sản phẩm)`
+            "Không thể cập nhật số lượng. Vui lòng thử lại."
         );
         return;
       }
@@ -306,6 +312,8 @@ export default function CartPage() {
     const nextItems = items.filter((item) => item.id !== id);
     setItems(nextItems);
     setItemWarning(id, null);
+    setCheckoutGeneralError(null);
+    setCheckoutStockErrors((prev) => prev.filter((err) => err.productId !== id));
 
     try {
       await fetch(`/api/cart/items/${id}`, {
@@ -337,6 +345,77 @@ export default function CartPage() {
     setPromoCode("");
     setPromoError(null);
     sessionStorage.removeItem(PROMO_STORAGE_KEY);
+  };
+
+  const handleProceedToCheckout = async () => {
+    if (items.length === 0 || checkoutValidating) return;
+
+    setCheckoutValidating(true);
+    setCheckoutGeneralError(null);
+    setCheckoutStockErrors([]);
+
+    try {
+      const res = await fetch("/api/cart/validate-stock", {
+        method: "POST",
+        headers: getAuthHeaders(true),
+        credentials: "include",
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("user");
+        window.location.replace("/dang-nhap?redirect=/gio-hang");
+        return;
+      }
+
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setItemWarnings({});
+        setCheckoutStockErrors([]);
+        setCheckoutGeneralError(null);
+        const targetUrl = appliedPromo
+          ? `/thanh-toan?promo=${encodeURIComponent(appliedPromo.code)}`
+          : "/thanh-toan";
+        router.push(targetUrl);
+        return;
+      }
+
+      const issues: StockValidationIssue[] = Array.isArray(data?.data) ? data.data : [];
+      if (issues.length > 0) {
+        const nextWarnings: Record<number, string> = {};
+        const stockMap: Record<number, number> = {};
+        issues.forEach((issue) => {
+          nextWarnings[issue.productId] = issue.message;
+          if (typeof issue.availableStock === "number") {
+            stockMap[issue.productId] = issue.availableStock;
+          }
+        });
+        setItemWarnings(nextWarnings);
+        setItems((prev) =>
+          prev.map((item) =>
+            stockMap[item.id] !== undefined
+              ? { ...item, stock: stockMap[item.id] }
+              : item
+          )
+        );
+        setCheckoutStockErrors(issues);
+        setCheckoutGeneralError(
+          data?.error?.message ||
+            data?.message ||
+            "Một số sản phẩm trong giỏ hàng không đủ tồn kho. Vui lòng điều chỉnh lại số lượng."
+        );
+      } else {
+        setCheckoutGeneralError(
+          data?.error?.message ||
+            data?.message ||
+            "Không thể kiểm tra tồn kho. Vui lòng thử lại."
+        );
+      }
+    } catch {
+      setCheckoutGeneralError("Không thể kết nối máy chủ để kiểm tra tồn kho. Vui lòng thử lại.");
+    } finally {
+      setCheckoutValidating(false);
+    }
   };
 
   const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -406,7 +485,6 @@ export default function CartPage() {
                     <input
                       type="number"
                       min={1}
-                      max={item.stock > 0 ? item.stock : undefined}
                       value={qtyInputs[item.id] ?? String(item.quantity)}
                       onChange={(e) => handleQtyInputChange(item.id, e.target.value)}
                       onBlur={() => handleQtyInputCommit(item.id)}
@@ -542,17 +620,43 @@ export default function CartPage() {
                 </span>
               </div>
 
-              <Link
-                href={
-                  appliedPromo
-                    ? `/thanh-toan?promo=${encodeURIComponent(appliedPromo.code)}`
-                    : "/thanh-toan"
-                }
-                className="w-full h-11 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center gap-1.5 transition-colors"
+              {(checkoutGeneralError || checkoutStockErrors.length > 0) && (
+                <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <div className="flex items-start gap-1.5 font-semibold">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                    <span>
+                      {checkoutGeneralError ||
+                        "Một số sản phẩm trong giỏ hàng không đủ tồn kho:"}
+                    </span>
+                  </div>
+                  {checkoutStockErrors.length > 0 && (
+                    <ul className="mt-2 list-disc pl-5 space-y-1 text-[11px] text-red-700">
+                      {checkoutStockErrors.map((issue) => (
+                        <li key={issue.productId}>{issue.message}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleProceedToCheckout}
+                disabled={checkoutValidating}
+                className="w-full h-11 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Tiến hành đặt hàng</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+                {checkoutValidating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Đang kiểm tra tồn kho...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Tiến hành đặt hàng</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
 
               <p className="text-[11px] text-gray-400 text-center mt-3">
                 Đã bao gồm VAT và gói bảo hành tiêu chuẩn Laptop88

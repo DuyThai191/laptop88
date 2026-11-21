@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.laptop88.cart.dto.AddToCartRequest;
 import vn.laptop88.cart.dto.CartDTO;
+import vn.laptop88.cart.dto.StockValidationIssueDTO;
 import vn.laptop88.cart.dto.UpdateCartItemRequest;
 import vn.laptop88.catalog.Product;
 import vn.laptop88.catalog.ProductColor;
@@ -57,6 +58,10 @@ public class CartService {
 
     @Transactional
     public CartDTO addToCart(Long userId, AddToCartRequest req) {
+        if (req.getQuantity() == null || req.getQuantity() < 1) {
+            throw new IllegalArgumentException("Số lượng sản phẩm tối thiểu là 1");
+        }
+
         Cart cart = getOrCreateCart(userId);
 
         Product product = productRepository.findById(req.getProductId())
@@ -83,28 +88,17 @@ public class CartService {
             Long requestColorId = req.getColorId();
 
             if (Objects.equals(existingColorId, requestColorId)) {
-                // Cùng productId và colorId: lấy số lượng cũ + số lượng mới
+                // Cùng productId và colorId: cộng dồn số lượng (kiểm tra tồn kho khi tiến hành đặt hàng)
                 int totalQuantity = item.getQuantity() + req.getQuantity();
-                if (totalQuantity > product.getStock()) {
-                    throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + product.getStock() + " sản phẩm)");
-                }
                 item.setQuantity(totalQuantity);
             } else {
                 // Khác màu sắc: cập nhật số lượng mới và màu mới
-                int totalQuantity = req.getQuantity();
-                if (totalQuantity > product.getStock()) {
-                    throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + product.getStock() + " sản phẩm)");
-                }
-                item.setQuantity(totalQuantity);
+                item.setQuantity(req.getQuantity());
                 item.setColor(color);
             }
             item.setUnitPrice(product.getPrice());
             cartItemRepository.save(item);
         } else {
-            // Sản phẩm chưa có trong giỏ hàng: kiểm tra tồn kho soLuongCo
-            if (req.getQuantity() > product.getStock()) {
-                throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + product.getStock() + " sản phẩm)");
-            }
             CartItem newItem = new CartItem(cart, product, req.getQuantity(), product.getPrice(), color);
             cartItemRepository.save(newItem);
         }
@@ -121,18 +115,9 @@ public class CartService {
 
         Product product = item.getProduct();
 
-        // Kiểm tra trạng thái sản phẩm
-        if (product.getStatus() == null || !"ACTIVE".equalsIgnoreCase(product.getStatus())) {
-            throw new IllegalArgumentException("Sản phẩm ngừng kinh doanh");
-        }
-
-        // Kiểm tra số lượng tối thiểu và tồn kho soLuongCo
+        // Chỉ kiểm tra số lượng tối thiểu > 0; tồn kho & trạng thái sẽ được kiểm tra khi bấm "Tiến hành đặt hàng"
         if (req.getQuantity() == null || req.getQuantity() < 1) {
             throw new IllegalArgumentException("Số lượng sản phẩm tối thiểu là 1");
-        }
-        int availableStock = product.getStock() != null ? product.getStock() : 0;
-        if (req.getQuantity() > availableStock) {
-            throw new IllegalArgumentException("Số lượng vượt quá tồn kho hiện có (còn " + availableStock + " sản phẩm)");
         }
 
         item.setQuantity(req.getQuantity());
@@ -148,6 +133,53 @@ public class CartService {
 
         cartItemRepository.save(item);
         return getCart(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StockValidationIssueDTO> validateCartStock(Long userId) {
+        Cart cart = getOrCreateCart(userId);
+        List<CartItem> items = cartItemRepository.findByCartId(cart.getId());
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("Giỏ hàng của bạn đang trống");
+        }
+
+        List<StockValidationIssueDTO> issues = new ArrayList<>();
+        for (CartItem item : items) {
+            Product product = item.getProduct();
+            int requestedQty = item.getQuantity() != null ? item.getQuantity() : 0;
+            int availableStock = product.getStock() != null ? product.getStock() : 0;
+            boolean isActive = product.getStatus() != null && "ACTIVE".equalsIgnoreCase(product.getStatus());
+
+            if (!isActive) {
+                issues.add(new StockValidationIssueDTO(
+                        product.getId(),
+                        product.getName(),
+                        requestedQty,
+                        0,
+                        "INACTIVE",
+                        "Sản phẩm \"" + product.getName() + "\" hiện đã ngừng kinh doanh hoặc bị ẩn."
+                ));
+            } else if (availableStock <= 0) {
+                issues.add(new StockValidationIssueDTO(
+                        product.getId(),
+                        product.getName(),
+                        requestedQty,
+                        0,
+                        "OUT_OF_STOCK",
+                        "Sản phẩm \"" + product.getName() + "\" hiện đã hết hàng trong kho."
+                ));
+            } else if (requestedQty > availableStock) {
+                issues.add(new StockValidationIssueDTO(
+                        product.getId(),
+                        product.getName(),
+                        requestedQty,
+                        availableStock,
+                        "INSUFFICIENT_STOCK",
+                        "Sản phẩm \"" + product.getName() + "\" vượt quá tồn kho (bạn chọn " + requestedQty + ", chỉ còn " + availableStock + " máy)."
+                ));
+            }
+        }
+        return issues;
     }
 
     @Transactional
