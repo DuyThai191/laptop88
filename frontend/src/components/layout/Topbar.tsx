@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Newspaper, ShieldCheck, Wrench, MapPin } from "lucide-react";
+import { Newspaper, ShieldCheck, Wrench, MapPin, HelpCircle } from "lucide-react";
 
 export default function Topbar() {
   return (
@@ -17,7 +17,15 @@ export default function Topbar() {
             className="flex items-center gap-1 hover:text-red-600"
           >
             <Newspaper className="w-3.5 h-3.5 text-gray-500" />
-            <span>Tin tức</span>
+            <span>Tin tức công nghệ</span>
+          </Link>
+          <span className="text-gray-300">|</span>
+          <Link
+            href="/ho-tro-mua-hang"
+            className="flex items-center gap-1 hover:text-red-600"
+          >
+            <HelpCircle className="w-3.5 h-3.5 text-gray-500" />
+            <span>Hỗ trợ mua hàng</span>
           </Link>
           <span className="text-gray-300">|</span>
           <Link

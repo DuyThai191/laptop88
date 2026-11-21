@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Topbar from "@/components/layout/Topbar";
 import Header from "@/components/layout/Header";
-import Subnav from "@/components/layout/Subnav";
 import Footer from "@/components/layout/Footer";
 import ChatWidget from "@/components/chat/ChatWidget";
 import { CompareProvider } from "@/lib/compare-context";
@@ -41,7 +40,6 @@ export default function ShopShell({ children }: { children: React.ReactNode }) {
     <CompareProvider>
       <Topbar />
       <Header />
-      <Subnav />
       <main className="flex-1">{children}</main>
       <Footer />
       <ChatWidget />
