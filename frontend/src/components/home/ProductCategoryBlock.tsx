@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronRight, ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { Product } from "@/types";
+import { useCategoriesTree, findParentCategoryByKeywords } from "@/lib/categories";
 
 interface CategoryTabItem {
   label: string;
@@ -24,7 +25,8 @@ interface ProductCategoryBlockProps {
   brands: string[];
   filterByNameKeywords?: string[]; // Giải pháp tạm khi backend chưa tách danh mục con riêng (vd: Macbook Air, Macbook Pro)
   categoryTabs?: CategoryTabItem[];
-  categoryFilter?: string; // e.g. "category=103" or "category=102" or "brand=Apple"
+  categoryFilter?: string;
+  parentCategoryKeywords?: readonly string[];
   seeAllUrl: string;
   minItemsToRender?: number;
 }
@@ -42,25 +44,48 @@ export default function ProductCategoryBlock({
   filterByNameKeywords = [],
   categoryTabs,
   categoryFilter = "",
+  parentCategoryKeywords,
   seeAllUrl,
   minItemsToRender = 0,
 }: ProductCategoryBlockProps) {
+  const { categories: categoriesTree, loaded: categoriesLoaded } = useCategoriesTree();
   const [activeCategoryIdx, setActiveCategoryIdx] = useState(0);
   const [activeBrand, setActiveBrand] = useState("Tất cả");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const matchedParent =
+    parentCategoryKeywords && parentCategoryKeywords.length > 0
+      ? findParentCategoryByKeywords(categoriesTree, [...parentCategoryKeywords])
+      : undefined;
+
+  const resolvedCategoryFilter = matchedParent
+    ? `parentCategory=${matchedParent.id}`
+    : categoryFilter;
+
+  const resolvedSeeAllUrl = matchedParent
+    ? `/laptop?parentCategory=${matchedParent.id}`
+    : seeAllUrl;
+
   const currentCategoryFilter =
     categoryTabs && categoryTabs.length > 0
-      ? categoryTabs[activeCategoryIdx]?.categoryFilter || categoryFilter
-      : categoryFilter;
+      ? categoryTabs[activeCategoryIdx]?.categoryFilter || resolvedCategoryFilter
+      : resolvedCategoryFilter;
 
   const currentSeeAllUrl =
     categoryTabs && categoryTabs.length > 0
-      ? categoryTabs[activeCategoryIdx]?.seeAllUrl || seeAllUrl
-      : seeAllUrl;
+      ? categoryTabs[activeCategoryIdx]?.seeAllUrl || resolvedSeeAllUrl
+      : resolvedSeeAllUrl;
 
   useEffect(() => {
+    if (parentCategoryKeywords && parentCategoryKeywords.length > 0 && !categoriesLoaded) {
+      return;
+    }
+    if (parentCategoryKeywords && parentCategoryKeywords.length > 0 && !matchedParent) {
+      setProducts([]);
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     const query = currentCategoryFilter ? `${currentCategoryFilter}&size=15` : "size=15";
@@ -87,7 +112,7 @@ export default function ProductCategoryBlock({
       });
 
     return () => controller.abort();
-  }, [currentCategoryFilter]);
+  }, [currentCategoryFilter, categoriesLoaded, matchedParent, parentCategoryKeywords]);
 
   // Lọc sản phẩm theo hãng đang chọn (hoặc theo từ khóa tên sản phẩm đối với giải pháp tạm filterByNameKeywords)
   const filteredProducts = products.filter((p) => {

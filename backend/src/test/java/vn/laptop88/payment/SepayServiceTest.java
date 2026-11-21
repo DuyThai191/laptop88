@@ -193,7 +193,7 @@ public class SepayServiceTest {
     @Test
     @DisplayName("Nhận IPN thành công: xác nhận thanh toán, giao dịch SUCCESS, đơn CONFIRMED")
     void testProcessIpn_Success() {
-        when(paymentTransactionRepository.findByInvoiceNumber(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
+        when(paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
 
         String ipnBody = createValidIpnBody(TEST_INVOICE_NUMBER, "15990000.00", "TXN_SEPAY_9999");
         sepayService.processIpn(VALID_IPN_SECRET, ipnBody);
@@ -232,7 +232,7 @@ public class SepayServiceTest {
         transaction.setExternalTxnId("TXN_SEPAY_9999");
         order.setStatus("CONFIRMED");
 
-        when(paymentTransactionRepository.findByInvoiceNumber(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
+        when(paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
 
         String ipnBody = createValidIpnBody(TEST_INVOICE_NUMBER, "15990000.00", "TXN_SEPAY_9999");
         sepayService.processIpn(VALID_IPN_SECRET, ipnBody);
@@ -245,7 +245,7 @@ public class SepayServiceTest {
     @Test
     @DisplayName("IPN cảnh báo lệch số tiền: KHÔNG đổi trạng thái đơn và giao dịch")
     void testProcessIpn_AmountMismatch() {
-        when(paymentTransactionRepository.findByInvoiceNumber(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
+        when(paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
 
         // Số tiền giả mạo 500000 thay vì 15990000
         String ipnBody = createValidIpnBody(TEST_INVOICE_NUMBER, "500000.00", "TXN_SEPAY_FAKE");
@@ -261,7 +261,7 @@ public class SepayServiceTest {
     @Test
     @DisplayName("IPN TRANSACTION_VOID: chuyển giao dịch thành FAILED nếu chưa SUCCESS")
     void testProcessIpn_TransactionVoid() {
-        when(paymentTransactionRepository.findByInvoiceNumber(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
+        when(paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
 
         String voidBody = "{\n" +
                 "  \"timestamp\": 1759134682,\n" +

@@ -1,106 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, ChevronRight } from "lucide-react";
-
-interface SubCategoryItem {
-  id: number;
-  name: string;
-}
-
-interface ParentCategoryItem {
-  id: number;
-  name: string;
-  categories?: SubCategoryItem[];
-}
-
-const DEFAULT_CATEGORIES: ParentCategoryItem[] = [
-  {
-    id: 1,
-    name: "Máy tính xách tay",
-    categories: [
-      { id: 101, name: "Laptop Mới" },
-      { id: 102, name: "Laptop Gaming" },
-      { id: 103, name: "Laptop Văn phòng" },
-      { id: 104, name: "Laptop Đồ họa" },
-      { id: 105, name: "Laptop Mỏng nhẹ" },
-    ],
-  },
-  {
-    id: 2,
-    name: "Linh kiện PC",
-    categories: [
-      { id: 201, name: "CPU - Bộ vi xử lý" },
-      { id: 202, name: "RAM máy tính" },
-      { id: 203, name: "Ổ cứng SSD" },
-    ],
-  },
-  {
-    id: 3,
-    name: "PC - Máy tính để bàn",
-    categories: [
-      { id: 301, name: "PC Văn phòng S88" },
-      { id: 302, name: "PC Gaming" },
-    ],
-  },
-  {
-    id: 4,
-    name: "Màn hình máy tính",
-    categories: [],
-  },
-  {
-    id: 5,
-    name: "Bàn ghế gaming",
-    categories: [],
-  },
-  {
-    id: 6,
-    name: "Phụ kiện máy tính",
-    categories: [
-      { id: 601, name: "Chuột máy tính" },
-      { id: 602, name: "Bàn phím cơ" },
-    ],
-  },
-  {
-    id: 7,
-    name: "Phụ kiện điện thoại",
-    categories: [],
-  },
-  {
-    id: 8,
-    name: "Máy tính bảng",
-    categories: [],
-  },
-];
+import { useCategoriesTree } from "@/lib/categories";
 
 export default function Subnav() {
   const pathname = usePathname();
   const isHome = pathname === "/";
 
-  const [categories, setCategories] = useState<ParentCategoryItem[]>(DEFAULT_CATEGORIES);
+  const { categories } = useCategoriesTree();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch("/api/categories")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json?.data && Array.isArray(json.data) && json.data.length > 0) {
-          const mapped: ParentCategoryItem[] = json.data.map((p: any) => ({
-            id: p.id,
-            name: p.name,
-            categories: (p.categories || []).map((c: any) => ({
-              id: c.id,
-              name: c.name,
-            })),
-          }));
-          setCategories(mapped);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   const activeCat = categories.find((c) => c.id === hoveredCategory);
 
@@ -130,8 +42,8 @@ export default function Subnav() {
             <span className="text-xs uppercase tracking-wider">Danh mục sản phẩm</span>
           </div>
 
-          {/* Mega Menu Dropdown: Chỉ xổ xuống ở các trang khác (khi !isHome), còn ở trang chủ menu đã fix cố định dưới HeroSection */}
-          {!isHome && isDropdownOpen && (
+          {/* Mega Menu Dropdown: Chỉ xổ xuống ở các trang khác (khi !isHome) */}
+          {!isHome && isDropdownOpen && categories.length > 0 && (
             <div className="absolute top-full left-0 w-[240px] bg-white border border-gray-200 shadow-xl rounded-b-md z-50 animate-in fade-in duration-100">
               <ul className="divide-y divide-gray-100 text-xs">
                 {categories.map((cat) => {
@@ -199,7 +111,7 @@ export default function Subnav() {
           )}
         </div>
 
-        {/* Subnav links: Chỉ để lại Tin tức công nghệ và Hỗ trợ mua hàng */}
+        {/* Subnav links */}
         <nav className="flex items-center gap-6 pl-6 text-xs text-gray-700 overflow-x-auto whitespace-nowrap">
           <Link
             href="/tin-tuc"

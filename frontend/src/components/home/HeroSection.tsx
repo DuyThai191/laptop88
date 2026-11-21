@@ -11,7 +11,8 @@ import {
   RefreshCw,
   Headphones,
 } from "lucide-react";
-import { HOME_CATEGORY_IDS } from "@/lib/home-config";
+import { HOME_CATEGORY_KEYWORDS } from "@/lib/home-config";
+import { useCategoriesTree, findSubCategoryByKeywords } from "@/lib/categories";
 
 type HeroSlide =
   | {
@@ -50,7 +51,7 @@ const HERO_SLIDES: HeroSlide[] = [
     gradient: "from-slate-950 via-indigo-950 to-red-950",
     productImage: "/images/products/acer-nitro-v-15.png",
     productAlt: "Laptop Gaming Acer Nitro V 15",
-    href: `/laptop?category=${HOME_CATEGORY_IDS.LAPTOP_GAMING}`,
+    href: "/laptop",
   },
   {
     type: "promo",
@@ -74,7 +75,7 @@ const SIDE_BANNERS = [
     gradient: "from-amber-600 via-orange-600 to-red-600",
     productImage: "/images/products/hp240rg10.png",
     productAlt: "Laptop Học tập Văn phòng HP",
-    href: `/laptop?category=${HOME_CATEGORY_IDS.LAPTOP_OFFICE}`,
+    categoryKeywords: HOME_CATEGORY_KEYWORDS.LAPTOP_OFFICE,
   },
   {
     badge: "CHUẨN MÀU 100% sRGB",
@@ -83,7 +84,7 @@ const SIDE_BANNERS = [
     gradient: "from-sky-900 via-blue-900 to-indigo-950",
     productImage: "/images/products/dell15dc15255.png",
     productAlt: "Laptop Đồ họa Kỹ thuật Dell",
-    href: `/laptop?category=${HOME_CATEGORY_IDS.LAPTOP_GRAPHICS}`,
+    categoryKeywords: HOME_CATEGORY_KEYWORDS.LAPTOP_GRAPHICS,
   },
 ];
 
@@ -112,11 +113,25 @@ const COMMITMENTS = [
 ];
 
 export default function HeroSection() {
+  const { categories: categoriesTree } = useCategoriesTree();
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
-  const totalSlides = HERO_SLIDES.length;
+  const gamingCat = findSubCategoryByKeywords(categoriesTree, [...HOME_CATEGORY_KEYWORDS.LAPTOP_GAMING]);
+  const macbookCat = findSubCategoryByKeywords(categoriesTree, [...HOME_CATEGORY_KEYWORDS.MACBOOK]);
+
+  const resolvedSlides: HeroSlide[] = HERO_SLIDES.map((slide, idx) => {
+    if (idx === 1 && gamingCat) {
+      return { ...slide, href: `/laptop?category=${gamingCat.id}` };
+    }
+    if (idx === 2 && macbookCat) {
+      return { ...slide, href: `/laptop?category=${macbookCat.id}` };
+    }
+    return slide;
+  });
+
+  const totalSlides = resolvedSlides.length;
 
   const goNext = () => setActiveIdx((prev) => (prev + 1) % totalSlides);
   const goPrev = () => setActiveIdx((prev) => (prev - 1 + totalSlides) % totalSlides);
@@ -163,7 +178,7 @@ export default function HeroSection() {
               className="flex h-full transition-transform duration-500 ease-out"
               style={{ transform: `translateX(-${activeIdx * 100}%)` }}
             >
-              {HERO_SLIDES.map((slide, idx) =>
+              {resolvedSlides.map((slide, idx) =>
                 slide.type === "image" ? (
                   <Link
                     key={idx}
@@ -259,10 +274,15 @@ export default function HeroSection() {
 
           {/* 2 Banner nhỏ xếp dọc dựng bằng HTML/Tailwind (chỉ hiện từ màn hình lg trở lên) */}
           <div className="hidden lg:flex lg:col-span-4 flex-col gap-3 h-[320px]">
-            {SIDE_BANNERS.map((banner) => (
+            {SIDE_BANNERS.map((banner) => {
+              const matchedCat = findSubCategoryByKeywords(categoriesTree, [
+                ...banner.categoryKeywords,
+              ]);
+              const href = matchedCat ? `/laptop?category=${matchedCat.id}` : "/laptop";
+              return (
               <Link
                 key={banner.title}
-                href={banner.href}
+                href={href}
                 className={`flex-1 rounded-lg overflow-hidden border border-gray-200 bg-gradient-to-r ${banner.gradient} text-white shadow-2xs group relative flex items-center justify-between gap-2 px-4 py-3`}
               >
                 <div className="absolute -right-6 -bottom-8 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
@@ -291,7 +311,8 @@ export default function HeroSection() {
                   />
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
 

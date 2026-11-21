@@ -4,7 +4,7 @@ import FeaturedBrandsSection from "@/components/home/FeaturedBrandsSection";
 import HotProductsSection from "@/components/home/HotProductsSection";
 import LaptopByNeedSection from "@/components/home/LaptopByNeedSection";
 import ProductCategoryBlock from "@/components/home/ProductCategoryBlock";
-import { HOME_CATEGORY_IDS, MIN_ACCESSORIES_COUNT } from "@/lib/home-config";
+import { HOME_CATEGORY_KEYWORDS, MIN_ACCESSORIES_COUNT } from "@/lib/home-config";
 
 export default function HomePage() {
   return (
@@ -34,8 +34,8 @@ export default function HomePage() {
         bannerImage="/images/banners/bannerphukien.png"
         bannerGradient="from-emerald-950 via-teal-900 to-slate-900"
         brands={["Tất cả", "HP", "Logitech", "Razer", "DareU", "Akko"]}
-        categoryFilter={`parentCategory=${HOME_CATEGORY_IDS.PARENT_ACCESSORIES}`}
-        seeAllUrl={`/laptop?parentCategory=${HOME_CATEGORY_IDS.PARENT_ACCESSORIES}`}
+        parentCategoryKeywords={HOME_CATEGORY_KEYWORDS.PARENT_ACCESSORIES}
+        seeAllUrl="/laptop"
         minItemsToRender={MIN_ACCESSORIES_COUNT}
       />
     </div>

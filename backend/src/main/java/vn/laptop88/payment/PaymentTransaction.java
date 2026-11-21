@@ -27,7 +27,7 @@ public class PaymentTransaction {
     private BigDecimal amount;
 
     @Column(name = "trangThaiGD", nullable = false, length = 20)
-    private String status = "PENDING"; // PENDING | SUCCESS | FAILED
+    private String status = PaymentTransactionStatus.PENDING.name(); // PENDING | SUCCESS | FAILED | CANCELLED | EXPIRED
 
     @Column(name = "maGiaoDichNgoai", unique = true, length = 100)
     private String externalTxnId;

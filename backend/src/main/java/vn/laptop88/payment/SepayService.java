@@ -19,6 +19,7 @@ import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class SepayService {
@@ -51,7 +52,7 @@ public class SepayService {
      * @param principal Thông tin tài khoản người dùng đăng nhập hiện tại
      * @return Map chứa checkoutUrl và các trường fields kèm chữ ký signature
      */
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public Map<String, Object> createSepayPayment(String orderCode, UserPrincipal principal) {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để thực hiện thanh toán");
@@ -77,8 +78,9 @@ public class SepayService {
                     "Đơn hàng không ở trạng thái chờ thanh toán (Trạng thái hiện tại: " + order.getStatus() + ")");
         }
 
-        // Tạo invoice_number duy nhất cho mỗi lần khởi tạo thanh toán
-        String invoiceNumber = order.getCode() + "-" + System.currentTimeMillis();
+        // Tạo invoice_number duy nhất cho mỗi lần khởi tạo thanh toán (timestamp + 4 ký tự ngẫu nhiên chống trùng cùng mili-giây)
+        String randomSuffix = UUID.randomUUID().toString().replace("-", "").substring(0, 4).toUpperCase();
+        String invoiceNumber = order.getCode() + "-" + System.currentTimeMillis() + "-" + randomSuffix;
 
         // Lấy hoặc tạo mới phương thức SEPAY
         PaymentMethod paymentMethod = paymentMethodRepository.findByName("SEPAY")
@@ -89,42 +91,107 @@ public class SepayService {
                 order,
                 paymentMethod,
                 order.getTotalAmount(),
-                "PENDING",
+                PaymentTransactionStatus.PENDING.name(),
                 invoiceNumber
         );
         paymentTransactionRepository.save(transaction);
         order.getTransactions().add(transaction);
 
-        // Xây dựng các trường form gửi lên SePay theo đúng thứ tự chuẩn SDK
-        String frontendBase = sepayProperties.getFrontendBaseUrl();
-        String returnBase = frontendBase + "/thanh-toan/ket-qua?code=" + order.getCode() + "&status=";
+        // Nhánh 1: Bọc bước dựng và ký yêu cầu gửi sang cổng SePay; nếu lỗi -> FAILED, giữ đơn PENDING & tồn kho
+        try {
+            String checkoutUrl = sepayProperties.getCheckoutUrl();
+            if (checkoutUrl == null || checkoutUrl.isBlank()) {
+                throw new IllegalStateException("Chưa cấu hình URL cổng thanh toán SePay");
+            }
 
-        Map<String, String> fields = new LinkedHashMap<>();
-        fields.put("merchant", sepayProperties.getMerchantId() != null ? sepayProperties.getMerchantId() : "");
-        fields.put("operation", "PURCHASE");
-        fields.put("payment_method", "BANK_TRANSFER");
-        fields.put("order_amount", String.valueOf(order.getTotalAmount().longValue()));
-        fields.put("currency", "VND");
-        fields.put("order_invoice_number", invoiceNumber);
-        fields.put("order_description", "Thanh toan don hang " + order.getCode());
-        fields.put("customer_id", String.valueOf(principal.getId()));
-        fields.put("success_url", returnBase + "success");
-        fields.put("error_url", returnBase + "error");
-        fields.put("cancel_url", returnBase + "cancel");
+            String frontendBase = sepayProperties.getFrontendBaseUrl();
+            String returnBase = frontendBase + "/thanh-toan/ket-qua?code=" + order.getCode() + "&status=";
 
-        // Tính chữ ký HMAC-SHA256 theo chuẩn SePay
-        String signature = SepaySigner.sign(fields, sepayProperties.getSecretKey());
-        fields.put("signature", signature);
+            Long customerId = order.getUser() != null && order.getUser().getId() != null
+                    ? order.getUser().getId()
+                    : principal.getId();
 
-        String checkoutUrl = sepayProperties.getCheckoutUrl();
+            Map<String, String> fields = new LinkedHashMap<>();
+            fields.put("merchant", sepayProperties.getMerchantId() != null ? sepayProperties.getMerchantId() : "");
+            fields.put("operation", "PURCHASE");
+            fields.put("payment_method", "BANK_TRANSFER");
+            fields.put("order_amount", String.valueOf(order.getTotalAmount().longValue()));
+            fields.put("currency", "VND");
+            fields.put("order_invoice_number", invoiceNumber);
+            fields.put("order_description", "Thanh toan don hang " + order.getCode());
+            fields.put("customer_id", String.valueOf(customerId));
+            fields.put("success_url", returnBase + "success");
+            fields.put("error_url", returnBase + "error");
+            fields.put("cancel_url", returnBase + "cancel");
 
-        log.info("Khởi tạo thanh toán SePay thành công cho đơn {}: invoice={}, checkoutUrl={}",
-                order.getCode(), invoiceNumber, checkoutUrl);
+            // Tính chữ ký HMAC-SHA256 theo chuẩn SePay
+            String signature = SepaySigner.sign(fields, sepayProperties.getSecretKey());
+            fields.put("signature", signature);
 
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("checkoutUrl", checkoutUrl);
-        response.put("fields", fields);
-        return response;
+            log.info("Khởi tạo thanh toán SePay thành công cho đơn {}: invoice={}, amount={}",
+                    order.getCode(), invoiceNumber, order.getTotalAmount());
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("checkoutUrl", checkoutUrl);
+            response.put("fields", fields);
+            response.put("invoiceNumber", invoiceNumber);
+            response.put("amount", order.getTotalAmount());
+            response.put("paymentMethod", "SePay");
+            response.put("expiresInMinutes", 15);
+            return response;
+        } catch (Exception ex) {
+            transaction.setStatus(PaymentTransactionStatus.FAILED.name());
+            paymentTransactionRepository.save(transaction);
+            log.error("Lỗi khởi tạo phiên thanh toán SePay cho đơn {} (invoice={}): {}",
+                    order.getCode(), invoiceNumber, ex.getMessage());
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Hệ thống đang gián đoạn, vui lòng thử lại sau"
+            );
+        }
+    }
+
+    /**
+     * Nhánh 2 & 3: Cập nhật trạng thái giao dịch PENDING mới nhất khi khách hủy tại cổng (CANCELLED)
+     * hoặc thanh toán thất bại (FAILED). Không bao giờ cho phép client chuyển sang SUCCESS.
+     * Đơn hàng vẫn giữ PENDING và tồn kho giữ nguyên.
+     */
+    @Transactional
+    public void updatePendingTransactionStatus(String orderCode, String rawStatus, UserPrincipal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập");
+        }
+        if (orderCode == null || orderCode.isBlank()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống");
+        }
+
+        String normalized = rawStatus != null ? rawStatus.trim().toUpperCase() : "";
+        if (!PaymentTransactionStatus.CANCELLED.name().equals(normalized)
+                && !PaymentTransactionStatus.FAILED.name().equals(normalized)) {
+            throw new IllegalArgumentException("Trạng thái cập nhật không hợp lệ");
+        }
+
+        Order order = orderRepository.findByCode(orderCode.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
+
+        boolean isAdmin = principal.getAuthorities() != null && principal.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (!isAdmin && (order.getUser() == null || !order.getUser().getId().equals(principal.getId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền thao tác trên đơn hàng này");
+        }
+
+        var transactions = paymentTransactionRepository.findByOrderIdOrderByIdDesc(order.getId());
+        for (PaymentTransaction tx : transactions) {
+            if (PaymentTransactionStatus.SUCCESS.name().equalsIgnoreCase(tx.getStatus())) {
+                return; // Đã thành công thì tuyệt đối không ghi đè
+            }
+            if (PaymentTransactionStatus.PENDING.name().equalsIgnoreCase(tx.getStatus())) {
+                tx.setStatus(normalized);
+                paymentTransactionRepository.save(tx);
+                log.info("Cập nhật giao dịch {} của đơn {} sang {}", tx.getInvoiceNumber(), order.getCode(), normalized);
+                return;
+            }
+        }
     }
 
     /**
@@ -214,7 +281,7 @@ public class SepayService {
                 return;
             }
 
-            PaymentTransaction transaction = paymentTransactionRepository.findByInvoiceNumber(invoiceNumber)
+            PaymentTransaction transaction = paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(invoiceNumber)
                     .orElse(null);
 
             if (transaction == null) {
@@ -249,25 +316,30 @@ public class SepayService {
                 }
             }
 
-            // Cập nhật trạng thái giao dịch
-            transaction.setStatus("SUCCESS");
-            if (transactionId != null && !transactionId.isBlank()) {
-                transaction.setExternalTxnId(transactionId);
+            // Nhánh 6: Bọc try-catch ghi log ERROR đầy đủ để Admin đối soát nếu ghi DB gặp sự cố sau khi cổng báo thành công
+            try {
+                transaction.setStatus(PaymentTransactionStatus.SUCCESS.name());
+                if (transactionId != null && !transactionId.isBlank()) {
+                    transaction.setExternalTxnId(transactionId);
+                }
+                transaction.setPaidAt(LocalDateTime.now());
+                paymentTransactionRepository.save(transaction);
+
+                order.setStatus("CONFIRMED");
+                orderRepository.save(order);
+
+                log.info("Xử lý IPN thành công: Đơn hàng {} đã chuyển sang CONFIRMED, invoice: {}", order.getCode(), invoiceNumber);
+            } catch (Exception dbEx) {
+                log.error("LỖI GHI DB SAU KHI SEPAY BÁO THÀNH CÔNG (CẦN ADMIN ĐỐI SOÁT): orderCode={}, invoiceNumber={}, externalTxnId={}, amount={}",
+                        order.getCode(), invoiceNumber, transactionId, order.getTotalAmount(), dbEx);
+                throw dbEx;
             }
-            transaction.setPaidAt(LocalDateTime.now());
-            paymentTransactionRepository.save(transaction);
-
-            // Cập nhật trạng thái đơn hàng thành CONFIRMED
-            order.setStatus("CONFIRMED");
-            orderRepository.save(order);
-
-            log.info("Xử lý IPN thành công: Đơn hàng {} đã chuyển sang CONFIRMED, invoice: {}", order.getCode(), invoiceNumber);
 
         } else if ("TRANSACTION_VOID".equalsIgnoreCase(notificationType)) {
             // 4. Xử lý TRANSACTION_VOID: Ghi log, đổi giao dịch thành FAILED (nếu chưa SUCCESS)
             log.warn("Nhận thông báo TRANSACTION_VOID từ SePay cho invoice: {}", invoiceNumber);
             if (invoiceNumber != null && !invoiceNumber.isBlank()) {
-                PaymentTransaction tx = paymentTransactionRepository.findByInvoiceNumber(invoiceNumber).orElse(null);
+                PaymentTransaction tx = paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(invoiceNumber).orElse(null);
                 if (tx != null && !"SUCCESS".equalsIgnoreCase(tx.getStatus())) {
                     tx.setStatus("FAILED");
                     paymentTransactionRepository.save(tx);

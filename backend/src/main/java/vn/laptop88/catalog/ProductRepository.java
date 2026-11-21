@@ -20,6 +20,12 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @Query("SELECT DISTINCT p.brand FROM Product p WHERE p.status = 'ACTIVE' ORDER BY p.brand")
     List<String> findDistinctBrands();
 
+    @Query("SELECT DISTINCT p.brand FROM Product p WHERE p.status = 'ACTIVE' AND p.category.id = :categoryId ORDER BY p.brand")
+    List<String> findDistinctBrandsByCategoryId(@Param("categoryId") Long categoryId);
+
+    @Query("SELECT DISTINCT p.brand FROM Product p WHERE p.status = 'ACTIVE' AND p.category.parentCategory.id = :parentCategoryId ORDER BY p.brand")
+    List<String> findDistinctBrandsByParentCategoryId(@Param("parentCategoryId") Long parentCategoryId);
+
     @Modifying
     @Query("UPDATE Product p SET p.stock = p.stock - :qty WHERE p.id = :id AND p.stock >= :qty AND p.status = 'ACTIVE'")
     int reserveStock(@Param("id") Long id, @Param("qty") Integer qty);

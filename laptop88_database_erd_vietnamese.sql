@@ -41,7 +41,7 @@ CREATE TABLE `Anh` (
 
 LOCK TABLES `Anh` WRITE;
 /*!40000 ALTER TABLE `Anh` DISABLE KEYS */;
-INSERT INTO `Anh` VALUES (1,'/images/products/dell-15.svg',1),(2,'/images/products/hp-15.svg',2),(3,'/images/products/lenovo-ideapad.svg',3),(4,'/images/products/lenovo-loq.svg',4),(5,'/images/products/msi-modern.svg',5),(6,'/images/products/asus-vivobook.svg',6),(7,'/images/products/acer-nitro-v.jpg',7),(8,'/images/products/dell-15.svg',8),(9,'/images/products/dell-15.svg',9),(27,'/images/products/acer-nitro-v.jpg',10),(28,'/images/products/dell-15.svg',10),(29,'/images/products/hp-15.svg',10),(32,'/images/products/dell-15.svg',11),(33,'/images/products/hp240rg10.png',11),(34,'/images/products/asusvivo14.png',12),(35,'/images/products/dell-15.svg',12),(36,'/images/products/dell15dc15255.png',13),(37,'/images/products/chuothpz3700.png',14),(38,'/images/products/macneo2026.png',15);
+INSERT INTO `Anh` VALUES (1,'/images/products/dell-15.svg',1),(2,'/images/products/hp-15.svg',2),(3,'/images/products/lenovo-ideapad.svg',3),(4,'/images/products/lenovo-loq.svg',4),(5,'/images/products/msi-modern.svg',5),(6,'/images/products/asus-vivobook.svg',6),(7,'/images/products/acer-nitro-v.jpg',7),(8,'/images/products/dell-15.svg',8),(9,'/images/products/dell-15.svg',9),(27,'/images/products/acer-nitro-v.jpg',10),(28,'/images/products/dell-15.svg',10),(29,'/images/products/hp-15.svg',10),(33,'/images/products/hp240rg10.png',11),(34,'/images/products/asusvivo14.png',12),(36,'/images/products/dell15dc15255.png',13),(37,'/images/products/chuothpz3700.png',14),(38,'/images/products/macneo2026.png',15);
 /*!40000 ALTER TABLE `Anh` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -464,7 +464,7 @@ CREATE TABLE `SanPham` (
 
 LOCK TABLES `SanPham` WRITE;
 /*!40000 ALTER TABLE `SanPham` DISABLE KEYS */;
-INSERT INTO `SanPham` VALUES (1,'Dell 15 DC15250 53158LK','dell-15-dc15250-53158lk',17990000,16990000,15,'Laptop văn phòng Dell 15 màn hình lớn 15.6 inch, chip Intel thế hệ mới bền bỉ, mượt mà.','Dell',103,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(2,'HP 15-FD2050WM','hp-15-fd2050wm',17990000,16990000,8,'Laptop HP thiết kế thanh lịch sang trọng, trang bị vi xử lý Intel Core Ultra 5 hiện đại.','HP',103,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(3,'Lenovo IdeaPad Slim 3 16IAH8','lenovo-ideapad-slim-3-16iah8',24990000,17990000,12,'Laptop mỏng nhẹ màn hình 16 inch sắc nét, độ phân giải WUXGA cao cấp cho học tập và đồ họa.','Lenovo',105,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(4,'Lenovo LOQ 15IRH11E','lenovo-loq-15irh11e',26990000,25990000,5,'Laptop Gaming quốc dân, trang bị card đồ họa RTX 3050 chiến mượt mọi tựa game AAA.','Lenovo',102,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(5,'MSI Modern 15','msi-modern-15',19990000,18990000,10,'Thiết kế sang trọng, siêu nhẹ, cấu hình Core 5 120U cho sinh viên và nhân viên văn phòng.','MSI',103,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(6,'Asus Vivobook 15 OLED','asus-vivobook-15-oled',18490000,15990000,8,'Màn hình OLED màu sắc rực rỡ chuẩn điện ảnh, bảo vệ mắt, vi xử lý AMD Ryzen 5 mạnh mẽ.','Asus',103,'ACTIVE','2026-11-15 16:28:03','2026-11-16 17:53:45'),(7,'Acer Nitro V 15','acer-nitro-v-15',25490000,21990000,6,'Chiến thần gaming thế hệ mới, tản nhiệt kép siêu mát, card đồ họa RTX 4050 6GB.','Acer',102,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(8,'a','a-18797',18000000,16500000,10,'','Dell',103,'HIDDEN','2026-11-15 23:40:19','2026-11-16 01:08:17'),(9,'q','q-93333',18000000,16500000,10,'','Dell',103,'HIDDEN','2026-11-16 00:54:53','2026-11-16 01:08:11'),(10,'q','q-46166',18000000,10000000,10,'','HP',103,'ACTIVE','2026-11-17 00:55:46','2026-11-17 00:55:46'),(11,'HP 240R G10 Core 5 120U','hp-240r-g10-core-5-120u-79341',29090000,21290000,20,'Laptop HP 240R G10 Core 5 120U (C3RU7AT) là lựa chọn lý tưởng dành cho học sinh, sinh viên và nhân viên văn phòng, kể cả những ai cần một thiết bị ổn định cho công việc thiết kế đồ họa cơ bản. Với hiệu năng mạnh mẽ từ chip Core 5 mới cùng thiết kế hiện đại, chiếc laptop này hứa hẹn mang lại trải nghiệm làm việc và học tập mượt mà, tối ưu. Đây thực sự là một người bạn đồng hành đáng tin cậy cho mọi nhu cầu.\nHiệu năng đa nhiệm ấn tượng\nHP 240R G10 được trang bị bộ vi xử lý Intel Core 5 Raptor Lake - 120U mạnh mẽ, với 10 nhân và 12 luồng, cho tốc độ cơ bản 1.40 GHz và có thể tăng tốc lên đến 5.00 GHz khi xử lý các tác vụ nặng. Điều này đảm bảo máy có đủ sức mạnh để chạy mượt mà các ứng dụng văn phòng, duyệt web, và xử lý tốt các phần mềm thiết kế đồ họa cơ bản như Photoshop, Illustrator mà không gặp trở ngại.\n\nKhả năng đồ họa được đảm nhiệm bởi card tích hợp - Intel UHD Graphics. Dù là card tích hợp, nó vẫn đáp ứng tốt nhu cầu xem video chất lượng cao, chỉnh sửa ảnh nhẹ nhàng và các tác vụ đồ họa không quá phức tạp, giúp hình ảnh hiển thị sắc nét và mượt mà.\n\nVới dung lượng RAM 16 GB DDR4 tốc độ Bus 3200 MHz (1 khe 16 GB và 1 khe trống), chiếc laptop này cho phép bạn mở nhiều ứng dụng cùng lúc, chuyển đổi giữa các tác vụ mà không lo giật lag. Nếu có nhu cầu cao hơn, bạn hoàn toàn có thể nâng cấp RAM lên đến 32 GB để tối ưu hóa hiệu suất, biến nó thành một công cụ mạnh mẽ hơn cho các dự án lớn.\n\nMáy còn sở hữu ổ cứng SSD PCIe M.2 512 GB (2280), mang lại tốc độ khởi động máy, mở ứng dụng và truy xuất dữ liệu cực nhanh. Khả năng nâng cấp lên đến 1 TB (2280) cũng là một điểm cộng lớn, giúp bạn lưu trữ thoải mái tài liệu, dự án và các phần mềm nặng.\n\nĐắm chìm trong từng khung hình: Màn hình sắc nét\nMàn hình 14 inch với độ phân giải Full HD (1920 x 1080) của HP 240R G10 mang đến không gian hiển thị rộng rãi và sắc nét, lý tưởng cho việc học tập, làm việc và giải trí. Tấm nền IPS đảm bảo góc nhìn rộng, giữ màu sắc và độ tương phản ổn định dù bạn nhìn từ nhiều vị trí khác nhau.\n\nĐặc biệt, công nghệ chống chói Anti Glare cùng độ sáng 300 nits giúp giảm thiểu ánh sáng phản chiếu, bảo vệ mắt và cho phép bạn làm việc hiệu quả ngay cả trong môi trường nhiều ánh sáng. Độ phủ màu 45% NTSC đủ dùng cho các tác vụ thiết kế đồ họa cơ bản, đảm bảo màu sắc hiển thị khá chính xác. Đây là một điểm mạnh lớn đối với laptop học tập - văn phòng và những người mới bắt đầu với thiết kế.\n\nÂm thanh sống động và tính năng tiện lợi\nTrải nghiệm âm thanh trên HP 240R G10 khá ấn tượng nhờ hệ thống Dual speakers và công nghệ Realtek High Definition Audio, mang lại chất âm rõ ràng, sống động cho các cuộc họp trực tuyến, nghe nhạc hay xem phim. Laptop HP này còn được trang bị HD webcam giúp bạn tự tin tham gia các buổi học online, họp trực tuyến với hình ảnh sắc nét.\n\nThiết kế thanh lịch, gọn nhẹ và an toàn\nVới độ dày chỉ 9.3 mm và khối lượng 1.402 kg, HP 240R G10 là một chiếc laptop vô cùng gọn nhẹ, dễ dàng mang theo bên mình mọi lúc mọi nơi. Chất liệu vỏ nhựa giúp máy có trọng lượng tối ưu, đồng thời vẫn đảm bảo sự chắc chắn trong quá trình sử dụng hàng ngày.\n\nBàn phím được thiết kế tối ưu cho việc gõ phím nhanh và thoải mái, dù không có đèn nền nhưng vẫn đủ dùng trong môi trường đủ sáng. Tính năng bảo mật với công tắc khóa camera là một điểm cộng, mang lại sự yên tâm cho người dùng về quyền riêng tư.\n\nKết nối linh hoạt, sẵn sàng mọi lúc\nHP 240R G10 cung cấp đầy đủ các cổng kết nối cần thiết cho công việc và học tập. Bao gồm 2 x USB 3.2, HDMI và đặc biệt là 1 x USB-C 3.2 Gen 2 đa năng. Ngoài ra, máy còn có jack tai nghe 3.5 mm tiện lợi.\n\nVề kết nối không dây, Wi-Fi 6 (802.11ax) mang lại tốc độ truy cập internet cực nhanh và ổn định, trong khi Bluetooth 5.4 đảm bảo kết nối liền mạch với các phụ kiện không dây khác. Pin 3 cell, 41.04 Wh cung cấp thời lượng sử dụng đủ dài cho một ngày làm việc hoặc học tập, giúp bạn yên tâm không phải lo lắng về việc sạc pin liên tục.\n\nHP 240R G10 Core 5 120U (C3RU7AT) là một chiếc laptop HP cơ bản cân bằng hoàn hảo giữa hiệu năng, thiết kế và các tính năng tiện ích, xứng đáng là lựa chọn hàng đầu cho học sinh, sinh viên và nhân viên văn phòng. Với bộ vi xử lý mạnh mẽ, RAM dồi dào, màn hình sắc nét và thiết kế gọn nhẹ, máy không chỉ đáp ứng tốt các tác vụ hàng ngày mà còn hỗ trợ hiệu quả cho công việc thiết kế đồ họa cơ bản.','HP',103,'ACTIVE','2026-11-17 22:38:00','2026-11-17 22:39:16'),(12,'Asus Vivobook 14 X1404VA','asus-vivobook-14-x1404va-79522',16490000,15590000,29,'','Asus',103,'ACTIVE','2026-11-17 22:48:00','2026-11-17 18:13:38'),(13,'Dell 15 DC15255 Ryzen 5 7530U','dell-15-dc15255-ryzen-5-7530u-34392',25690000,23990000,28,'Đặc điểm nổi bật\nThiết kế gọn nhẹ, phù hợp học tập và văn phòng: Máy nặng 1.65 kg, vỏ nhựa bền, dễ mang giữa nhà, lớp học và văn phòng, phù hợp học sinh, sinh viên và nhân viên văn phòng cần laptop 15.6 inch để làm báo cáo và duyệt nhiều tài liệu.\nHiệu năng ổn định cho đa nhiệm với Ryzen 5: AMD Ryzen 5 7530U 6 nhân 12 luồng mang lại khả năng mở nhiều ứng dụng học tập, trình duyệt và họp online ổn định trong phân khúc tầm trung.\nRAM 16 GB và SSD 512 GB phản hồi nhanh, lưu trữ linh hoạt: 16 GB DDR4-3200 giúp xử lý đa nhiệm mượt khi mở tài liệu, bảng tính và nhiều tab trình duyệt, đồng thời SSD M.2 NVMe PCIe 4.0 khởi động và mở ứng dụng nhanh, có thể thay SSD khác tối đa 1 TB khi cần thêm không gian; lưu ý theo thông số kỹ thuật dung lượng RAM tối đa là 16 GB.\nMàn hình 15.6 inch Full HD 120 Hz cho không gian làm việc rộng và mượt: Tấm nền WVA 120 Hz, chống chói và độ sáng 250 nits mang lại trải nghiệm cuộn trang, chuyển cửa sổ mượt hơn và dễ nhìn trong môi trường trong nhà, với độ phủ màu 45% NTSC phù hợp nhu cầu học tập, văn phòng và giải trí cơ bản.\nHọp trực tuyến và kết nối đa dạng: Trang bị HD webcam, micro/tai nghe combo và Realtek Audio cho nhu cầu học online, cùng hệ thống cổng USB-A, USB-C, HDMI 1.4 và khe SD giúp kết nối chuột, bàn phím, màn hình ngoài và thẻ nhớ thuận tiện; lưu ý bàn phím không có đèn nền và kết nối không dây bằng Wi‑Fi 5 và Bluetooth.\nPhần mềm bản quyền sẵn sàng và pin linh hoạt cho ngày học-làm: Cài sẵn Windows 11 Home cùng Office Home 2024 và Microsoft 365 Basic 1 năm để bắt đầu soạn thảo, bảng tính và thuyết trình hợp pháp, kết hợp pin 3-cell 41 Wh phù hợp dùng linh hoạt ngoài lớp học và văn phòng (thời lượng thực tế phụ thuộc cấu hình và thói quen sử dụng).','Dell',103,'ACTIVE','2026-11-17 22:57:14','2026-11-17 18:13:38'),(14,'Chuột không dây HP Z3700','chuot-khong-day-hp-z3700-19887',599000,69000,20,'','HP',601,'ACTIVE','2026-11-18 16:30:20','2026-11-18 16:30:20'),(15,'Macbook Neo 2026 - Chip A18 Pro - 6 core CPU | 5 core GPU | RAM 8GB | SSD 256GB |13 Inch Liquid Retina','macbook-neo-2026-chip-a18-pro-6-core-cpu-5-core-gpu-ram-8gb-ssd-256gb-13-inch-liquid-retina-69588',1990000,18290000,40,'Macbook Neo A18 Pro 256GB - Chiếc Macbook GIÁ RẺ - Hiệu năng ổn định - Màn hình Liquid Retina 13 inch\n \n\nMacbook Neo 256GB là lựa chọn phù hợp cho người dùng cần một chiếc laptop/máy tính xách tay gọn nhẹ, hiệu năng ổn định và thời lượng pin dài để phục vụ học tập, làm việc và giải trí cơ bản. Chiếc Macbook này được trang bị chip Apple A18 Pro, màn hình Liquid Retina sắc nét cùng thiết kế tối ưu cho tính di động. Cùng Laptop88 tìm hiểu chi tiết chiếc Macbook Neo ở nội dung dưới đây nhé!!!\n\n \n\n \n\n \n\n	\n \n\nMacbook Neo A18 Pro 256GB: Thiết kế mỏng nhẹ, tối ưu cho di chuyển\nVề thiết kế, MacBook Neo mang lại cảm giác khá quen thuộc khi có nhiều điểm tương đồng với dòng MacBook Air. Máy vẫn giữ được độ mỏng nhẹ đặc trưng, dễ dàng mang theo khi di chuyển và phù hợp với môi trường học tập hay làm việc linh hoạt.\n\nDù là phiên bản có giá “dễ chịu” hơn, nhưng độ hoàn thiện của máy vẫn được giữ ở mức cao, mang lại cảm giác chắc chắn khi cầm nắm. Điểm khác biệt đáng chú ý nằm ở phần màu sắc khi Apple mang đến nhiều tùy chọn trẻ trung hơn, giúp thiết bị trở nên nổi bật và bớt đi sự đơn điệu thường thấy trên các dòng laptop văn phòng.\n\n\n\n\n \n\n	\n \n\nHiệu năng ổn định với chip Apple A18 Pro\nMacBook Neo sử dụng chip A18 Pro cùng với 8GB RAM - một cấu hình không quá nổi bật nếu so với các laptop Windows cùng tầm giá. Tuy nhiên, trong thực tế sử dụng, máy vẫn xử lý tốt các tác vụ cơ bản như làm việc văn phòng, lướt web hay chỉnh sửa nội dung nhẹ.\n\n \n\n \n\n \n\nGPU 5 lõi hỗ trợ xử lý đồ họa ở mức cơ bản đến trung bình, đáp ứng tốt nhu cầu xem video độ phân giải cao, chỉnh sửa hình ảnh nhẹ hoặc làm việc với các ứng dụng văn phòng.\n\n \n\nNgoài ra, Neural Engine 16 lõi giúp tăng tốc các tác vụ liên quan đến xử lý hình ảnh và video. Băng thông bộ nhớ 60GB/s hỗ trợ truyền tải dữ liệu nhanh hơn, giúp hệ thống hoạt động mượt mà hơn khi đa nhiệm.\n\n \n\n	\n \n\nRAM 8GB và SSD 256GB đáp ứng nhu cầu phổ thông\nMacbook Neo A18 Pro được trang bị RAM 8GB, phù hợp với nhu cầu sử dụng cơ bản như làm việc văn phòng, học online, lướt web và sử dụng nhiều ứng dụng cùng lúc ở mức vừa phải.\n\n \n\n\n\n \n\nNgay cả khi mở nhiều tab trình duyệt hoặc chạy nhiều ứng dụng cùng lúc, thiết bị vẫn duy trì được độ mượt nhất định. Tuy nhiên, khi chuyển sang các tác vụ nặng hơn như chỉnh sửa video dài, thiết kế đồ họa hoặc đa nhiệm cường độ cao, máy có thể bắt đầu nóng lên và hiệu năng giảm dần.\n\n \n\nMàn hình Liquid Retina 13 inch hiển thị rõ nét\nMacbook A18 Pro 256GB được trang bị màn hình Liquid Retina 13 inch sử dụng tấm nền IPS với độ phân giải 2408 x 1506 pixel và mật độ điểm ảnh 219 ppi, mang lại khả năng hiển thị chi tiết rõ ràng, chữ và hình ảnh sắc nét trong quá trình sử dụng.\n\n \n\nĐộ sáng 500 nit giúp màn hình hiển thị ổn định trong nhiều điều kiện ánh sáng khác nhau, từ môi trường trong nhà đến nơi có ánh sáng mạnh. Màn hình hỗ trợ 1 tỷ màu và dải màu sRGB, giúp tái tạo màu sắc tương đối chính xác, phù hợp cho các nhu cầu như xem phim, chỉnh sửa hình ảnh cơ bản hoặc làm việc với nội dung hiển thị. Công nghệ IPS cũng giúp góc nhìn rộng, hạn chế tình trạng biến đổi màu khi nhìn từ các góc khác nhau.\n\n\n\n\n \n\nTrong trải nghiệm thực tế, việc xem phim, lướt web hay xử lý các nội dung cơ bản đều cho cảm giác khá “đã mắt”, đặc biệt là với những người không quá khắt khe về màu sắc. Tuy nhiên, do chỉ dừng ở chuẩn sRGB, màn hình này sẽ chưa thực sự phù hợp với các công việc yêu cầu độ chính xác màu cao như thiết kế đồ họa chuyên sâu.\n\n \n\n	\n \n\nKết nối hiện đại với Wi-Fi 6E và Bluetooth 6\nMacbook Neo A18 Pro 256GB hỗ trợ Wi-Fi 6E (802.11ax), mang lại tốc độ kết nối nhanh và ổn định hơn trong môi trường mạng hiện đại. Bluetooth 6 giúp kết nối tốt với các thiết bị ngoại vi như tai nghe, chuột và bàn phím không dây.\n\n \n\nBàn phím Magic Keyboard và trackpad chính xác\nMacbook Neo A18 Pro 256GB được trang bị Magic Keyboard với 78 hoặc 79 phím tùy phiên bản tiêu chuẩn. Bàn phím có hành trình phím ổn định, phù hợp cho việc nhập liệu trong thời gian dài.\n\n \n\n\n\n \n\nTrackpad Multi-Touch hỗ trợ thao tác chính xác và các cử chỉ điều khiển, giúp nâng cao trải nghiệm sử dụng mà không cần chuột rời.\n\n \n\n	\n \n\nHệ thống cổng kết nối đáp ứng nhu cầu cơ bản\nMacbook Neo A18 Pro 256GB được trang bị các cổng kết nối gồm:\n\n- 1 cổng USB-C hỗ trợ USB 3 (tốc độ lên đến 10Gb/s), sạc và DisplayPort\n\n- 1 cổng USB-C hỗ trợ USB 2 (tốc độ 480Mb/s)\n\n- Jack tai nghe 3.5 mm\n\nMáy hỗ trợ kết nối một màn hình ngoài độ phân giải tối đa 4K ở tần số 60Hz, đồng thời vẫn duy trì màn hình tích hợp.\n\n \n\nÂm thanh và camera phục vụ học tập, họp trực tuyến\nMacbook Neo A18 Pro 256GB được trang bị hệ thống hai loa, hỗ trợ âm thanh không gian Dolby Atmos khi phát nhạc hoặc video. Điều này giúp nâng cao trải nghiệm giải trí và xem nội dung.\n\n \n\nDãy hai micro tích hợp hỗ trợ thu âm rõ ràng, đi kèm các chế độ cải thiện giọng nói trong cuộc gọi. Camera FaceTime HD 1080p đáp ứng tốt nhu cầu học online và họp trực tuyến.\n\n \n\nThời lượng pin dài, đáp ứng cả ngày sử dụng\nVới dung lượng pin 36,5Wh, MacBook Neo cho thời gian trải nghiệm thực tế lên tới 12 tiếng sử dụng. Nhờ đó, thiết bị có thể đáp ứng tốt các tác vụ cơ bản như soạn thảo văn bản, lướt web, nghe nhạc… trong suốt một ngày làm việc.\n\nĐiều này là một điểm mạnh cho những người thường xuyên di chuyển, học tập hoặc làm việc bên ngoài, khi không cần phải phụ thuộc quá nhiều vào nguồn điện.\n\nMáy đi kèm bộ sạc USB-C 20W và cáp sạc USB-C dài 1,5 m, thuận tiện cho việc sử dụng và sạc pin.\n\n \n\n \n\n \n\nHệ điều hành macOS tối ưu trải nghiệm\nMacbook Neo A18 Pro 256GB được cài sẵn hệ điều hành macOS, mang lại giao diện thân thiện, khả năng tối ưu phần cứng tốt và hệ sinh thái ổn định. Người dùng có thể sử dụng các ứng dụng phục vụ công việc, học tập và giải trí một cách mượt mà.\n\n \n\nKết luận: Macbook Neo A18 Pro 256GB phù hợp với ai?\nMacBook Neo sẽ phù hợp với những người dùng có nhu cầu cơ bản như học sinh, sinh viên cần một thiết bị gọn nhẹ để học tập và giải trí, hoặc nhân viên văn phòng thường xuyên xử lý các công việc hàng ngày như soạn thảo văn bản, lướt web và trao đổi với khách hàng.\n\nBên cạnh đó, những người dùng phổ thông không yêu cầu hiệu năng cao cũng sẽ thấy chiếc máy này đáp ứng tốt trong trải nghiệm thực tế. Đặc biệt, với những ai đang sử dụng iPhone, MacBook Neo sẽ phát huy tối đa lợi thế nhờ khả năng đồng bộ và kết nối nhanh chóng trong hệ sinh thái Apple.','Apple',603,'ACTIVE','2026-11-18 17:11:10','2026-11-18 17:11:10');
+INSERT INTO `SanPham` VALUES (1,'Dell 15 DC15250 53158LK','dell-15-dc15250-53158lk',17990000,16990000,15,'Laptop văn phòng Dell 15 màn hình lớn 15.6 inch, chip Intel thế hệ mới bền bỉ, mượt mà.','Dell',103,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(2,'HP 15-FD2050WM','hp-15-fd2050wm',17990000,16990000,8,'Laptop HP thiết kế thanh lịch sang trọng, trang bị vi xử lý Intel Core Ultra 5 hiện đại.','HP',103,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(3,'Lenovo IdeaPad Slim 3 16IAH8','lenovo-ideapad-slim-3-16iah8',24990000,17990000,12,'Laptop mỏng nhẹ màn hình 16 inch sắc nét, độ phân giải WUXGA cao cấp cho học tập và đồ họa.','Lenovo',105,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(4,'Lenovo LOQ 15IRH11E','lenovo-loq-15irh11e',26990000,25990000,5,'Laptop Gaming quốc dân, trang bị card đồ họa RTX 3050 chiến mượt mọi tựa game AAA.','Lenovo',102,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(5,'MSI Modern 15','msi-modern-15',19990000,18990000,10,'Thiết kế sang trọng, siêu nhẹ, cấu hình Core 5 120U cho sinh viên và nhân viên văn phòng.','MSI',103,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(6,'Asus Vivobook 15 OLED','asus-vivobook-15-oled',18490000,15990000,8,'Màn hình OLED màu sắc rực rỡ chuẩn điện ảnh, bảo vệ mắt, vi xử lý AMD Ryzen 5 mạnh mẽ.','Asus',103,'ACTIVE','2026-11-15 16:28:03','2026-11-16 17:53:45'),(7,'Acer Nitro V 15','acer-nitro-v-15',25490000,21990000,6,'Chiến thần gaming thế hệ mới, tản nhiệt kép siêu mát, card đồ họa RTX 4050 6GB.','Acer',102,'ACTIVE','2026-11-15 16:28:03','2026-11-15 16:28:03'),(8,'a','a-18797',18000000,16500000,10,'','Dell',103,'HIDDEN','2026-11-15 23:40:19','2026-11-16 01:08:17'),(9,'q','q-93333',18000000,16500000,10,'','Dell',103,'HIDDEN','2026-11-16 00:54:53','2026-11-16 01:08:11'),(10,'q','q-46166',18000000,10000000,10,'','HP',103,'HIDDEN','2026-11-17 00:55:46','2026-11-17 00:55:46'),(11,'HP 240R G10 Core 5 120U','hp-240r-g10-core-5-120u-79341',29090000,21290000,20,'Laptop HP 240R G10 Core 5 120U (C3RU7AT) là lựa chọn lý tưởng dành cho học sinh, sinh viên và nhân viên văn phòng, kể cả những ai cần một thiết bị ổn định cho công việc thiết kế đồ họa cơ bản. Với hiệu năng mạnh mẽ từ chip Core 5 mới cùng thiết kế hiện đại, chiếc laptop này hứa hẹn mang lại trải nghiệm làm việc và học tập mượt mà, tối ưu. Đây thực sự là một người bạn đồng hành đáng tin cậy cho mọi nhu cầu.\nHiệu năng đa nhiệm ấn tượng\nHP 240R G10 được trang bị bộ vi xử lý Intel Core 5 Raptor Lake - 120U mạnh mẽ, với 10 nhân và 12 luồng, cho tốc độ cơ bản 1.40 GHz và có thể tăng tốc lên đến 5.00 GHz khi xử lý các tác vụ nặng. Điều này đảm bảo máy có đủ sức mạnh để chạy mượt mà các ứng dụng văn phòng, duyệt web, và xử lý tốt các phần mềm thiết kế đồ họa cơ bản như Photoshop, Illustrator mà không gặp trở ngại.\n\nKhả năng đồ họa được đảm nhiệm bởi card tích hợp - Intel UHD Graphics. Dù là card tích hợp, nó vẫn đáp ứng tốt nhu cầu xem video chất lượng cao, chỉnh sửa ảnh nhẹ nhàng và các tác vụ đồ họa không quá phức tạp, giúp hình ảnh hiển thị sắc nét và mượt mà.\n\nVới dung lượng RAM 16 GB DDR4 tốc độ Bus 3200 MHz (1 khe 16 GB và 1 khe trống), chiếc laptop này cho phép bạn mở nhiều ứng dụng cùng lúc, chuyển đổi giữa các tác vụ mà không lo giật lag. Nếu có nhu cầu cao hơn, bạn hoàn toàn có thể nâng cấp RAM lên đến 32 GB để tối ưu hóa hiệu suất, biến nó thành một công cụ mạnh mẽ hơn cho các dự án lớn.\n\nMáy còn sở hữu ổ cứng SSD PCIe M.2 512 GB (2280), mang lại tốc độ khởi động máy, mở ứng dụng và truy xuất dữ liệu cực nhanh. Khả năng nâng cấp lên đến 1 TB (2280) cũng là một điểm cộng lớn, giúp bạn lưu trữ thoải mái tài liệu, dự án và các phần mềm nặng.\n\nĐắm chìm trong từng khung hình: Màn hình sắc nét\nMàn hình 14 inch với độ phân giải Full HD (1920 x 1080) của HP 240R G10 mang đến không gian hiển thị rộng rãi và sắc nét, lý tưởng cho việc học tập, làm việc và giải trí. Tấm nền IPS đảm bảo góc nhìn rộng, giữ màu sắc và độ tương phản ổn định dù bạn nhìn từ nhiều vị trí khác nhau.\n\nĐặc biệt, công nghệ chống chói Anti Glare cùng độ sáng 300 nits giúp giảm thiểu ánh sáng phản chiếu, bảo vệ mắt và cho phép bạn làm việc hiệu quả ngay cả trong môi trường nhiều ánh sáng. Độ phủ màu 45% NTSC đủ dùng cho các tác vụ thiết kế đồ họa cơ bản, đảm bảo màu sắc hiển thị khá chính xác. Đây là một điểm mạnh lớn đối với laptop học tập - văn phòng và những người mới bắt đầu với thiết kế.\n\nÂm thanh sống động và tính năng tiện lợi\nTrải nghiệm âm thanh trên HP 240R G10 khá ấn tượng nhờ hệ thống Dual speakers và công nghệ Realtek High Definition Audio, mang lại chất âm rõ ràng, sống động cho các cuộc họp trực tuyến, nghe nhạc hay xem phim. Laptop HP này còn được trang bị HD webcam giúp bạn tự tin tham gia các buổi học online, họp trực tuyến với hình ảnh sắc nét.\n\nThiết kế thanh lịch, gọn nhẹ và an toàn\nVới độ dày chỉ 9.3 mm và khối lượng 1.402 kg, HP 240R G10 là một chiếc laptop vô cùng gọn nhẹ, dễ dàng mang theo bên mình mọi lúc mọi nơi. Chất liệu vỏ nhựa giúp máy có trọng lượng tối ưu, đồng thời vẫn đảm bảo sự chắc chắn trong quá trình sử dụng hàng ngày.\n\nBàn phím được thiết kế tối ưu cho việc gõ phím nhanh và thoải mái, dù không có đèn nền nhưng vẫn đủ dùng trong môi trường đủ sáng. Tính năng bảo mật với công tắc khóa camera là một điểm cộng, mang lại sự yên tâm cho người dùng về quyền riêng tư.\n\nKết nối linh hoạt, sẵn sàng mọi lúc\nHP 240R G10 cung cấp đầy đủ các cổng kết nối cần thiết cho công việc và học tập. Bao gồm 2 x USB 3.2, HDMI và đặc biệt là 1 x USB-C 3.2 Gen 2 đa năng. Ngoài ra, máy còn có jack tai nghe 3.5 mm tiện lợi.\n\nVề kết nối không dây, Wi-Fi 6 (802.11ax) mang lại tốc độ truy cập internet cực nhanh và ổn định, trong khi Bluetooth 5.4 đảm bảo kết nối liền mạch với các phụ kiện không dây khác. Pin 3 cell, 41.04 Wh cung cấp thời lượng sử dụng đủ dài cho một ngày làm việc hoặc học tập, giúp bạn yên tâm không phải lo lắng về việc sạc pin liên tục.\n\nHP 240R G10 Core 5 120U (C3RU7AT) là một chiếc laptop HP cơ bản cân bằng hoàn hảo giữa hiệu năng, thiết kế và các tính năng tiện ích, xứng đáng là lựa chọn hàng đầu cho học sinh, sinh viên và nhân viên văn phòng. Với bộ vi xử lý mạnh mẽ, RAM dồi dào, màn hình sắc nét và thiết kế gọn nhẹ, máy không chỉ đáp ứng tốt các tác vụ hàng ngày mà còn hỗ trợ hiệu quả cho công việc thiết kế đồ họa cơ bản.','HP',103,'ACTIVE','2026-11-17 22:38:00','2026-11-17 22:39:16'),(12,'Asus Vivobook 14 X1404VA','asus-vivobook-14-x1404va-79522',16490000,15590000,29,'','Asus',103,'ACTIVE','2026-11-17 22:48:00','2026-11-17 18:13:38'),(13,'Dell 15 DC15255 Ryzen 5 7530U','dell-15-dc15255-ryzen-5-7530u-34392',25690000,23990000,28,'Đặc điểm nổi bật\nThiết kế gọn nhẹ, phù hợp học tập và văn phòng: Máy nặng 1.65 kg, vỏ nhựa bền, dễ mang giữa nhà, lớp học và văn phòng, phù hợp học sinh, sinh viên và nhân viên văn phòng cần laptop 15.6 inch để làm báo cáo và duyệt nhiều tài liệu.\nHiệu năng ổn định cho đa nhiệm với Ryzen 5: AMD Ryzen 5 7530U 6 nhân 12 luồng mang lại khả năng mở nhiều ứng dụng học tập, trình duyệt và họp online ổn định trong phân khúc tầm trung.\nRAM 16 GB và SSD 512 GB phản hồi nhanh, lưu trữ linh hoạt: 16 GB DDR4-3200 giúp xử lý đa nhiệm mượt khi mở tài liệu, bảng tính và nhiều tab trình duyệt, đồng thời SSD M.2 NVMe PCIe 4.0 khởi động và mở ứng dụng nhanh, có thể thay SSD khác tối đa 1 TB khi cần thêm không gian; lưu ý theo thông số kỹ thuật dung lượng RAM tối đa là 16 GB.\nMàn hình 15.6 inch Full HD 120 Hz cho không gian làm việc rộng và mượt: Tấm nền WVA 120 Hz, chống chói và độ sáng 250 nits mang lại trải nghiệm cuộn trang, chuyển cửa sổ mượt hơn và dễ nhìn trong môi trường trong nhà, với độ phủ màu 45% NTSC phù hợp nhu cầu học tập, văn phòng và giải trí cơ bản.\nHọp trực tuyến và kết nối đa dạng: Trang bị HD webcam, micro/tai nghe combo và Realtek Audio cho nhu cầu học online, cùng hệ thống cổng USB-A, USB-C, HDMI 1.4 và khe SD giúp kết nối chuột, bàn phím, màn hình ngoài và thẻ nhớ thuận tiện; lưu ý bàn phím không có đèn nền và kết nối không dây bằng Wi‑Fi 5 và Bluetooth.\nPhần mềm bản quyền sẵn sàng và pin linh hoạt cho ngày học-làm: Cài sẵn Windows 11 Home cùng Office Home 2024 và Microsoft 365 Basic 1 năm để bắt đầu soạn thảo, bảng tính và thuyết trình hợp pháp, kết hợp pin 3-cell 41 Wh phù hợp dùng linh hoạt ngoài lớp học và văn phòng (thời lượng thực tế phụ thuộc cấu hình và thói quen sử dụng).','Dell',103,'ACTIVE','2026-11-17 22:57:14','2026-11-17 18:13:38'),(14,'Chuột không dây HP Z3700','chuot-khong-day-hp-z3700-19887',599000,69000,20,'','HP',601,'ACTIVE','2026-11-18 16:30:20','2026-11-18 16:30:20'),(15,'Macbook Neo 2026 - Chip A18 Pro - 6 core CPU | 5 core GPU | RAM 8GB | SSD 256GB |13 Inch Liquid Retina','macbook-neo-2026-chip-a18-pro-6-core-cpu-5-core-gpu-ram-8gb-ssd-256gb-13-inch-liquid-retina-69588',1990000,18290000,40,'Macbook Neo A18 Pro 256GB - Chiếc Macbook GIÁ RẺ - Hiệu năng ổn định - Màn hình Liquid Retina 13 inch\n \n\nMacbook Neo 256GB là lựa chọn phù hợp cho người dùng cần một chiếc laptop/máy tính xách tay gọn nhẹ, hiệu năng ổn định và thời lượng pin dài để phục vụ học tập, làm việc và giải trí cơ bản. Chiếc Macbook này được trang bị chip Apple A18 Pro, màn hình Liquid Retina sắc nét cùng thiết kế tối ưu cho tính di động. Cùng Laptop88 tìm hiểu chi tiết chiếc Macbook Neo ở nội dung dưới đây nhé!!!\n\n \n\n \n\n \n\n	\n \n\nMacbook Neo A18 Pro 256GB: Thiết kế mỏng nhẹ, tối ưu cho di chuyển\nVề thiết kế, MacBook Neo mang lại cảm giác khá quen thuộc khi có nhiều điểm tương đồng với dòng MacBook Air. Máy vẫn giữ được độ mỏng nhẹ đặc trưng, dễ dàng mang theo khi di chuyển và phù hợp với môi trường học tập hay làm việc linh hoạt.\n\nDù là phiên bản có giá “dễ chịu” hơn, nhưng độ hoàn thiện của máy vẫn được giữ ở mức cao, mang lại cảm giác chắc chắn khi cầm nắm. Điểm khác biệt đáng chú ý nằm ở phần màu sắc khi Apple mang đến nhiều tùy chọn trẻ trung hơn, giúp thiết bị trở nên nổi bật và bớt đi sự đơn điệu thường thấy trên các dòng laptop văn phòng.\n\n\n\n\n \n\n	\n \n\nHiệu năng ổn định với chip Apple A18 Pro\nMacBook Neo sử dụng chip A18 Pro cùng với 8GB RAM - một cấu hình không quá nổi bật nếu so với các laptop Windows cùng tầm giá. Tuy nhiên, trong thực tế sử dụng, máy vẫn xử lý tốt các tác vụ cơ bản như làm việc văn phòng, lướt web hay chỉnh sửa nội dung nhẹ.\n\n \n\n \n\n \n\nGPU 5 lõi hỗ trợ xử lý đồ họa ở mức cơ bản đến trung bình, đáp ứng tốt nhu cầu xem video độ phân giải cao, chỉnh sửa hình ảnh nhẹ hoặc làm việc với các ứng dụng văn phòng.\n\n \n\nNgoài ra, Neural Engine 16 lõi giúp tăng tốc các tác vụ liên quan đến xử lý hình ảnh và video. Băng thông bộ nhớ 60GB/s hỗ trợ truyền tải dữ liệu nhanh hơn, giúp hệ thống hoạt động mượt mà hơn khi đa nhiệm.\n\n \n\n	\n \n\nRAM 8GB và SSD 256GB đáp ứng nhu cầu phổ thông\nMacbook Neo A18 Pro được trang bị RAM 8GB, phù hợp với nhu cầu sử dụng cơ bản như làm việc văn phòng, học online, lướt web và sử dụng nhiều ứng dụng cùng lúc ở mức vừa phải.\n\n \n\n\n\n \n\nNgay cả khi mở nhiều tab trình duyệt hoặc chạy nhiều ứng dụng cùng lúc, thiết bị vẫn duy trì được độ mượt nhất định. Tuy nhiên, khi chuyển sang các tác vụ nặng hơn như chỉnh sửa video dài, thiết kế đồ họa hoặc đa nhiệm cường độ cao, máy có thể bắt đầu nóng lên và hiệu năng giảm dần.\n\n \n\nMàn hình Liquid Retina 13 inch hiển thị rõ nét\nMacbook A18 Pro 256GB được trang bị màn hình Liquid Retina 13 inch sử dụng tấm nền IPS với độ phân giải 2408 x 1506 pixel và mật độ điểm ảnh 219 ppi, mang lại khả năng hiển thị chi tiết rõ ràng, chữ và hình ảnh sắc nét trong quá trình sử dụng.\n\n \n\nĐộ sáng 500 nit giúp màn hình hiển thị ổn định trong nhiều điều kiện ánh sáng khác nhau, từ môi trường trong nhà đến nơi có ánh sáng mạnh. Màn hình hỗ trợ 1 tỷ màu và dải màu sRGB, giúp tái tạo màu sắc tương đối chính xác, phù hợp cho các nhu cầu như xem phim, chỉnh sửa hình ảnh cơ bản hoặc làm việc với nội dung hiển thị. Công nghệ IPS cũng giúp góc nhìn rộng, hạn chế tình trạng biến đổi màu khi nhìn từ các góc khác nhau.\n\n\n\n\n \n\nTrong trải nghiệm thực tế, việc xem phim, lướt web hay xử lý các nội dung cơ bản đều cho cảm giác khá “đã mắt”, đặc biệt là với những người không quá khắt khe về màu sắc. Tuy nhiên, do chỉ dừng ở chuẩn sRGB, màn hình này sẽ chưa thực sự phù hợp với các công việc yêu cầu độ chính xác màu cao như thiết kế đồ họa chuyên sâu.\n\n \n\n	\n \n\nKết nối hiện đại với Wi-Fi 6E và Bluetooth 6\nMacbook Neo A18 Pro 256GB hỗ trợ Wi-Fi 6E (802.11ax), mang lại tốc độ kết nối nhanh và ổn định hơn trong môi trường mạng hiện đại. Bluetooth 6 giúp kết nối tốt với các thiết bị ngoại vi như tai nghe, chuột và bàn phím không dây.\n\n \n\nBàn phím Magic Keyboard và trackpad chính xác\nMacbook Neo A18 Pro 256GB được trang bị Magic Keyboard với 78 hoặc 79 phím tùy phiên bản tiêu chuẩn. Bàn phím có hành trình phím ổn định, phù hợp cho việc nhập liệu trong thời gian dài.\n\n \n\n\n\n \n\nTrackpad Multi-Touch hỗ trợ thao tác chính xác và các cử chỉ điều khiển, giúp nâng cao trải nghiệm sử dụng mà không cần chuột rời.\n\n \n\n	\n \n\nHệ thống cổng kết nối đáp ứng nhu cầu cơ bản\nMacbook Neo A18 Pro 256GB được trang bị các cổng kết nối gồm:\n\n- 1 cổng USB-C hỗ trợ USB 3 (tốc độ lên đến 10Gb/s), sạc và DisplayPort\n\n- 1 cổng USB-C hỗ trợ USB 2 (tốc độ 480Mb/s)\n\n- Jack tai nghe 3.5 mm\n\nMáy hỗ trợ kết nối một màn hình ngoài độ phân giải tối đa 4K ở tần số 60Hz, đồng thời vẫn duy trì màn hình tích hợp.\n\n \n\nÂm thanh và camera phục vụ học tập, họp trực tuyến\nMacbook Neo A18 Pro 256GB được trang bị hệ thống hai loa, hỗ trợ âm thanh không gian Dolby Atmos khi phát nhạc hoặc video. Điều này giúp nâng cao trải nghiệm giải trí và xem nội dung.\n\n \n\nDãy hai micro tích hợp hỗ trợ thu âm rõ ràng, đi kèm các chế độ cải thiện giọng nói trong cuộc gọi. Camera FaceTime HD 1080p đáp ứng tốt nhu cầu học online và họp trực tuyến.\n\n \n\nThời lượng pin dài, đáp ứng cả ngày sử dụng\nVới dung lượng pin 36,5Wh, MacBook Neo cho thời gian trải nghiệm thực tế lên tới 12 tiếng sử dụng. Nhờ đó, thiết bị có thể đáp ứng tốt các tác vụ cơ bản như soạn thảo văn bản, lướt web, nghe nhạc… trong suốt một ngày làm việc.\n\nĐiều này là một điểm mạnh cho những người thường xuyên di chuyển, học tập hoặc làm việc bên ngoài, khi không cần phải phụ thuộc quá nhiều vào nguồn điện.\n\nMáy đi kèm bộ sạc USB-C 20W và cáp sạc USB-C dài 1,5 m, thuận tiện cho việc sử dụng và sạc pin.\n\n \n\n \n\n \n\nHệ điều hành macOS tối ưu trải nghiệm\nMacbook Neo A18 Pro 256GB được cài sẵn hệ điều hành macOS, mang lại giao diện thân thiện, khả năng tối ưu phần cứng tốt và hệ sinh thái ổn định. Người dùng có thể sử dụng các ứng dụng phục vụ công việc, học tập và giải trí một cách mượt mà.\n\n \n\nKết luận: Macbook Neo A18 Pro 256GB phù hợp với ai?\nMacBook Neo sẽ phù hợp với những người dùng có nhu cầu cơ bản như học sinh, sinh viên cần một thiết bị gọn nhẹ để học tập và giải trí, hoặc nhân viên văn phòng thường xuyên xử lý các công việc hàng ngày như soạn thảo văn bản, lướt web và trao đổi với khách hàng.\n\nBên cạnh đó, những người dùng phổ thông không yêu cầu hiệu năng cao cũng sẽ thấy chiếc máy này đáp ứng tốt trong trải nghiệm thực tế. Đặc biệt, với những ai đang sử dụng iPhone, MacBook Neo sẽ phát huy tối đa lợi thế nhờ khả năng đồng bộ và kết nối nhanh chóng trong hệ sinh thái Apple.','Apple',603,'ACTIVE','2026-11-18 17:11:10','2026-11-18 17:11:10');
 /*!40000 ALTER TABLE `SanPham` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -558,7 +558,7 @@ SET @cat_ban_phim         = (SELECT maDMCon FROM DanhMucCon WHERE tenDMCon = 'B�
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Dell Inspiron 14 5440 Core 5 120U', 'dell-inspiron-14-5440-core-5-120u-2026', 21990000, 19490000, 18, 'Mẫu laptop đời mới 2026 của Dell với vi xử lý Intel Core 5 120U, màn hình 14 inch FHD+ sắc nét và vỏ nhôm sang trọng.', 'Dell', @cat_laptop_moi, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell15dc15255.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-inspiron-14-5440-core-5-120u-2026.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core 5 120U (10 nhân, 12 luồng)', 120.00),
 (@pid, 'RAM', '16GB DDR5 5200MHz', 16.00),
@@ -569,7 +569,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Asus Vivobook S 14 OLED S5406MA', 'asus-vivobook-s-14-oled-s5406ma-2026', 26990000, 23990000, 12, 'Thế hệ Vivobook S mới trang bị Intel Core Ultra 5 tích hợp NPU AI, màn hình Lumina OLED 100% DCI-P3 siêu rực rỡ.', 'Asus', @cat_laptop_moi, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-vivobook.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-vivobook-s-14-oled-s5406ma-2026.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 5 125H', 125.00),
 (@pid, 'RAM', '16GB LPDDR5X Onboard', 16.00),
@@ -580,7 +580,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('HP Pavilion 16-AF0053TU Core Ultra 5', 'hp-pavilion-16-af0053tu-core-ultra-5-2026', 23990000, 21490000, 15, 'HP Pavilion 16 thế hệ mới màn hình lớn tỉ lệ 16:10, bàn phím số tiện lợi, chip AI tiết kiệm điện.', 'HP', @cat_laptop_moi, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-15.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-pavilion-16-af0053tu-core-ultra-5-2026.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 5 125U', 125.00),
 (@pid, 'RAM', '16GB LPDDR5 6400MHz', 16.00),
@@ -591,7 +591,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Lenovo IdeaPad Slim 5 14IMH9 OLED', 'lenovo-ideapad-slim-5-14imh9-oled-2026', 24490000, 21990000, 14, 'Laptop Lenovo thế hệ mới đạt chuẩn độ bền quân đội MIL-STD-810H, màn hình OLED 400 nits cùng chip Intel Core Ultra.', 'Lenovo', @cat_laptop_moi, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-ideapad.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-ideapad-slim-5-14imh9-oled-2026.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 5 125H', 125.00),
 (@pid, 'RAM', '16GB LPDDR5X 7467MHz', 16.00),
@@ -602,7 +602,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Acer Aspire Lite 16 AL16-51P New 2026', 'acer-aspire-lite-16-al16-51p-2026', 15990000, 13990000, 25, 'Mẫu laptop mới giá tốt màn hình 16 inch rộng rãi, phù hợp học sinh sinh viên với RAM 16GB cài sẵn.', 'Acer', @cat_laptop_moi, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-modern.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/acer-aspire-lite-16-al16-51p-2026.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-1235U', 1235.00),
 (@pid, 'RAM', '16GB DDR5 4800MHz', 16.00),
@@ -617,7 +617,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Asus TUF Gaming A15 FA507NVR RTX 4060', 'asus-tuf-gaming-a15-fa507nvr-rtx-4060', 31990000, 28990000, 10, 'Chiến binh gaming bền bỉ chuẩn quân đội, card đồ họa RTX 4060 8GB TGP 140W cân mượt mọi tựa game AAA ở thiết lập cao.', 'Asus', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/acer-nitro-v-15.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-tuf-gaming-a15-fa507nvr-rtx-4060.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'AMD Ryzen 7 7435HS (8 nhân, 16 luồng)', 7435.00),
 (@pid, 'RAM', '16GB DDR5 4800MHz', 16.00),
@@ -628,7 +628,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Acer Predator Helios Neo 16 PHN16-72', 'acer-predator-helios-neo-16-phn16-72', 39990000, 35990000, 7, 'Laptop gaming cao cấp với tản nhiệt kim loại lỏng, màn hình 2K 165Hz chuẩn màu và CPU Intel Core i7 Gen 14.', 'Acer', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/acer-nitro.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/acer-predator-helios-neo-16-phn16-72.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-14700HX', 14700.00),
 (@pid, 'RAM', '16GB DDR5 5600MHz', 16.00),
@@ -639,7 +639,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Lenovo Legion Slim 5 16AHP9 Ryzen 7', 'lenovo-legion-slim-5-16ahp9-ryzen-7', 36990000, 33490000, 9, 'Thiết kế tối giản nhưng mang sức mạnh khủng khiếp của dòng Legion, tản nhiệt Coldfront cực mát mẻ.', 'Lenovo', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-loq.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-legion-slim-5-16ahp9-ryzen-7.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'AMD Ryzen 7 8845HS', 8845.00),
 (@pid, 'RAM', '16GB DDR5 5600MHz', 16.00),
@@ -650,7 +650,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MSI Katana 15 B13VEK Core i7 RTX 4050', 'msi-katana-15-b13vek-i7-rtx-4050', 28990000, 25490000, 11, 'Bàn phím RGB 4 vùng nổi bật, hệ thống tản nhiệt Cooler Boost 5 cùng hiệu năng mạnh mẽ từ Intel i7-13620H.', 'MSI', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/acer-nitro-v.jpg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-katana-15-b13vek-i7-rtx-4050.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-13620H', 13620.00),
 (@pid, 'RAM', '16GB DDR5 5200MHz', 16.00),
@@ -661,7 +661,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('HP Victus 16-R0376TX Core i5 RTX 3050', 'hp-victus-16-r0376tx-i5-rtx-3050', 24490000, 20990000, 13, 'Laptop gaming màn hình lớn 16.1 inch với ngoại hình lịch sự, dễ dàng mang đi học và làm việc.', 'HP', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-loq.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-victus-16-r0376tx-i5-rtx-3050.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-13450HX', 13450.00),
 (@pid, 'RAM', '16GB DDR5 4800MHz', 16.00),
@@ -676,7 +676,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Dell Latitude 3440 Core i5-1335U', 'dell-latitude-3440-core-i5-1335u', 20990000, 18490000, 20, 'Dòng laptop doanh nghiệp bền bỉ, bàn phím gõ cực sướng, bảo mật vân tay và đầy đủ cổng kết nối cho văn phòng.', 'Dell', @cat_laptop_van_phong, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-15.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-latitude-3440-core-i5-1335u.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-1335U', 1335.00),
 (@pid, 'RAM', '16GB DDR4 3200MHz', 16.00),
@@ -687,7 +687,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('HP ProBook 450 G10 Core i5-1335U', 'hp-probook-450-g10-core-i5-1335u', 22490000, 19890000, 16, 'Vỏ nhôm nguyên khối chắc chắn, bàn phím có cụm phím số riêng biệt cho kế toán và nhân viên văn phòng.', 'HP', @cat_laptop_van_phong, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp240rg10.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-probook-450-g10-core-i5-1335u.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-1335U', 1335.00),
 (@pid, 'RAM', '16GB DDR4 3200MHz', 16.00),
@@ -698,7 +698,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Lenovo ThinkBook 14 G6 IRL Core i5', 'lenovo-thinkbook-14-g6-irl-core-i5', 19490000, 17290000, 18, 'Thiết kế vỏ kim loại 2 tông màu thời thượng, hỗ trợ sạc nhanh Type-C và cổng mạng LAN RJ45 tiện dụng.', 'Lenovo', @cat_laptop_van_phong, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-ideapad.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-thinkbook-14-g6-irl-core-i5.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-13420H', 13420.00),
 (@pid, 'RAM', '16GB DDR5 5200MHz', 16.00),
@@ -709,7 +709,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Asus ExpertBook B1 B1402CBA Core i5', 'asus-expertbook-b1-b1402cba-core-i5', 17490000, 14990000, 22, 'Laptop doanh nhân siêu bền đạt chuẩn quân đội, bản lề mở 180 độ linh hoạt và trọng lượng chỉ 1.49kg.', 'Asus', @cat_laptop_van_phong, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asusvivo14.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-expertbook-b1-b1402cba-core-i5.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-1235U', 1235.00),
 (@pid, 'RAM', '16GB DDR4', 16.00),
@@ -720,7 +720,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MSI Modern 14 C13M Core i5-1335U', 'msi-modern-14-c13m-core-i5-1335u', 15490000, 13490000, 19, 'Gọn nhẹ, thanh lịch, bàn phím có đèn nền trắng và thời lượng pin ổn định cho sinh viên và dân công sở.', 'MSI', @cat_laptop_van_phong, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-modern.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-modern-14-c13m-core-i5-1335u.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-1335U', 1335.00),
 (@pid, 'RAM', '16GB DDR4 3200MHz', 16.00),
@@ -735,7 +735,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Dell Precision 5570 Core i7 RTX A2000', 'dell-precision-5570-i7-rtx-a2000', 44990000, 38990000, 6, 'Máy trạm di động siêu mỏng vỏ nhôm CNC, card đồ họa chuyên dụng NVIDIA RTX A2000 8GB tối ưu cho CAD, Revit, 3ds Max.', 'Dell', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell15dc15255.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-precision-5570-i7-rtx-a2000.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-12700H', 12700.00),
 (@pid, 'RAM', '32GB DDR5 4800MHz', 32.00),
@@ -746,7 +746,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Asus ProArt Studiobook 16 OLED H7604', 'asus-proart-studiobook-16-oled-h7604', 52990000, 47990000, 5, 'Cỗ máy dành riêng cho nhà sáng tạo nội dung với núm xoay ASUS Dial độc quyền và màn hình 3.2K OLED chuẩn màu Pantone.', 'Asus', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-vivobook.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-proart-studiobook-16-oled-h7604.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i9-13980HX', 13980.00),
 (@pid, 'RAM', '32GB DDR5', 32.00),
@@ -757,7 +757,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('HP ZBook Firefly 14 G10 Core i7 RTX A500', 'hp-zbook-firefly-14-g10-i7-rtx-a500', 34990000, 29990000, 8, 'Workstation gọn nhẹ 1.45kg, đạt chứng chỉ ISV cho các phần mềm Adobe, Autodesk và SolidWorks.', 'HP', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-15.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-zbook-firefly-14-g10-i7-rtx-a500.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-1365U', 1365.00),
 (@pid, 'RAM', '32GB DDR5 5200MHz', 32.00),
@@ -768,7 +768,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Lenovo ThinkPad P16s Gen 2 Ryzen 7 Pro', 'lenovo-thinkpad-p16s-gen-2-ryzen-7-pro', 35990000, 31990000, 7, 'Bền bỉ huyền thoại của dòng ThinkPad kết hợp hiệu năng đồ họa ổn định cho kỹ sư kiến trúc và dựng phim.', 'Lenovo', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-loq.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-thinkpad-p16s-gen-2-ryzen-7-pro.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'AMD Ryzen 7 PRO 7840U', 7840.00),
 (@pid, 'RAM', '32GB LPDDR5X', 32.00),
@@ -779,7 +779,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MSI Creator M16 HX C14VFG RTX 4060', 'msi-creator-m16-hx-c14vfg-rtx-4060', 41990000, 36990000, 6, 'Hiệu năng render cực nhanh nhờ chip Intel Core i7-14700HX 20 nhân kết hợp màn hình QHD+ 240Hz 100% DCI-P3.', 'MSI', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-modern.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-creator-m16-hx-c14vfg-rtx-4060.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-14700HX', 14700.00),
 (@pid, 'RAM', '32GB DDR5 5600MHz', 32.00),
@@ -794,7 +794,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Asus Zenbook 14 OLED UX3405MA Core Ultra 5', 'asus-zenbook-14-oled-ux3405ma-ultra-5', 28990000, 25990000, 14, 'Siêu mỏng chỉ 14.9mm và nhẹ 1.2kg, pin 75Wh dùng cả ngày dài cùng màn hình 3K OLED 120Hz tuyệt đẹp.', 'Asus', @cat_laptop_mong_nhe, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asusvivo14.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-zenbook-14-oled-ux3405ma-ultra-5.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 5 125H', 125.00),
 (@pid, 'RAM', '16GB LPDDR5X', 16.00),
@@ -805,7 +805,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Dell XPS 13 9340 Core Ultra 7', 'dell-xps-13-9340-core-ultra-7', 42990000, 38490000, 7, 'Biểu tượng ultrabook cao cấp với khung nhôm nguyên khối cắt CNC, viền màn hình InfinityEdge siêu mỏng, nặng chỉ 1.19kg.', 'Dell', @cat_laptop_mong_nhe, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-15.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-xps-13-9340-core-ultra-7.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 7 155H', 155.00),
 (@pid, 'RAM', '16GB LPDDR5X 7467MHz', 16.00),
@@ -816,7 +816,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('HP Aero 13-BG0012AU Ryzen 5 8640U', 'hp-aero-13-bg0012au-ryzen-5-8640u', 24990000, 21990000, 12, 'Trọng lượng siêu nhẹ dưới 1kg (990g) bằng hợp kim magie, lý tưởng cho người thường xuyên di chuyển công tác.', 'HP', @cat_laptop_mong_nhe, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp240rg10.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-aero-13-bg0012au-ryzen-5-8640u.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'AMD Ryzen 5 8640U', 8640.00),
 (@pid, 'RAM', '16GB LPDDR5X', 16.00),
@@ -827,7 +827,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('LG Gram 14 2025 14Z90S Core Ultra 5', 'lg-gram-14-2025-14z90s-core-ultra-5', 31990000, 27990000, 9, 'Huyền thoại siêu nhẹ chỉ 1.12kg, viên pin cực trâu 72Wh dùng liên tục nhiều giờ mà vẫn bền bỉ chuẩn quân đội.', 'LG', @cat_laptop_mong_nhe, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-modern.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lg-gram-14-2025-14z90s-core-ultra-5.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 5 125H', 125.00),
 (@pid, 'RAM', '16GB LPDDR5X', 16.00),
@@ -838,7 +838,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Lenovo Yoga Slim 7 14IMH9 Core Ultra 7', 'lenovo-yoga-slim-7-14imh9-core-ultra-7', 33990000, 29990000, 10, 'Ultrabook vỏ nhôm cao cấp, 4 loa Dolby Atmos sống động và màn hình OLED sắc nét chuẩn màu điện ảnh.', 'Lenovo', @cat_laptop_mong_nhe, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-ideapad.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-yoga-slim-7-14imh9-core-ultra-7.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 7 155H', 155.00),
 (@pid, 'RAM', '16GB LPDDR5X', 16.00),
@@ -853,7 +853,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Air 13 inch M2 16GB/256GB', 'macbook-air-13-m2-16gb-256gb', 24990000, 21990000, 20, 'Phiên bản nâng cấp sẵn 16GB RAM của MacBook Air M2, thiết kế vuông vức siêu mỏng nhẹ và thời lượng pin lên đến 18 giờ.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macneo2026.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-air-13-m2-16gb-256gb.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M2 8-Core CPU, 8-Core GPU', 2.00),
 (@pid, 'RAM', '16GB Unified Memory', 16.00),
@@ -864,7 +864,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Air 13 inch M3 16GB/512GB', 'macbook-air-13-m3-16gb-512gb', 31990000, 28990000, 15, 'Chip Apple M3 tiến trình 3nm mạnh mẽ, hỗ trợ Wi-Fi 6E, xuất 2 màn hình ngoài khi gập máy và lưu trữ rộng rãi 512GB.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macneo2026.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-air-13-m3-16gb-512gb.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M3 8-Core CPU, 10-Core GPU', 3.00),
 (@pid, 'RAM', '16GB Unified Memory', 16.00),
@@ -875,7 +875,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Air 15 inch M3 16GB/256GB', 'macbook-air-15-m3-16gb-256gb', 34990000, 31490000, 12, 'Màn hình lớn 15.3 inch rộng rãi, hệ thống 6 loa sống động nhưng vẫn giữ độ mỏng ấn tượng chỉ 11.5mm.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macneo2026.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-air-15-m3-16gb-256gb.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M3 8-Core CPU, 10-Core GPU', 3.00),
 (@pid, 'RAM', '16GB Unified Memory', 16.00),
@@ -886,7 +886,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Pro 14 inch M4 16GB/512GB', 'macbook-pro-14-m4-16gb-512gb', 41990000, 38990000, 10, 'Sức mạnh vượt trội từ chip Apple M4 mới nhất, màn hình Liquid Retina XDR 120Hz ProMotion và đầy đủ cổng HDMI, SDXC, Thunderbolt 4.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macneo2026.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-pro-14-m4-16gb-512gb.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M4 10-Core CPU, 10-Core GPU', 4.00),
 (@pid, 'RAM', '16GB Unified Memory', 16.00),
@@ -897,7 +897,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Pro 14 inch M4 Pro 24GB/512GB', 'macbook-pro-14-m4-pro-24gb-512gb', 52990000, 49490000, 6, 'Dành cho lập trình viên và chuyên gia dựng phim 4K/8K với chip M4 Pro 12 nhân, RAM 24GB băng thông cực lớn và Thunderbolt 5.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macneo2026.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-pro-14-m4-pro-24gb-512gb.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M4 Pro 12-Core CPU, 16-Core GPU', 4.00),
 (@pid, 'RAM', '24GB Unified Memory', 24.00),
@@ -912,7 +912,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('CPU Intel Core i5-12400F (6 Nhân 12 Luồng)', 'cpu-intel-core-i5-12400f-box', 3490000, 2990000, 35, 'Bộ vi xử lý quốc dân cho dàn PC Gaming tầm trung với hiệu năng đơn nhân mạnh mẽ, mát mẻ và cực kỳ tiết kiệm chi phí.', 'Intel', @cat_cpu, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/cpu-intel-core-i5-12400f-box.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Socket', 'LGA 1700', 1700.00),
 (@pid, 'Số nhân / luồng', '6 nhân / 12 luồng', 6.00),
@@ -923,7 +923,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('CPU Intel Core i5-14600K (14 Nhân 20 Luồng)', 'cpu-intel-core-i5-14600k-box', 8290000, 7490000, 20, 'Vi xử lý thế hệ 14 hỗ trợ ép xung, hiệu năng đa nhân vượt trội cho cả gaming lẫn render video chuyên nghiệp.', 'Intel', @cat_cpu, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/cpu-intel-core-i5-14600k-box.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Socket', 'LGA 1700', 1700.00),
 (@pid, 'Số nhân / luồng', '14 nhân (6P + 8E) / 20 luồng', 14.00),
@@ -934,7 +934,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('CPU Intel Core i7-14700K (20 Nhân 28 Luồng)', 'cpu-intel-core-i7-14700k-box', 11490000, 10290000, 15, 'Sức mạnh 20 nhân 28 luồng hàng đầu phân khúc cao cấp, đáp ứng xuất sắc các tác vụ nặng như 3D, AI và livestream.', 'Intel', @cat_cpu, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/cpu-intel-core-i7-14700k-box.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Socket', 'LGA 1700', 1700.00),
 (@pid, 'Số nhân / luồng', '20 nhân (8P + 12E) / 28 luồng', 20.00),
@@ -945,7 +945,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('CPU AMD Ryzen 5 7500F (AM5, 6 Nhân 12 Luồng)', 'cpu-amd-ryzen-5-7500f-am5', 4390000, 3890000, 30, 'Lựa chọn tối ưu hiệu năng/giá thành trên nền tảng AM5 DDR5 mới, chiến game cực mượt với xung nhịp lên tới 5.0 GHz.', 'AMD', @cat_cpu, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/cpu-amd-ryzen-5-7500f-am5.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Socket', 'AM5', 5.00),
 (@pid, 'Số nhân / luồng', '6 nhân / 12 luồng', 6.00),
@@ -956,7 +956,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('CPU AMD Ryzen 7 7800X3D (3D V-Cache)', 'cpu-amd-ryzen-7-7800x3d-am5', 11990000, 10890000, 12, 'Ông vua CPU Gaming nhờ công nghệ 3D V-Cache dung lượng 96MB L3 giúp đẩy khung hình FPS lên mức tối đa.', 'AMD', @cat_cpu, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/cpu-amd-ryzen-7-7800x3d-am5.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Socket', 'AM5', 5.00),
 (@pid, 'Số nhân / luồng', '8 nhân / 16 luồng', 8.00),
@@ -971,7 +971,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('RAM Laptop Crucial 8GB DDR4 3200MHz SODIMM', 'ram-laptop-crucial-8gb-ddr4-3200mhz', 590000, 490000, 50, 'Thanh RAM nâng cấp chính hãng Crucial giúp laptop văn phòng và học tập đa nhiệm mượt mà hơn tức thì.', 'Crucial', @cat_ram, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ram-laptop-crucial-8gb-ddr4-3200mhz.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '8GB (1x8GB)', 8.00),
 (@pid, 'Chuẩn RAM', 'DDR4 SODIMM (Laptop)', 4.00),
@@ -982,7 +982,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('RAM Laptop Kingston Fury Impact 16GB DDR5 5600MHz', 'ram-laptop-kingston-fury-16gb-ddr5-5600mhz', 1690000, 1450000, 40, 'RAM DDR5 hiệu năng cao dành cho laptop Gaming và Workstation thế hệ mới với tính năng Plug N Play tự động nhận bus cao.', 'Kingston', @cat_ram, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ram-laptop-kingston-fury-16gb-ddr5-5600mhz.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '16GB (1x16GB)', 16.00),
 (@pid, 'Chuẩn RAM', 'DDR5 SODIMM (Laptop)', 5.00),
@@ -993,7 +993,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('RAM PC Corsair Vengeance LPX 16GB (2x8GB) DDR4 3200MHz', 'ram-pc-corsair-vengeance-lpx-16gb-ddr4-3200', 1290000, 1090000, 35, 'Kit RAM Dual Channel tản nhiệt nhôm thấp tương thích mọi tản nhiệt khí, ổn định vượt trội với Intel XMP 2.0.', 'Corsair', @cat_ram, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ram-pc-corsair-vengeance-lpx-16gb-ddr4-3200.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '16GB (2x8GB)', 16.00),
 (@pid, 'Chuẩn RAM', 'DDR4 DIMM (PC)', 4.00),
@@ -1004,7 +1004,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('RAM PC G.Skill Trident Z5 RGB 32GB (2x16GB) DDR5 6000MHz', 'ram-pc-gskill-trident-z5-rgb-32gb-ddr5-6000', 3490000, 3150000, 22, 'Thiết kế tản nhiệt nhôm phay xước kèm dải LED RGB cực đẹp, tốc độ 6000MHz tối ưu cho cả Intel XMP 3.0 và AMD EXPO.', 'G.Skill', @cat_ram, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ram-pc-gskill-trident-z5-rgb-32gb-ddr5-6000.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '32GB (2x16GB)', 32.00),
 (@pid, 'Chuẩn RAM', 'DDR5 DIMM (PC)', 5.00),
@@ -1015,7 +1015,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('RAM PC Kingston Fury Beast 32GB (2x16GB) DDR5 5600MHz', 'ram-pc-kingston-fury-beast-32gb-ddr5-5600', 2990000, 2690000, 28, 'Bộ RAM DDR5 32GB bền bỉ từ Kingston, trang bị tính năng On-Die ECC giúp tăng độ ổn định khi làm việc và chơi game lâu dài.', 'Kingston', @cat_ram, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ram-pc-kingston-fury-beast-32gb-ddr5-5600.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '32GB (2x16GB)', 32.00),
 (@pid, 'Chuẩn RAM', 'DDR5 DIMM (PC)', 5.00),
@@ -1030,7 +1030,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Ổ cứng SSD Samsung 990 PRO 1TB M.2 NVMe PCIe Gen4', 'ssd-samsung-990-pro-1tb-nvme-gen4', 3290000, 2890000, 25, 'SSD đầu bảng của Samsung với tốc độ đọc lên tới 7450 MB/s, tối ưu cho dựng phim 4K, gaming nặng và PS5.', 'Samsung', @cat_ssd, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ssd-samsung-990-pro-1tb-nvme-gen4.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '1TB', 1024.00),
 (@pid, 'Chuẩn giao tiếp', 'M.2 2280 PCIe Gen 4.0 x4 NVMe', 4.00),
@@ -1041,7 +1041,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Ổ cứng SSD Kingston NV2 500GB M.2 PCIe Gen4', 'ssd-kingston-nv2-500gb-nvme-gen4', 1090000, 890000, 60, 'Giải pháp nâng cấp tốc độ cao giá rẻ, tiết kiệm điện năng và tỏa nhiệt thấp cho laptop và PC văn phòng.', 'Kingston', @cat_ssd, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ssd-kingston-nv2-500gb-nvme-gen4.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '500GB', 500.00),
 (@pid, 'Chuẩn giao tiếp', 'M.2 2280 PCIe Gen 4.0 x4 NVMe', 4.00),
@@ -1052,7 +1052,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Ổ cứng SSD WD Black SN850X 1TB NVMe Gen4', 'ssd-wd-black-sn850x-1tb-nvme-gen4', 2990000, 2650000, 20, 'SSD chuyên game dòng WD Black hỗ trợ Game Mode 2.0 giúp rút ngắn thời gian load màn chơi xuống mức thấp nhất.', 'Western Digital', @cat_ssd, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ssd-wd-black-sn850x-1tb-nvme-gen4.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '1TB', 1024.00),
 (@pid, 'Chuẩn giao tiếp', 'M.2 2280 PCIe Gen 4.0 x4 NVMe', 4.00),
@@ -1063,7 +1063,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Ổ cứng SSD Crucial P3 Plus 1TB M.2 NVMe Gen4', 'ssd-crucial-p3-plus-1tb-nvme-gen4', 1990000, 1690000, 35, 'Dung lượng 1TB rộng rãi sử dụng chip nhớ Micron 3D NAND chất lượng cao, cân bằng hoàn hảo giữa giá và tốc độ.', 'Crucial', @cat_ssd, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ssd-crucial-p3-plus-1tb-nvme-gen4.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '1TB', 1024.00),
 (@pid, 'Chuẩn giao tiếp', 'M.2 2280 PCIe Gen 4.0 x4 NVMe', 4.00),
@@ -1074,7 +1074,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Ổ cứng SSD Lexar NM790 2TB M.2 NVMe Gen4', 'ssd-lexar-nm790-2tb-nvme-gen4', 4490000, 3990000, 15, 'Không gian lưu trữ khổng lồ 2TB với tốc độ đọc 7400 MB/s, lý tưởng cho thư viện game AAA và dự án video lớn.', 'Lexar', @cat_ssd, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/pc88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ssd-lexar-nm790-2tb-nvme-gen4.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Dung lượng', '2TB', 2048.00),
 (@pid, 'Chuẩn giao tiếp', 'M.2 2280 PCIe Gen 4.0 x4 NVMe', 4.00),
@@ -1089,7 +1089,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột không dây Logitech MX Master 3S', 'chuot-khong-day-logitech-mx-master-3s', 2790000, 2390000, 25, 'Chuột văn phòng và sáng tạo số 1 thế giới với con lăn MagSpeed siêu nhanh, nút bấm Silent êm ái và cảm biến 8000 DPI chạy trên mặt kính.', 'Logitech', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-s88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-khong-day-logitech-mx-master-3s.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'Bluetooth / Logi Bolt USB (3 thiết bị)', 3.00),
 (@pid, 'DPI', '8000 DPI Darkfield', 8000.00),
@@ -1100,7 +1100,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột Gaming Logitech G Pro X Superlight 2', 'chuot-gaming-logitech-g-pro-x-superlight-2', 3990000, 3490000, 18, 'Chuột eSports siêu nhẹ chỉ 60g, trang bị cảm biến HERO 2 32000 DPI và switch quang cơ Lightforce tốc độ cực nhanh.', 'Logitech', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-s88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-gaming-logitech-g-pro-x-superlight-2.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'LIGHTSPEED Wireless 2.4GHz / USB-C', 2.40),
 (@pid, 'DPI', '32000 DPI HERO 2', 32000.00),
@@ -1111,7 +1111,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột Gaming Razer DeathAdder V3 Pro Wireless', 'chuot-gaming-razer-deathadder-v3-pro', 3690000, 3190000, 16, 'Form công thái học huyền thoại được tinh chỉnh siêu nhẹ 63g, mắt đọc Focus Pro 30K chính xác tuyệt đối.', 'Razer', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuothpz3700.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-gaming-razer-deathadder-v3-pro.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'Razer HyperSpeed Wireless / USB-C', 2.40),
 (@pid, 'DPI', '30000 DPI Focus Pro', 30000.00),
@@ -1122,7 +1122,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột không dây Logitech M650 Silent', 'chuot-khong-day-logitech-m650-silent', 790000, 649000, 45, 'Công nghệ SilentTouch giảm 90% tiếng ồn click, cuộn thông minh SmartWheel và thời lượng pin AA lên đến 24 tháng.', 'Logitech', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuothpz3700.png', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-khong-day-logitech-m650-silent.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'Bluetooth / Logi Bolt USB', 2.40),
 (@pid, 'DPI', '4000 DPI', 4000.00),
@@ -1133,7 +1133,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột Gaming DareU EM908 RGB', 'chuot-gaming-dareu-em908-rgb', 450000, 329000, 50, 'Chuột gaming giá rẻ có dải LED RGB vòng quanh thân cực bắt mắt, cảm biến quang học nhạy và dây dù chống rối.', 'DareU', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-s88.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-gaming-dareu-em908-rgb.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'Có dây USB 1.8m', 1.80),
 (@pid, 'DPI', '6000 DPI', 6000.00),
@@ -1148,7 +1148,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ Keychron K2 Pro QMK/VIA Wireless', 'ban-phim-co-keychron-k2-pro-qmk-via', 2690000, 2390000, 20, 'Bàn phím cơ layout 75% hỗ trợ lập trình phím QMK/VIA, keycap PBT Double-shot bền bỉ và tương thích hoàn hảo cả macOS lẫn Windows.', 'Keychron', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/honeywell-moxie.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-keychron-k2-pro-qmk-via.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', '75% (84 phím)', 84.00),
 (@pid, 'Kết nối', 'Bluetooth 5.1 / USB-C', 5.10),
@@ -1159,7 +1159,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ AULA F75 3 Mode Gasket Mount', 'ban-phim-co-aula-f75-3-mode-gasket', 1290000, 1090000, 40, 'Bàn phím cơ quốc dân với cấu trúc Gasket Mount 5 lớp tiêu âm cho âm gõ trầm ấm cực đã tai, kèm núm xoay âm lượng tiện dụng.', 'AULA', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/honeywell-moxie.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-aula-f75-3-mode-gasket.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', '75% (80 phím + Núm xoay)', 80.00),
 (@pid, 'Kết nối', '3 Mode: 2.4GHz / Bluetooth / USB-C', 3.00),
@@ -1170,7 +1170,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ Akko 5075B Plus Shine-Through RGB', 'ban-phim-co-akko-5075b-plus-rgb', 2190000, 1890000, 25, 'Thiết kế trẻ trung, đèn LED RGB xuyên thấu rực rỡ, switch Akko V3 Cream Yellow mượt mà và hỗ trợ Hotswap.', 'Akko', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/honeywell-moxie.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-akko-5075b-plus-rgb.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', '75% (82 phím + Núm xoay)', 82.00),
 (@pid, 'Kết nối', '3 Mode: 2.4GHz / Bluetooth 5.0 / USB-C', 3.00),
@@ -1181,7 +1181,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ Logitech G Pro X TKL Lightspeed', 'ban-phim-co-logitech-g-pro-x-tkl-lightspeed', 4990000, 4490000, 12, 'Bàn phím cơ không dây chuẩn thi đấu eSports, độ trễ cực thấp Lightspeed, đi kèm hộp đựng cao cấp tiện mang đi.', 'Logitech', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/honeywell-moxie.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-logitech-g-pro-x-tkl-lightspeed.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', 'TKL (87 phím)', 87.00),
 (@pid, 'Kết nối', 'LIGHTSPEED Wireless / Bluetooth / USB-C', 3.00),
@@ -1192,7 +1192,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ DareU EK87 Pro 3 Mode Wireless', 'ban-phim-co-dareu-ek87-pro-3-mode', 990000, 790000, 45, 'Bàn phím cơ TKL không dây giá mềm, trang bị foam tiêu âm, LED RGB đa chế độ và switch DareU Dream êm ái.', 'DareU', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/honeywell-moxie.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-dareu-ek87-pro-3-mode.svg', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', 'TKL (87 phím)', 87.00),
 (@pid, 'Kết nối', '3 Mode: 2.4GHz / Bluetooth / USB-C', 3.00),

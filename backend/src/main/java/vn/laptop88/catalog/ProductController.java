@@ -126,8 +126,20 @@ public class ProductController {
     }
 
     @GetMapping("/brands")
-    public ResponseEntity<ApiResponse<List<String>>> getBrands() {
-        return ResponseEntity.ok(ApiResponse.ok(productRepository.findDistinctBrands()));
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<String>>> getBrands(
+            @RequestParam(required = false) Long category,
+            @RequestParam(required = false) Long parentCategory
+    ) {
+        List<String> brands;
+        if (category != null) {
+            brands = productRepository.findDistinctBrandsByCategoryId(category);
+        } else if (parentCategory != null) {
+            brands = productRepository.findDistinctBrandsByParentCategoryId(parentCategory);
+        } else {
+            brands = productRepository.findDistinctBrands();
+        }
+        return ResponseEntity.ok(ApiResponse.ok(brands));
     }
 
     @GetMapping("/categories")

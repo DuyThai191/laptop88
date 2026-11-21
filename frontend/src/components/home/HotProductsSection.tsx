@@ -1,30 +1,63 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, PackageOpen } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { Product } from "@/types";
-import { HOME_CATEGORY_IDS, HOT_PRODUCTS_LIMIT } from "@/lib/home-config";
+import { HOME_CATEGORY_KEYWORDS, HOT_PRODUCTS_LIMIT } from "@/lib/home-config";
+import {
+  useCategoriesTree,
+  findLaptopParentCategory,
+  findSubCategoryByKeywords,
+} from "@/lib/categories";
 
 const TABS = [
-  { id: "all", label: "Tất cả", query: `parentCategory=${HOME_CATEGORY_IDS.PARENT_LAPTOP}` },
-  { id: "van-phong", label: "Laptop văn phòng", query: `category=${HOME_CATEGORY_IDS.LAPTOP_OFFICE}` },
-  { id: "gaming", label: "Laptop Gaming", query: `category=${HOME_CATEGORY_IDS.LAPTOP_GAMING}` },
-  { id: "ai", label: "Laptop AI", query: `parentCategory=${HOME_CATEGORY_IDS.PARENT_LAPTOP}&q=Ultra` },
-];
+  { id: "all", label: "Tất cả" },
+  { id: "van-phong", label: "Laptop văn phòng" },
+  { id: "gaming", label: "Laptop Gaming" },
+  { id: "ai", label: "Laptop AI" },
+] as const;
 
 export default function HotProductsSection() {
-  const [activeTab, setActiveTab] = useState("all");
+  const { categories: categoriesTree, loaded: categoriesLoaded } = useCategoriesTree();
+  const [activeTab, setActiveTab] = useState<string>("all");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const currentTab = TABS.find((t) => t.id === activeTab) || TABS[0];
+  const laptopParent = useMemo(() => findLaptopParentCategory(categoriesTree), [categoriesTree]);
+  const officeCat = useMemo(
+    () => findSubCategoryByKeywords(categoriesTree, [...HOME_CATEGORY_KEYWORDS.LAPTOP_OFFICE]),
+    [categoriesTree]
+  );
+  const gamingCat = useMemo(
+    () => findSubCategoryByKeywords(categoriesTree, [...HOME_CATEGORY_KEYWORDS.LAPTOP_GAMING]),
+    [categoriesTree]
+  );
 
+  const activeQuery = useMemo(() => {
+    if (activeTab === "van-phong" && officeCat) {
+      return `category=${officeCat.id}`;
+    }
+    if (activeTab === "gaming" && gamingCat) {
+      return `category=${gamingCat.id}`;
+    }
+    if (activeTab === "ai" && laptopParent) {
+      return `parentCategory=${laptopParent.id}&q=Ultra`;
+    }
+    return laptopParent ? `parentCategory=${laptopParent.id}` : "";
+  }, [activeTab, laptopParent, officeCat, gamingCat]);
+
+  useEffect(() => {
+    if (!categoriesLoaded) return;
+
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/api/products?${currentTab.query}&size=${HOT_PRODUCTS_LIMIT}`, {
+    const qs = activeQuery
+      ? `${activeQuery}&size=${HOT_PRODUCTS_LIMIT}`
+      : `size=${HOT_PRODUCTS_LIMIT}`;
+
+    fetch(`/api/products?${qs}`, {
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -47,7 +80,11 @@ export default function HotProductsSection() {
       });
 
     return () => controller.abort();
-  }, [activeTab]);
+  }, [activeQuery, categoriesLoaded]);
+
+  const seeAllHref = laptopParent
+    ? `/laptop?parentCategory=${laptopParent.id}&sort=hot`
+    : "/laptop?sort=hot";
 
   return (
     <section className="py-5">
@@ -63,7 +100,7 @@ export default function HotProductsSection() {
             </p>
           </div>
           <Link
-            href="/laptop?sort=hot"
+            href={seeAllHref}
             className="text-xs font-semibold text-gray-700 hover:text-red-600 inline-flex items-center gap-1 self-start sm:self-auto"
           >
             <span>Xem tất cả</span>

@@ -1,13 +1,14 @@
 /**
- * Cấu hình tập trung các ID danh mục và hằng số hiển thị cho trang chủ.
+ * Cấu hình tập trung cho trang chủ (không viết cứng ID danh mục; tra cứu động từ /api/categories).
  */
-export const HOME_CATEGORY_IDS = {
-  PARENT_LAPTOP: 1,       // Máy tính xách tay
-  PARENT_ACCESSORIES: 6,  // Phụ kiện máy tính
-  LAPTOP_GAMING: 102,     // Laptop Gaming
-  LAPTOP_OFFICE: 103,     // Laptop Văn phòng
-  LAPTOP_GRAPHICS: 104,   // Laptop Đồ họa
-  LAPTOP_ULTRABOOK: 105,  // Laptop Mỏng nhẹ
+export const HOME_CATEGORY_KEYWORDS = {
+  PARENT_LAPTOP: ["may tinh xach tay", "laptop"],
+  PARENT_ACCESSORIES: ["phu kien may tinh"],
+  LAPTOP_GAMING: ["laptop gaming", "gaming"],
+  LAPTOP_OFFICE: ["laptop van phong", "van phong"],
+  LAPTOP_GRAPHICS: ["laptop do hoa", "do hoa"],
+  LAPTOP_ULTRABOOK: ["laptop mong nhe", "mong nhe"],
+  MACBOOK: ["macbook"],
 } as const;
 
 export const HOT_PRODUCTS_LIMIT = 4;
@@ -17,39 +18,35 @@ export const MIN_ACCESSORIES_COUNT = 4;
 export interface LaptopNeedTabConfig {
   id: string;
   label: string;
-  query: string;
-  seeAllUrl: string;
+  categoryKeywords: readonly string[];
+  fallbackQuery?: string;
 }
 
 export const LAPTOP_NEED_TABS: LaptopNeedTabConfig[] = [
   {
     id: "van-phong",
     label: "Văn phòng",
-    query: `category=${HOME_CATEGORY_IDS.LAPTOP_OFFICE}`,
-    seeAllUrl: `/laptop?category=${HOME_CATEGORY_IDS.LAPTOP_OFFICE}`,
+    categoryKeywords: HOME_CATEGORY_KEYWORDS.LAPTOP_OFFICE,
   },
   {
     id: "gaming",
     label: "Gaming",
-    query: `category=${HOME_CATEGORY_IDS.LAPTOP_GAMING}`,
-    seeAllUrl: `/laptop?category=${HOME_CATEGORY_IDS.LAPTOP_GAMING}`,
+    categoryKeywords: HOME_CATEGORY_KEYWORDS.LAPTOP_GAMING,
   },
   {
     id: "do-hoa",
     label: "Đồ họa",
-    query: `category=${HOME_CATEGORY_IDS.LAPTOP_GRAPHICS}`,
-    seeAllUrl: `/laptop?category=${HOME_CATEGORY_IDS.LAPTOP_GRAPHICS}`,
+    categoryKeywords: HOME_CATEGORY_KEYWORDS.LAPTOP_GRAPHICS,
   },
   {
     id: "mong-nhe",
     label: "Mỏng nhẹ",
-    query: `category=${HOME_CATEGORY_IDS.LAPTOP_ULTRABOOK}`,
-    seeAllUrl: `/laptop?category=${HOME_CATEGORY_IDS.LAPTOP_ULTRABOOK}`,
+    categoryKeywords: HOME_CATEGORY_KEYWORDS.LAPTOP_ULTRABOOK,
   },
   {
     id: "macbook",
     label: "Macbook",
-    query: "brand=Apple",
-    seeAllUrl: "/laptop?brand=Apple",
+    categoryKeywords: HOME_CATEGORY_KEYWORDS.MACBOOK,
+    fallbackQuery: "brand=Apple",
   },
 ];

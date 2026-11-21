@@ -52,6 +52,21 @@ public class PaymentController {
     }
 
     /**
+     * POST /api/payments/sepay/status
+     * Cập nhật trạng thái giao dịch PENDING gần nhất sang CANCELLED (hủy tại cổng) hoặc FAILED (lỗi thanh toán).
+     */
+    @PostMapping("/sepay/status")
+    public ResponseEntity<ApiResponse<Void>> updateSepayTransactionStatus(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestBody Map<String, String> body
+    ) {
+        String orderCode = body != null ? body.get("orderCode") : null;
+        String status = body != null ? body.get("status") : null;
+        sepayService.updatePendingTransactionStatus(orderCode, status, principal);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Đã cập nhật trạng thái giao dịch"));
+    }
+
+    /**
      * POST /api/payments/sepay/ipn
      * Webhook IPN xử lý bất đồng bộ từ SePay (Public endpoint, xác thực qua header Authorization hoặc X-Secret-Key)
      */
@@ -60,10 +75,6 @@ public class PaymentController {
             @RequestHeader Map<String, String> headers,
             @RequestBody String ipnBody
     ) {
-        System.out.println("\n--- [DEBUG CONTROLLER] TẤT CẢ HEADER CÒN SÓT LẠI ---");
-        headers.forEach((key, value) -> System.out.println(key + ": " + value));
-        System.out.println("----------------------------------------------------\n");
-
         String authHeader = headers.entrySet().stream()
                 .filter(e -> e.getKey().equalsIgnoreCase("Authorization") || e.getKey().equalsIgnoreCase("X-Secret-Key"))
                 .map(Map.Entry::getValue)

@@ -25,4 +25,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end
     );
+
+    @Query("SELECT DISTINCT o FROM Order o " +
+           "WHERE o.status = 'PENDING' AND o.orderDate < :cutoff " +
+           "AND EXISTS (SELECT pt FROM PaymentTransaction pt JOIN pt.paymentMethod pm WHERE pt.order = o AND UPPER(pm.name) <> 'COD') " +
+           "AND NOT EXISTS (SELECT pt2 FROM PaymentTransaction pt2 WHERE pt2.order = o AND pt2.status = 'SUCCESS')")
+    List<Order> findOverduePendingOnlineOrders(@Param("cutoff") LocalDateTime cutoff);
 }

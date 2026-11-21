@@ -162,41 +162,10 @@ export default function MyOrdersPage() {
     }
   };
 
-  const handleRepayOrder = async (code: string) => {
+  const handleRepayOrder = (code: string) => {
     if (!code) return;
     setRepayingCode(code);
-    try {
-      // Gọi lại /api/payments/sepay/create để backend sinh invoice_number mới và PaymentTransaction mới
-      const sepayRes: any = await apiClient.post("/payments/sepay/create", {
-        orderCode: code,
-      });
-
-      const checkoutUrl = sepayRes?.data?.checkoutUrl;
-      const fields = sepayRes?.data?.fields;
-
-      if (sepayRes?.success && checkoutUrl && fields) {
-        const form = document.createElement("form");
-        form.method = "POST";
-        form.action = checkoutUrl;
-        form.style.display = "none";
-
-        Object.entries(fields).forEach(([key, value]) => {
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = key;
-          input.value = String(value ?? "");
-          form.appendChild(input);
-        });
-
-        document.body.appendChild(form);
-        form.submit();
-      } else {
-        throw new Error(sepayRes?.message || "Không thể khởi tạo lại giao dịch SePay.");
-      }
-    } catch (err: any) {
-      alert(err?.message || "Đã có lỗi xảy ra khi tạo liên kết thanh toán lại.");
-      setRepayingCode(null);
-    }
+    router.push(`/thanh-toan/ket-qua?code=${encodeURIComponent(code)}&repay=1`);
   };
 
   const parseCustomerInfo = (info: string) => {

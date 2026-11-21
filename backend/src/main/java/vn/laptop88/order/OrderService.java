@@ -191,9 +191,9 @@ public class OrderService {
 
         order.setStatus("CANCELLED");
 
-        // Cập nhật giao dịch thanh toán FAILED nếu chưa SUCCESS
+        // Cập nhật giao dịch thanh toán đang PENDING thành FAILED (giữ nguyên trạng thái EXPIRED/CANCELLED/SUCCESS)
         for (PaymentTransaction txn : order.getTransactions()) {
-            if (!"SUCCESS".equalsIgnoreCase(txn.getStatus())) {
+            if ("PENDING".equalsIgnoreCase(txn.getStatus())) {
                 txn.setStatus("FAILED");
                 paymentTransactionRepository.save(txn);
             }

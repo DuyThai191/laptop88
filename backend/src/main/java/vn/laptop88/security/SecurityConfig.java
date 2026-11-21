@@ -48,7 +48,8 @@ public class SecurityConfig {
                     "/api/users/me",
                     "/api/cart/**",
                     "/api/orders/**",
-                    "/api/payments/sepay/create"
+                    "/api/payments/sepay/create",
+                    "/api/payments/sepay/status"
                 ).authenticated()
                 .anyRequest().permitAll()
             )

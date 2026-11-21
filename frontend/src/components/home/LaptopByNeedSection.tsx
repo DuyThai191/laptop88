@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, PackageOpen } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { Product } from "@/types";
 import { LAPTOP_NEED_TABS, LAPTOP_NEED_LIMIT } from "@/lib/home-config";
+import { useCategoriesTree, findSubCategoryByKeywords } from "@/lib/categories";
 
 export default function LaptopByNeedSection() {
+  const { categories: categoriesTree, loaded: categoriesLoaded } = useCategoriesTree();
   const [activeTabId, setActiveTabId] = useState<string>(LAPTOP_NEED_TABS[0].id);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,11 +17,31 @@ export default function LaptopByNeedSection() {
   const activeTab =
     LAPTOP_NEED_TABS.find((t) => t.id === activeTabId) || LAPTOP_NEED_TABS[0];
 
+  const matchedSubCat = useMemo(
+    () => findSubCategoryByKeywords(categoriesTree, [...activeTab.categoryKeywords]),
+    [categoriesTree, activeTab.categoryKeywords]
+  );
+
+  const resolvedQuery = matchedSubCat
+    ? `category=${matchedSubCat.id}`
+    : activeTab.fallbackQuery || "";
+
+  const resolvedSeeAllUrl = matchedSubCat
+    ? `/laptop?category=${matchedSubCat.id}`
+    : activeTab.fallbackQuery
+    ? `/laptop?${activeTab.fallbackQuery}`
+    : "/laptop";
+
   useEffect(() => {
+    if (!categoriesLoaded) return;
+
     const controller = new AbortController();
     setLoading(true);
+    const qs = resolvedQuery
+      ? `${resolvedQuery}&size=${LAPTOP_NEED_LIMIT}`
+      : `size=${LAPTOP_NEED_LIMIT}`;
 
-    fetch(`/api/products?${activeTab.query}&size=${LAPTOP_NEED_LIMIT}`, {
+    fetch(`/api/products?${qs}`, {
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -44,7 +66,7 @@ export default function LaptopByNeedSection() {
       });
 
     return () => controller.abort();
-  }, [activeTab.query]);
+  }, [resolvedQuery, categoriesLoaded]);
 
   return (
     <section className="py-5">
@@ -60,7 +82,7 @@ export default function LaptopByNeedSection() {
             </p>
           </div>
           <Link
-            href={activeTab.seeAllUrl}
+            href={resolvedSeeAllUrl}
             className="text-xs font-semibold text-gray-700 hover:text-red-600 inline-flex items-center gap-1 self-start sm:self-auto transition-colors"
           >
             <span>Xem tất cả {activeTab.label}</span>
@@ -137,7 +159,7 @@ export default function LaptopByNeedSection() {
 
             <div className="mt-5 flex justify-center">
               <Link
-                href={activeTab.seeAllUrl}
+                href={resolvedSeeAllUrl}
                 className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-gray-800 bg-white border border-gray-300 rounded-md hover:border-[#ce181e] hover:text-[#ce181e] transition-colors"
               >
                 <span>Xem tất cả {activeTab.label}</span>

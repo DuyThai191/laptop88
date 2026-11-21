@@ -15,6 +15,7 @@ import {
 import { formatPrice } from "@/lib/utils";
 import apiClient from "@/lib/api-client";
 import { OrderDTO } from "@/types";
+import SepayRedirectScreen from "@/components/payment/SepayRedirectScreen";
 
 interface OrderCartItem {
   productId: number;
@@ -33,6 +34,8 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "SEPAY">("SEPAY");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [createdOrder, setCreatedOrder] = useState<OrderDTO | null>(null);
+  const [showSepayRedirect, setShowSepayRedirect] = useState(false);
   const [orderCode, setOrderCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -125,44 +128,14 @@ export default function CheckoutPage() {
       }
 
       setOrderCode(createdCode);
+      setCreatedOrder(orderData);
       sessionStorage.removeItem("applied_promotion");
       // Backend đã xóa giỏ hàng sau khi tạo đơn, đồng bộ lại badge giỏ hàng trên Header
       window.dispatchEvent(new Event("cart-updated"));
 
-      // Bước 2: Xử lý theo phương thức thanh toán
-      if (paymentMethod === "SEPAY") {
-        // Gọi POST /api/payments/sepay/create để lấy checkoutUrl và fields
-        const sepayRes: any = await apiClient.post("/payments/sepay/create", {
-          orderCode: createdCode,
-        });
-
-        const checkoutUrl = sepayRes?.data?.checkoutUrl;
-        const fields = sepayRes?.data?.fields;
-
-        if (sepayRes?.success && checkoutUrl && fields) {
-          // Tạo Form ẩn bằng Javascript thuần và submit POST sang SePay
-          const form = document.createElement("form");
-          form.method = "POST";
-          form.action = checkoutUrl;
-
-          Object.entries(fields).forEach(([key, value]) => {
-            const input = document.createElement("input");
-            input.type = "hidden";
-            input.name = key;
-            input.value = String(value ?? "");
-            form.appendChild(input);
-          });
-
-          document.body.appendChild(form);
-          form.submit();
-          return;
-        } else {
-          throw new Error(sepayRes?.message || "Không thể tạo liên kết thanh toán SePay.");
-        }
-      }
-
-      // Thanh toán COD thành công
+      // Màn hình 1: Hiển thị "Đặt hàng thành công" (không redirect ngay sang SePay)
       setIsSuccess(true);
+      setIsSubmitting(false);
     } catch (err: any) {
       const msg = err?.message || "Đã xảy ra lỗi trong quá trình đặt hàng. Vui lòng thử lại.";
       setErrorMessage(msg);
@@ -179,26 +152,108 @@ export default function CheckoutPage() {
     );
   }
 
+  // Màn hình 2: Đang chuyển sang cổng thanh toán SePay
+  if (showSepayRedirect && orderCode) {
+    return (
+      <SepayRedirectScreen
+        orderCode={orderCode}
+        initialAmount={createdOrder?.totalAmount ?? totalAmount}
+      />
+    );
+  }
+
+  // Màn hình 1: Đặt hàng thành công
   if (isSuccess) {
+    const formattedDate = createdOrder?.orderDate
+      ? new Date(createdOrder.orderDate).toLocaleString("vi-VN", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : new Date().toLocaleString("vi-VN", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+    const displayTotal = createdOrder?.totalAmount ?? totalAmount;
+
+    if (paymentMethod === "SEPAY") {
+      return (
+        <div className="max-w-lg mx-auto px-4 py-12">
+          <div className="bg-white border border-gray-200 rounded-md p-6 sm:p-8 text-center">
+            <div className="w-14 h-14 bg-green-50 text-green-600 border border-green-200 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+            <h1 className="text-xl font-bold text-gray-900 mb-1.5">Đặt hàng thành công</h1>
+            <p className="text-xs text-gray-600 mb-6">
+              Cảm ơn bạn đã mua hàng. Đơn hàng của bạn đã được ghi nhận
+            </p>
+
+            {/* Bảng 5 dòng */}
+            <div className="bg-gray-50 border border-gray-200 rounded-md divide-y divide-gray-200 text-xs text-left mb-5">
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-gray-500">Mã đơn hàng</span>
+                <span className="font-mono font-bold text-gray-900">{orderCode}</span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-gray-500">Ngày đặt</span>
+                <span className="font-medium text-gray-900">{formattedDate}</span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-gray-500">Phương thức thanh toán</span>
+                <span className="font-semibold text-gray-900">SePay</span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-gray-500">Tổng tiền</span>
+                <span className="font-bold text-red-600">{formatPrice(displayTotal)}</span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-gray-500">Trạng thái</span>
+                <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-semibold text-[11px]">
+                  Chờ thanh toán
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-600 mb-4">
+              Bạn hãy thanh toán để hoàn tất đơn hàng này
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setShowSepayRedirect(true)}
+              className="w-full h-11 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <CreditCard className="w-4 h-4" />
+              <span>Thanh toán trực tuyến</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="max-w-xl mx-auto px-4 py-12 text-center">
-        <div className="bg-white border border-gray-200 rounded-md p-8 shadow-xs">
-          <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <div className="bg-white border border-gray-200 rounded-md p-8">
+          <div className="w-14 h-14 bg-green-50 text-green-600 border border-green-200 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Đặt hàng thành công!</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">Đặt hàng thành công</h1>
           <p className="text-xs text-gray-600 mb-4 leading-relaxed">
-            Cảm ơn quý khách đã mua hàng tại hệ thống Laptop88. Mã đơn hàng của quý khách là:
+            Cảm ơn bạn đã mua hàng. Đơn hàng của bạn đã được ghi nhận.
           </p>
           <div className="bg-gray-50 border border-gray-200 rounded p-2.5 font-mono font-bold text-red-600 text-sm mb-5">
             {orderCode}
           </div>
           <p className="text-xs text-gray-500 mb-6">
             Đơn hàng đã được lưu với phương thức{" "}
-            <span className="font-semibold text-gray-800">
-              {paymentMethod === "COD" ? "Thanh toán khi nhận hàng (COD)" : "Thanh toán SePay"}
-            </span>
-            . Nhân viên chăm sóc khách hàng sẽ liên hệ xác nhận trong vòng 15 phút tới số điện thoại{" "}
+            <span className="font-semibold text-gray-800">Thanh toán khi nhận hàng (COD)</span>.
+            Nhân viên chăm sóc khách hàng sẽ liên hệ xác nhận tới số điện thoại{" "}
             <span className="font-semibold text-gray-800">{phone}</span>.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -210,7 +265,7 @@ export default function CheckoutPage() {
             </Link>
             <Link
               href="/"
-              className="w-full sm:w-auto px-5 py-2.5 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-xs rounded-md transition-colors"
+              className="w-full sm:w-auto px-5 py-2.5 border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold text-xs rounded-md transition-colors"
             >
               Về trang chủ
             </Link>
