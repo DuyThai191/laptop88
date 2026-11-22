@@ -76,6 +76,7 @@ export default function ChatWidget() {
     // Khách vãng lai (chưa đăng nhập): Không lưu và không tải từ CSDL
     if (!currentUid) {
       setSessionId(null);
+      setMessages([DEFAULT_WELCOME_MESSAGE]);
       return;
     }
 
@@ -170,8 +171,21 @@ export default function ChatWidget() {
   };
 
   const handleSendMessage = async (textToSend?: string) => {
-    const text = textToSend || input.trim();
-    if (!text || isLoading) return;
+    const text = textToSend !== undefined ? textToSend.trim() : input.trim();
+    if (isLoading) return;
+
+    // Kiểm tra câu hỏi rỗng hoặc vượt quá độ dài cho phép
+    if (!text || text.length > 1000) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now().toString(),
+          role: "assistant",
+          content: "Vui lòng nhập câu hỏi hợp lệ",
+        },
+      ]);
+      return;
+    }
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -212,69 +226,23 @@ export default function ChatWidget() {
         {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: data.reply || data.data?.reply || "Dạ em đã tìm thấy các mẫu phù hợp dưới đây ạ:",
+          content: data.reply || data.data?.reply || "Chatbot đang bận, vui lòng thử lại sau",
           products: data.products || data.data?.products || [],
         },
       ]);
     } catch {
-      // Fallback cục bộ nếu service Chatbot tạm thời chưa bật
+      // Phản hồi khi mất kết nối đến chatbot service
       setTimeout(() => {
-        let fallbackReply = "Dạ, em đã nhận được yêu cầu của quý khách. Dưới đây là các cấu hình phù hợp nhất đang sẵn hàng tại Laptop88:";
-        let matchedProducts: ChatProduct[] = [];
-
-        const lower = text.toLowerCase();
-        if (lower.includes("gaming") || lower.includes("game") || lower.includes("25 triệu") || lower.includes("rtx")) {
-          fallbackReply = "Dạ, với nhu cầu laptop Gaming hiệu năng cao, Lenovo LOQ và Acer Nitro V hiện là 2 lựa chọn tối ưu hàng đầu phân khúc:";
-          matchedProducts = [
-            {
-              id: 4,
-              name: "Lenovo LOQ 15IRH11E",
-              slug: "lenovo-loq-15irh11e",
-              price: 25990000,
-              specs: "Core i5-12450H | 8GB | RTX 3050 6GB | 144Hz",
-            },
-            {
-              id: 7,
-              name: "Acer Nitro V 15",
-              slug: "acer-nitro-v-15",
-              price: 21990000,
-              specs: "Core i5-13420H | 16GB | RTX 4050 6GB | 144Hz",
-            },
-          ];
-        } else if (lower.includes("sinh viên") || lower.includes("văn phòng") || lower.includes("17 triệu") || lower.includes("dưới 17")) {
-          fallbackReply = "Dạ, với nhu cầu học tập và văn phòng trong tầm giá 17 triệu, Laptop88 gợi ý cho quý khách 2 mẫu máy bán chạy nhất hiện tại:";
-          matchedProducts = [
-            {
-              id: 1,
-              name: "Dell 15 DC15250 53158LK",
-              slug: "dell-15-dc15250-53158lk",
-              price: 16990000,
-              specs: "Core i5-1334U | 8GB | 512GB SSD | 15.6 inch FHD",
-            },
-            {
-              id: 2,
-              name: "HP 15-FD2050WM",
-              slug: "hp-15-fd2050wm",
-              price: 16990000,
-              specs: "Intel Ultra 5 225U | 8GB | 512GB SSD | 15.6 inch",
-            },
-          ];
-        } else if (lower.includes("bảo hành") || lower.includes("đổi trả")) {
-          fallbackReply = "Dạ về chính sách bảo hành và đổi trả tại Laptop88:\n• Bảo hành chính hãng 12 - 24 tháng theo tiêu chuẩn nhà sản xuất.\n• Đổi mới miễn phí trong 15 ngày đầu tiên nếu máy có lỗi phần cứng từ nhà sản xuất.\n• Miễn phí cài đặt phần mềm và vệ sinh tra keo tản nhiệt trọn đời máy tại Bệnh Viện Công Nghệ 88.";
-        } else {
-          fallbackReply = "Dạ Laptop88 có đầy đủ các dòng laptop Gaming, văn phòng mỏng nhẹ từ Dell, HP, Lenovo, Asus, MSI. Quý khách dự định chi ngân sách khoảng bao nhiêu triệu hoặc dùng làm gì để em tư vấn chuẩn nhất ạ?";
-        }
-
         setMessages((prev) => [
           ...prev,
           {
             id: (Date.now() + 1).toString(),
             role: "assistant",
-            content: fallbackReply,
-            products: matchedProducts,
+            content: "Chatbot đang bận, vui lòng thử lại sau",
+            products: [],
           },
         ]);
-      }, 500);
+      }, 300);
     } finally {
       setIsLoading(false);
     }
@@ -401,7 +369,7 @@ export default function ChatWidget() {
                             href={`/laptop/${prod.slug}`}
                             className="px-2.5 py-1 bg-white border border-gray-300 rounded text-[10px] font-semibold text-gray-700 hover:text-white hover:bg-[#ce181e] hover:border-[#ce181e] shrink-0 transition-all shadow-xs"
                           >
-                            Xem máy
+                            Xem chi tiết
                           </Link>
                         </div>
                       ))}
@@ -420,7 +388,7 @@ export default function ChatWidget() {
             {isLoading && (
               <div className="flex items-center gap-2 text-gray-400 text-xs italic">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-red-600" />
-                <span>Laptop88 đang tìm kiếm máy phù hợp...</span>
+                <span>Laptop88 đang tìm kiếm sản phẩm phù hợp...</span>
               </div>
             )}
 
@@ -466,7 +434,7 @@ export default function ChatWidget() {
               />
               <button
                 type="submit"
-                disabled={!input.trim() || isLoading}
+                disabled={isLoading}
                 className="w-8 h-8 rounded-full bg-[#ce181e] hover:bg-[#b01419] disabled:bg-gray-300 text-white flex items-center justify-center shrink-0 transition-colors shadow-xs"
                 title="Gửi câu hỏi"
               >

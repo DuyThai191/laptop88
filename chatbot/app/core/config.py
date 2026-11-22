@@ -1,7 +1,13 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+# Tìm file .env trong thư mục chatbot hoặc thư mục gốc
+base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+env_file_path = os.path.join(base_dir, ".env")
+if os.path.exists(env_file_path):
+    load_dotenv(env_file_path)
+else:
+    load_dotenv()
 
 try:
     from pydantic_settings import BaseSettings
