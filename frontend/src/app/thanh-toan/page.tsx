@@ -11,6 +11,8 @@ import {
   Loader2,
   AlertCircle,
   QrCode,
+  MapPin,
+  FileText,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import apiClient from "@/lib/api-client";
@@ -27,9 +29,19 @@ interface OrderCartItem {
 }
 
 export default function CheckoutPage() {
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("125 Trần Đại Nghĩa, Hai Bà Trưng, Hà Nội");
+  // Địa chỉ mặc định từ tài khoản đang đăng nhập
+  const [defaultFullName, setDefaultFullName] = useState("");
+  const [defaultPhone, setDefaultPhone] = useState("");
+  const [defaultAddress, setDefaultAddress] = useState("125 Trần Đại Nghĩa, Hai Bà Trưng, Hà Nội");
+
+  // Chế độ chọn địa chỉ: "default" (mặc định) | "new" (thêm địa chỉ đặt hàng)
+  const [addressMode, setAddressMode] = useState<"default" | "new">("default");
+  const [newFullName, setNewFullName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newAddress, setNewAddress] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+
+  // Ghi chú dùng chung cho cả 2 lựa chọn địa chỉ
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "SEPAY">("SEPAY");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,8 +74,9 @@ export default function CheckoutPage() {
         if (cancelled) return;
 
         if (userRes?.success && userRes?.data) {
-          if (userRes.data.fullName) setFullName(userRes.data.fullName);
-          if (userRes.data.phone) setPhone(userRes.data.phone);
+          if (userRes.data.fullName) setDefaultFullName(userRes.data.fullName);
+          if (userRes.data.phone) setDefaultPhone(userRes.data.phone);
+          if (userRes.data.address) setDefaultAddress(userRes.data.address);
         }
 
         if (cartRes?.success && cartRes?.data?.items) {
@@ -105,13 +118,33 @@ export default function CheckoutPage() {
     };
   }, []);
 
+  const activeFullName = addressMode === "new" ? newFullName : defaultFullName;
+  const activePhone = addressMode === "new" ? newPhone : defaultPhone;
+  const activeAddress = addressMode === "new" ? newAddress : defaultAddress;
+
   const handleOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+
+    if (addressMode === "new") {
+      if (!newFullName.trim() || !newPhone.trim() || !newAddress.trim() || !newEmail.trim()) {
+        setErrorMessage("Vui lòng nhập đầy đủ Họ tên, SĐT, Địa chỉ và Email cho địa chỉ đặt hàng mới.");
+        return;
+      }
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(newEmail.trim())) {
+        setErrorMessage("Địa chỉ Email không đúng định dạng. Vui lòng kiểm tra lại.");
+        return;
+      }
+    } else if (!defaultFullName.trim() || !defaultPhone.trim() || !defaultAddress.trim()) {
+      setErrorMessage("Thông tin địa chỉ mặc định chưa đầy đủ. Vui lòng chọn 'Thêm địa chỉ đặt hàng' để nhập thông tin giao hàng.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      const customerInfo = `${fullName.trim()} - ${phone.trim()} - ${address.trim()}`;
+      const customerInfo = `${activeFullName.trim()} - ${activePhone.trim()} - ${activeAddress.trim()}`;
 
       // Bước 1: Gọi POST /api/orders để tạo đơn hàng PENDING
       const orderRes: any = await apiClient.post("/orders", {
@@ -254,7 +287,7 @@ export default function CheckoutPage() {
             Đơn hàng đã được lưu với phương thức{" "}
             <span className="font-semibold text-gray-800">Thanh toán khi nhận hàng (COD)</span>.
             Nhân viên chăm sóc khách hàng sẽ liên hệ xác nhận tới số điện thoại{" "}
-            <span className="font-semibold text-gray-800">{phone}</span>.
+            <span className="font-semibold text-gray-800">{activePhone}</span>.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
@@ -299,68 +332,182 @@ export default function CheckoutPage() {
       <form onSubmit={handleOrder} className="grid grid-cols-12 gap-6">
         {/* Left Form (7 cols) */}
         <div className="col-span-12 lg:col-span-7 space-y-5">
-          {/* Section 1: Customer Information */}
-          <div className="bg-white border border-gray-200 rounded-md p-4">
-            <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider pb-2 border-b border-gray-100 mb-3">
+          {/* Section 1: Thông tin giao hàng */}
+          <div className="bg-white border border-gray-200 rounded-md p-4 space-y-4">
+            <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider pb-2 border-b border-gray-100">
               1. Thông tin giao hàng
             </h2>
 
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">
-                  Họ và tên người nhận <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nguyễn Văn A"
-                  className="w-full h-9 px-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-red-600"
-                />
+            {/* 1.1. Địa chỉ nhận hàng (mặc định từ tài khoản) */}
+            <div>
+              <div className="text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-red-600" />
+                <span>Địa chỉ nhận hàng</span>
               </div>
 
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">
-                  Số điện thoại <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0987654321"
-                  className="w-full h-9 px-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-red-600"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">
-                  Địa chỉ giao hàng <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành"
-                  className="w-full h-9 px-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-red-600"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">
-                  Ghi chú đơn hàng (tùy chọn)
-                </label>
-                <textarea
-                  rows={2}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Ví dụ: Giao vào giờ hành chính, gọi trước khi giao..."
-                  className="w-full p-2.5 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-red-600 resize-none"
-                />
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  setAddressMode("default");
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setAddressMode("default");
+                    if (errorMessage) setErrorMessage(null);
+                  }
+                }}
+                className={`p-3.5 border rounded-md cursor-pointer transition-colors ${
+                  addressMode === "default"
+                    ? "border-red-600 bg-red-50/40"
+                    : "border-gray-200 hover:border-gray-300 bg-white"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    name="shippingAddressMode"
+                    value="default"
+                    checked={addressMode === "default"}
+                    onChange={() => {
+                      setAddressMode("default");
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    className="mt-0.5 text-red-600 cursor-pointer"
+                  />
+                  <div className="flex-1 min-w-0 text-xs">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="font-bold text-gray-900 truncate">
+                        {defaultFullName || "Khách hàng"}
+                        {defaultPhone ? (
+                          <span className="font-normal text-gray-500"> · {defaultPhone}</span>
+                        ) : null}
+                      </div>
+                      <span className="shrink-0 text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded">
+                        Mặc định
+                      </span>
+                    </div>
+                    <p className="text-gray-600 leading-relaxed">{defaultAddress}</p>
+                  </div>
+                </div>
               </div>
             </div>
+
+            {/* 1.2. Thêm địa chỉ đặt hàng */}
+            <div
+              onClick={() => setAddressMode("new")}
+              className={`border rounded-md p-3.5 transition-colors ${
+                addressMode === "new"
+                  ? "border-red-600 bg-red-50/20"
+                  : "border-gray-200 hover:border-gray-300 bg-white"
+              }`}
+            >
+              <label className="flex items-center gap-2.5 text-xs font-semibold text-gray-800 cursor-pointer mb-3">
+                <input
+                  type="radio"
+                  name="shippingAddressMode"
+                  value="new"
+                  checked={addressMode === "new"}
+                  onChange={() => {
+                    setAddressMode("new");
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  className="text-red-600 cursor-pointer"
+                />
+                <span>Thêm địa chỉ đặt hàng</span>
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Họ tên {addressMode === "new" && <span className="text-red-500">*</span>}
+                  </label>
+                  <input
+                    type="text"
+                    required={addressMode === "new"}
+                    value={newFullName}
+                    onFocus={() => setAddressMode("new")}
+                    onChange={(e) => {
+                      setAddressMode("new");
+                      setNewFullName(e.target.value);
+                    }}
+                    placeholder="Nguyễn Văn A"
+                    className="w-full h-9 px-3 border border-gray-200 rounded-md bg-white focus:outline-none focus:border-red-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    SĐT {addressMode === "new" && <span className="text-red-500">*</span>}
+                  </label>
+                  <input
+                    type="tel"
+                    required={addressMode === "new"}
+                    value={newPhone}
+                    onFocus={() => setAddressMode("new")}
+                    onChange={(e) => {
+                      setAddressMode("new");
+                      setNewPhone(e.target.value);
+                    }}
+                    placeholder="0987654321"
+                    className="w-full h-9 px-3 border border-gray-200 rounded-md bg-white focus:outline-none focus:border-red-600"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Địa chỉ {addressMode === "new" && <span className="text-red-500">*</span>}
+                  </label>
+                  <input
+                    type="text"
+                    required={addressMode === "new"}
+                    value={newAddress}
+                    onFocus={() => setAddressMode("new")}
+                    onChange={(e) => {
+                      setAddressMode("new");
+                      setNewAddress(e.target.value);
+                    }}
+                    placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành"
+                    className="w-full h-9 px-3 border border-gray-200 rounded-md bg-white focus:outline-none focus:border-red-600"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Email {addressMode === "new" && <span className="text-red-500">*</span>}
+                  </label>
+                  <input
+                    type="email"
+                    required={addressMode === "new"}
+                    value={newEmail}
+                    onFocus={() => setAddressMode("new")}
+                    onChange={(e) => {
+                      setAddressMode("new");
+                      setNewEmail(e.target.value);
+                    }}
+                    placeholder="example@gmail.com"
+                    className="w-full h-9 px-3 border border-gray-200 rounded-md bg-white focus:outline-none focus:border-red-600"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Khối Ghi chú riêng, dùng chung cho cả 2 lựa chọn địa chỉ */}
+          <div className="bg-white border border-gray-200 rounded-md p-4">
+            <label className="text-xs font-bold text-gray-900 uppercase tracking-wider pb-2 border-b border-gray-100 mb-3 flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-red-600" />
+              <span>Ghi chú</span>
+            </label>
+            <textarea
+              rows={2}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ví dụ: Giao vào giờ hành chính, gọi trước khi giao..."
+              className="w-full p-2.5 text-xs border border-gray-200 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-red-600 resize-none"
+            />
           </div>
 
           {/* Section 2: Payment Method */}

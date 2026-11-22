@@ -558,7 +558,7 @@ SET @cat_ban_phim         = (SELECT maDMCon FROM DanhMucCon WHERE tenDMCon = 'B�
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Dell Inspiron 14 5440 Core 5 120U', 'dell-inspiron-14-5440-core-5-120u-2026', 21990000, 19490000, 18, 'Mẫu laptop đời mới 2026 của Dell với vi xử lý Intel Core 5 120U, màn hình 14 inch FHD+ sắc nét và vỏ nhôm sang trọng.', 'Dell', @cat_laptop_moi, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-inspiron-14-5440-core-5-120u-2026.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-inspiron-14-5440-core-5-120u-2026.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core 5 120U (10 nhân, 12 luồng)', 120.00),
 (@pid, 'RAM', '16GB DDR5 5200MHz', 16.00),
@@ -617,7 +617,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Asus TUF Gaming A15 FA507NVR RTX 4060', 'asus-tuf-gaming-a15-fa507nvr-rtx-4060', 31990000, 28990000, 10, 'Chiến binh gaming bền bỉ chuẩn quân đội, card đồ họa RTX 4060 8GB TGP 140W cân mượt mọi tựa game AAA ở thiết lập cao.', 'Asus', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-tuf-gaming-a15-fa507nvr-rtx-4060.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-tuf-gaming-a15-fa507nvr-rtx-4060.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'AMD Ryzen 7 7435HS (8 nhân, 16 luồng)', 7435.00),
 (@pid, 'RAM', '16GB DDR5 4800MHz', 16.00),
@@ -628,7 +628,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Acer Predator Helios Neo 16 PHN16-72', 'acer-predator-helios-neo-16-phn16-72', 39990000, 35990000, 7, 'Laptop gaming cao cấp với tản nhiệt kim loại lỏng, màn hình 2K 165Hz chuẩn màu và CPU Intel Core i7 Gen 14.', 'Acer', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/acer-predator-helios-neo-16-phn16-72.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/acer-predator-helios-neo-16-phn16-72.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-14700HX', 14700.00),
 (@pid, 'RAM', '16GB DDR5 5600MHz', 16.00),
@@ -639,7 +639,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Lenovo Legion Slim 5 16AHP9 Ryzen 7', 'lenovo-legion-slim-5-16ahp9-ryzen-7', 36990000, 33490000, 9, 'Thiết kế tối giản nhưng mang sức mạnh khủng khiếp của dòng Legion, tản nhiệt Coldfront cực mát mẻ.', 'Lenovo', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-legion-slim-5-16ahp9-ryzen-7.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-legion-slim-5-16ahp9-ryzen-7.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'AMD Ryzen 7 8845HS', 8845.00),
 (@pid, 'RAM', '16GB DDR5 5600MHz', 16.00),
@@ -650,7 +650,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MSI Katana 15 B13VEK Core i7 RTX 4050', 'msi-katana-15-b13vek-i7-rtx-4050', 28990000, 25490000, 11, 'Bàn phím RGB 4 vùng nổi bật, hệ thống tản nhiệt Cooler Boost 5 cùng hiệu năng mạnh mẽ từ Intel i7-13620H.', 'MSI', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-katana-15-b13vek-i7-rtx-4050.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-katana-15-b13vek-i7-rtx-4050.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-13620H', 13620.00),
 (@pid, 'RAM', '16GB DDR5 5200MHz', 16.00),
@@ -661,7 +661,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('HP Victus 16-R0376TX Core i5 RTX 3050', 'hp-victus-16-r0376tx-i5-rtx-3050', 24490000, 20990000, 13, 'Laptop gaming màn hình lớn 16.1 inch với ngoại hình lịch sự, dễ dàng mang đi học và làm việc.', 'HP', @cat_laptop_gaming, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-victus-16-r0376tx-i5-rtx-3050.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-victus-16-r0376tx-i5-rtx-3050.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i5-13450HX', 13450.00),
 (@pid, 'RAM', '16GB DDR5 4800MHz', 16.00),
@@ -735,7 +735,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Dell Precision 5570 Core i7 RTX A2000', 'dell-precision-5570-i7-rtx-a2000', 44990000, 38990000, 6, 'Máy trạm di động siêu mỏng vỏ nhôm CNC, card đồ họa chuyên dụng NVIDIA RTX A2000 8GB tối ưu cho CAD, Revit, 3ds Max.', 'Dell', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-precision-5570-i7-rtx-a2000.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-precision-5570-i7-rtx-a2000.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-12700H', 12700.00),
 (@pid, 'RAM', '32GB DDR5 4800MHz', 32.00),
@@ -746,7 +746,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Asus ProArt Studiobook 16 OLED H7604', 'asus-proart-studiobook-16-oled-h7604', 52990000, 47990000, 5, 'Cỗ máy dành riêng cho nhà sáng tạo nội dung với núm xoay ASUS Dial độc quyền và màn hình 3.2K OLED chuẩn màu Pantone.', 'Asus', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-proart-studiobook-16-oled-h7604.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/asus-proart-studiobook-16-oled-h7604.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i9-13980HX', 13980.00),
 (@pid, 'RAM', '32GB DDR5', 32.00),
@@ -757,7 +757,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('HP ZBook Firefly 14 G10 Core i7 RTX A500', 'hp-zbook-firefly-14-g10-i7-rtx-a500', 34990000, 29990000, 8, 'Workstation gọn nhẹ 1.45kg, đạt chứng chỉ ISV cho các phần mềm Adobe, Autodesk và SolidWorks.', 'HP', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-zbook-firefly-14-g10-i7-rtx-a500.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/hp-zbook-firefly-14-g10-i7-rtx-a500.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-1365U', 1365.00),
 (@pid, 'RAM', '32GB DDR5 5200MHz', 32.00),
@@ -768,7 +768,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Lenovo ThinkPad P16s Gen 2 Ryzen 7 Pro', 'lenovo-thinkpad-p16s-gen-2-ryzen-7-pro', 35990000, 31990000, 7, 'Bền bỉ huyền thoại của dòng ThinkPad kết hợp hiệu năng đồ họa ổn định cho kỹ sư kiến trúc và dựng phim.', 'Lenovo', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-thinkpad-p16s-gen-2-ryzen-7-pro.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/lenovo-thinkpad-p16s-gen-2-ryzen-7-pro.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'AMD Ryzen 7 PRO 7840U', 7840.00),
 (@pid, 'RAM', '32GB LPDDR5X', 32.00),
@@ -779,7 +779,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MSI Creator M16 HX C14VFG RTX 4060', 'msi-creator-m16-hx-c14vfg-rtx-4060', 41990000, 36990000, 6, 'Hiệu năng render cực nhanh nhờ chip Intel Core i7-14700HX 20 nhân kết hợp màn hình QHD+ 240Hz 100% DCI-P3.', 'MSI', @cat_laptop_do_hoa, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-creator-m16-hx-c14vfg-rtx-4060.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/msi-creator-m16-hx-c14vfg-rtx-4060.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core i7-14700HX', 14700.00),
 (@pid, 'RAM', '32GB DDR5 5600MHz', 32.00),
@@ -805,7 +805,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Dell XPS 13 9340 Core Ultra 7', 'dell-xps-13-9340-core-ultra-7', 42990000, 38490000, 7, 'Biểu tượng ultrabook cao cấp với khung nhôm nguyên khối cắt CNC, viền màn hình InfinityEdge siêu mỏng, nặng chỉ 1.19kg.', 'Dell', @cat_laptop_mong_nhe, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-xps-13-9340-core-ultra-7.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/dell-xps-13-9340-core-ultra-7.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Intel Core Ultra 7 155H', 155.00),
 (@pid, 'RAM', '16GB LPDDR5X 7467MHz', 16.00),
@@ -864,7 +864,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Air 13 inch M3 16GB/512GB', 'macbook-air-13-m3-16gb-512gb', 31990000, 28990000, 15, 'Chip Apple M3 tiến trình 3nm mạnh mẽ, hỗ trợ Wi-Fi 6E, xuất 2 màn hình ngoài khi gập máy và lưu trữ rộng rãi 512GB.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-air-13-m3-16gb-512gb.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-air-13-m3-16gb-512gb.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M3 8-Core CPU, 10-Core GPU', 3.00),
 (@pid, 'RAM', '16GB Unified Memory', 16.00),
@@ -875,7 +875,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Air 15 inch M3 16GB/256GB', 'macbook-air-15-m3-16gb-256gb', 34990000, 31490000, 12, 'Màn hình lớn 15.3 inch rộng rãi, hệ thống 6 loa sống động nhưng vẫn giữ độ mỏng ấn tượng chỉ 11.5mm.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-air-15-m3-16gb-256gb.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-air-15-m3-16gb-256gb.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M3 8-Core CPU, 10-Core GPU', 3.00),
 (@pid, 'RAM', '16GB Unified Memory', 16.00),
@@ -886,7 +886,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Pro 14 inch M4 16GB/512GB', 'macbook-pro-14-m4-16gb-512gb', 41990000, 38990000, 10, 'Sức mạnh vượt trội từ chip Apple M4 mới nhất, màn hình Liquid Retina XDR 120Hz ProMotion và đầy đủ cổng HDMI, SDXC, Thunderbolt 4.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-pro-14-m4-16gb-512gb.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-pro-14-m4-16gb-512gb.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M4 10-Core CPU, 10-Core GPU', 4.00),
 (@pid, 'RAM', '16GB Unified Memory', 16.00),
@@ -897,7 +897,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('MacBook Pro 14 inch M4 Pro 24GB/512GB', 'macbook-pro-14-m4-pro-24gb-512gb', 52990000, 49490000, 6, 'Dành cho lập trình viên và chuyên gia dựng phim 4K/8K với chip M4 Pro 12 nhân, RAM 24GB băng thông cực lớn và Thunderbolt 5.', 'Apple', @cat_macbook, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-pro-14-m4-pro-24gb-512gb.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/macbook-pro-14-m4-pro-24gb-512gb.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'CPU', 'Apple M4 Pro 12-Core CPU, 16-Core GPU', 4.00),
 (@pid, 'RAM', '24GB Unified Memory', 24.00),
@@ -1089,7 +1089,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột không dây Logitech MX Master 3S', 'chuot-khong-day-logitech-mx-master-3s', 2790000, 2390000, 25, 'Chuột văn phòng và sáng tạo số 1 thế giới với con lăn MagSpeed siêu nhanh, nút bấm Silent êm ái và cảm biến 8000 DPI chạy trên mặt kính.', 'Logitech', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-khong-day-logitech-mx-master-3s.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-khong-day-logitech-mx-master-3s.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'Bluetooth / Logi Bolt USB (3 thiết bị)', 3.00),
 (@pid, 'DPI', '8000 DPI Darkfield', 8000.00),
@@ -1100,7 +1100,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột Gaming Logitech G Pro X Superlight 2', 'chuot-gaming-logitech-g-pro-x-superlight-2', 3990000, 3490000, 18, 'Chuột eSports siêu nhẹ chỉ 60g, trang bị cảm biến HERO 2 32000 DPI và switch quang cơ Lightforce tốc độ cực nhanh.', 'Logitech', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-gaming-logitech-g-pro-x-superlight-2.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-gaming-logitech-g-pro-x-superlight-2.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'LIGHTSPEED Wireless 2.4GHz / USB-C', 2.40),
 (@pid, 'DPI', '32000 DPI HERO 2', 32000.00),
@@ -1111,7 +1111,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Chuột Gaming Razer DeathAdder V3 Pro Wireless', 'chuot-gaming-razer-deathadder-v3-pro', 3690000, 3190000, 16, 'Form công thái học huyền thoại được tinh chỉnh siêu nhẹ 63g, mắt đọc Focus Pro 30K chính xác tuyệt đối.', 'Razer', @cat_chuot, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-gaming-razer-deathadder-v3-pro.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/chuot-gaming-razer-deathadder-v3-pro.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Kết nối', 'Razer HyperSpeed Wireless / USB-C', 2.40),
 (@pid, 'DPI', '30000 DPI Focus Pro', 30000.00),
@@ -1148,7 +1148,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ Keychron K2 Pro QMK/VIA Wireless', 'ban-phim-co-keychron-k2-pro-qmk-via', 2690000, 2390000, 20, 'Bàn phím cơ layout 75% hỗ trợ lập trình phím QMK/VIA, keycap PBT Double-shot bền bỉ và tương thích hoàn hảo cả macOS lẫn Windows.', 'Keychron', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-keychron-k2-pro-qmk-via.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-keychron-k2-pro-qmk-via.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', '75% (84 phím)', 84.00),
 (@pid, 'Kết nối', 'Bluetooth 5.1 / USB-C', 5.10),
@@ -1159,7 +1159,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ AULA F75 3 Mode Gasket Mount', 'ban-phim-co-aula-f75-3-mode-gasket', 1290000, 1090000, 40, 'Bàn phím cơ quốc dân với cấu trúc Gasket Mount 5 lớp tiêu âm cho âm gõ trầm ấm cực đã tai, kèm núm xoay âm lượng tiện dụng.', 'AULA', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-aula-f75-3-mode-gasket.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-aula-f75-3-mode-gasket.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', '75% (80 phím + Núm xoay)', 80.00),
 (@pid, 'Kết nối', '3 Mode: 2.4GHz / Bluetooth / USB-C', 3.00),
@@ -1170,7 +1170,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ Akko 5075B Plus Shine-Through RGB', 'ban-phim-co-akko-5075b-plus-rgb', 2190000, 1890000, 25, 'Thiết kế trẻ trung, đèn LED RGB xuyên thấu rực rỡ, switch Akko V3 Cream Yellow mượt mà và hỗ trợ Hotswap.', 'Akko', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-akko-5075b-plus-rgb.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-akko-5075b-plus-rgb.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', '75% (82 phím + Núm xoay)', 82.00),
 (@pid, 'Kết nối', '3 Mode: 2.4GHz / Bluetooth 5.0 / USB-C', 3.00),
@@ -1181,7 +1181,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ Logitech G Pro X TKL Lightspeed', 'ban-phim-co-logitech-g-pro-x-tkl-lightspeed', 4990000, 4490000, 12, 'Bàn phím cơ không dây chuẩn thi đấu eSports, độ trễ cực thấp Lightspeed, đi kèm hộp đựng cao cấp tiện mang đi.', 'Logitech', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-logitech-g-pro-x-tkl-lightspeed.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-logitech-g-pro-x-tkl-lightspeed.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', 'TKL (87 phím)', 87.00),
 (@pid, 'Kết nối', 'LIGHTSPEED Wireless / Bluetooth / USB-C', 3.00),
@@ -1192,7 +1192,7 @@ INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 INSERT INTO SanPham (tenSanPham, slug, giaGoc, giaBan, soLuongCo, gioiThieuSanPham, thuongHieu, maDMCon, trangThaiSP)
 VALUES ('Bàn phím cơ DareU EK87 Pro 3 Mode Wireless', 'ban-phim-co-dareu-ek87-pro-3-mode', 990000, 790000, 45, 'Bàn phím cơ TKL không dây giá mềm, trang bị foam tiêu âm, LED RGB đa chế độ và switch DareU Dream êm ái.', 'DareU', @cat_ban_phim, 'ACTIVE');
 SET @pid = LAST_INSERT_ID();
-INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-dareu-ek87-pro-3-mode.svg', @pid);
+INSERT INTO Anh (duongDanAnh, maSanPham) VALUES ('/images/products/ban-phim-co-dareu-ek87-pro-3-mode.png', @pid);
 INSERT INTO ThongSoKyThuat (maSanPham, tenThongSo, giaTri, value_number) VALUES
 (@pid, 'Layout', 'TKL (87 phím)', 87.00),
 (@pid, 'Kết nối', '3 Mode: 2.4GHz / Bluetooth / USB-C', 3.00),
