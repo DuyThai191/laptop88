@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { validateEmail, validatePassword, focusFirstError, clearFieldError, borderClass, FIELD_ERROR_CLASS, type FieldErrors } from "@/lib/validation";
 import { Lock, Mail, ArrowRight, AlertCircle, ShieldCheck, RefreshCw, Gift, Truck, Laptop } from "lucide-react";
 
 export default function LoginPage() {
@@ -9,9 +10,25 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanEmail = email.trim();
+    const next: FieldErrors = {};
+    const emailErr = validateEmail(cleanEmail);
+    if (emailErr) next.email = emailErr;
+    if (!password.trim()) next.password = "Mật khẩu không được để trống.";
+    else {
+      const pErr = validatePassword(password, 1);
+      if (pErr) next.password = pErr;
+    }
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      setErrorMessage("");
+      focusFirstError(next, ["email", "password"]);
+      return;
+    }
     setLoading(true);
     setErrorMessage("");
 
@@ -19,7 +36,7 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
 
       const data = await res.json();
@@ -60,6 +77,7 @@ export default function LoginPage() {
     setEmail(demoEmail);
     setPassword(demoPass);
     setErrorMessage("");
+    setErrors({});
   };
 
   return (
@@ -158,7 +176,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <form onSubmit={handleLogin} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleLogin} className="space-y-4 text-xs">
               <div>
                 <label className="block font-semibold text-gray-700 mb-1">
                   Email đăng ký <span className="text-red-500">*</span>
@@ -166,15 +184,17 @@ export default function LoginPage() {
                 <div className="relative flex items-center">
                   <input
                     type="email"
-                    required
+                    name="email"
+                    id="email"
                     suppressHydrationWarning
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); clearFieldError(setErrors, "email"); }}
                     placeholder="example@gmail.com"
-                    className="w-full h-10 pl-9 pr-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors"
+                    className={`w-full h-10 pl-9 pr-3 border ${borderClass(!!errors.email, "border-gray-300")} rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors`}
                   />
                   <Mail className="w-4 h-4 text-gray-400 absolute left-2.5" />
                 </div>
+                {errors.email && <p className={FIELD_ERROR_CLASS}>{errors.email}</p>}
               </div>
 
               <div>
@@ -189,15 +209,17 @@ export default function LoginPage() {
                 <div className="relative flex items-center">
                   <input
                     type="password"
-                    required
+                    name="password"
+                    id="password"
                     suppressHydrationWarning
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => { setPassword(e.target.value); clearFieldError(setErrors, "password"); }}
                     placeholder="Nhập mật khẩu"
-                    className="w-full h-10 pl-9 pr-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors"
+                    className={`w-full h-10 pl-9 pr-3 border ${borderClass(!!errors.password, "border-gray-300")} rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors`}
                   />
                   <Lock className="w-4 h-4 text-gray-400 absolute left-2.5" />
                 </div>
+                {errors.password && <p className={FIELD_ERROR_CLASS}>{errors.password}</p>}
               </div>
 
               <button

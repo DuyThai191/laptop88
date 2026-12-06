@@ -1,6 +1,8 @@
 package vn.laptop88.catalog;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -11,16 +13,17 @@ import java.util.List;
 public class ProductRequestDTO {
 
     @NotBlank(message = "Tên sản phẩm không được để trống")
+    @Size(max = 255, message = "Tên sản phẩm không được vượt quá 255 ký tự")
     private String name;
 
     private String slug;
 
     @NotNull(message = "Giá gốc không được để trống")
-    @Min(value = 0, message = "Giá gốc không thể âm")
+    @DecimalMin(value = "0", message = "Giá gốc không thể âm")
     private BigDecimal originalPrice;
 
     @NotNull(message = "Giá bán không được để trống")
-    @Min(value = 0, message = "Giá bán không thể âm")
+    @DecimalMin(value = "0", inclusive = false, message = "Giá bán phải lớn hơn 0")
     private BigDecimal price;
 
     @NotNull(message = "Số lượng tồn kho không được để trống")
@@ -30,6 +33,7 @@ public class ProductRequestDTO {
     private String description;
 
     @NotBlank(message = "Thương hiệu không được để trống")
+    @Size(max = 100, message = "Thương hiệu không được vượt quá 100 ký tự")
     private String brand;
 
     @NotNull(message = "Danh mục không được để trống")

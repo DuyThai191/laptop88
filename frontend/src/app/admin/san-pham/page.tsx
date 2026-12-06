@@ -20,6 +20,17 @@ import {
   RefreshCw,
   Tag,
 } from "lucide-react";
+import {
+  FieldErrors,
+  FIELD_ERROR_CLASS,
+  borderClass,
+  blockNonDigitKeys,
+  clearFieldError,
+  compactErrors,
+  focusFirstError,
+  validateInteger,
+  validateRequiredText,
+} from "@/lib/validation";
 
 const INITIAL_PRODUCTS: Product[] = [];
 
@@ -113,7 +124,7 @@ const DEFAULT_SPECS: ProductSpecItem[] = [
 const EMPTY_FORM: ProductFormData = {
   name: "",
   brand: "",
-  categoryId: 101,
+  categoryId: 0,
   originalPrice: 0,
   price: 0,
   stock: 0,
@@ -129,7 +140,9 @@ export default function AdminProductsPage() {
   const [authError, setAuthError] = useState("");
   const [search, setSearch] = useState("");
   const [editingStockId, setEditingStockId] = useState<number | null>(null);
-  const [tempStock, setTempStock] = useState<number>(0);
+  const [tempStock, setTempStock] = useState<string>("0");
+  const [stockEditError, setStockEditError] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -227,6 +240,7 @@ export default function AdminProductsPage() {
 
   const handleOpenCreateModal = () => {
     setFormData(EMPTY_FORM);
+    setErrors({});
     setFormError("");
     setIsModalOpen(true);
   };
@@ -280,7 +294,7 @@ export default function AdminProductsPage() {
       id: p.id,
       name: p.name,
       brand: p.brand || "",
-      categoryId: p.categoryId || 103,
+      categoryId: p.categoryId || 0,
       originalPrice: p.originalPrice || p.price,
       price: p.price,
       stock: p.stock,
@@ -289,6 +303,7 @@ export default function AdminProductsPage() {
       specs: loadedSpecs,
     });
     setFormError("");
+    setErrors({});
     setIsModalOpen(true);
   };
 
@@ -377,20 +392,25 @@ export default function AdminProductsPage() {
 
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim()) {
-      setFormError("Vui lòng nhập tên sản phẩm");
-      return;
-    }
-    if (!formData.brand.trim()) {
-      setFormError("Vui lòng nhập hoặc chọn thương hiệu sản phẩm");
-      return;
-    }
-    if (formData.price <= 0 || formData.originalPrice <= 0) {
-      setFormError("Giá bán và giá gốc phải lớn hơn 0");
-      return;
-    }
-    if (formData.stock < 0) {
-      setFormError("Số lượng tồn kho không thể âm");
+    const errs = compactErrors({
+      name: validateRequiredText(formData.name, "Tên sản phẩm", 255),
+      brand: validateRequiredText(formData.brand, "Thương hiệu", 100),
+      categoryId: categories.some((c) => c.id === formData.categoryId)
+        ? ""
+        : "Vui lòng chọn danh mục sản phẩm.",
+      originalPrice:
+        !(formData.originalPrice > 0)
+          ? "Giá niêm yết phải lớn hơn 0."
+          : formData.price > 0 && formData.originalPrice < formData.price
+          ? "Giá niêm yết phải lớn hơn hoặc bằng giá bán."
+          : "",
+      price: !(formData.price > 0) ? "Giá bán phải lớn hơn 0." : "",
+      stock: validateInteger(formData.stock, "Số lượng tồn kho", { min: 0 }),
+    });
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setFormError("");
+      focusFirstError(errs, ["name", "brand", "categoryId", "originalPrice", "price", "stock"]);
       return;
     }
 
@@ -556,13 +576,21 @@ export default function AdminProductsPage() {
 
   const startEditStock = (p: Product) => {
     setEditingStockId(p.id);
-    setTempStock(p.stock);
+    setTempStock(String(p.stock));
+    setStockEditError("");
   };
 
   const saveStock = async (id: number) => {
     const current = products.find((p) => p.id === id);
+    const stockErr = validateInteger(tempStock, "Số lượng tồn kho", { min: 0 });
+    if (stockErr) {
+      setStockEditError(stockErr);
+      return;
+    }
+    const newStock = Number(tempStock.trim());
+    setStockEditError("");
     setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, stock: tempStock } : p))
+      prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p))
     );
     setEditingStockId(null);
 
@@ -571,7 +599,7 @@ export default function AdminProductsPage() {
         method: "PATCH",
         headers: getAuthHeaders(),
         credentials: "include",
-        body: JSON.stringify({ stock: tempStock }),
+        body: JSON.stringify({ stock: newStock }),
       });
       if (!res.ok && current) {
         setProducts((prev) =>
@@ -587,10 +615,11 @@ export default function AdminProductsPage() {
     }
   };
 
+  const kw = search.trim().toLowerCase();
   const filtered = products.filter(
     (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.brand.toLowerCase().includes(search.toLowerCase())
+      p.name.toLowerCase().includes(kw) ||
+      p.brand.toLowerCase().includes(kw)
   );
 
   return (
@@ -643,6 +672,8 @@ export default function AdminProductsPage() {
         <div className="relative flex-1 max-w-sm">
           <input
             type="text"
+            name="search"
+            maxLength={100}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm theo tên máy hoặc hãng..."
@@ -770,15 +801,20 @@ export default function AdminProductsPage() {
 
                       <td className="py-3 px-4">
                         {isEditing ? (
+                          <div>
                           <div className="flex items-center gap-1.5">
                             <input
                               type="number"
                               min="0"
+                              step="1"
+                              name={`stock-${product.id}`}
                               value={tempStock}
-                              onChange={(e) =>
-                                setTempStock(parseInt(e.target.value) || 0)
-                              }
-                              className="w-16 h-7 px-2 border border-red-500 rounded text-xs font-semibold focus:outline-none"
+                              onKeyDown={blockNonDigitKeys}
+                              onChange={(e) => {
+                                setTempStock(e.target.value);
+                                setStockEditError("");
+                              }}
+                              className={`w-16 h-7 px-2 border rounded text-xs font-semibold focus:outline-none ${borderClass(!!stockEditError, "border-red-500")}`}
                               autoFocus
                             />
                             <button
@@ -788,6 +824,8 @@ export default function AdminProductsPage() {
                             >
                               <Check className="w-3.5 h-3.5" />
                             </button>
+                          </div>
+                          {stockEditError && <p className={FIELD_ERROR_CLASS}>{stockEditError}</p>}
                           </div>
                         ) : (
                           <button
@@ -897,12 +935,17 @@ export default function AdminProductsPage() {
                   </label>
                   <input
                     type="text"
-                    required
+                    name="name"
+                    id="name"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, name: e.target.value });
+                      clearFieldError(setErrors, "name");
+                    }}
                     placeholder="Ví dụ: Acer Nitro ProPanel ANV15-52-50RB hoặc Lenovo LOQ 15"
-                    className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                    className={`w-full h-8 px-3 text-xs border rounded focus:outline-none focus:border-red-600 ${borderClass(!!errors.name, "border-gray-300")}`}
                   />
+                  {errors.name && <p className={FIELD_ERROR_CLASS}>{errors.name}</p>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -914,11 +957,17 @@ export default function AdminProductsPage() {
                       <input
                         type="text"
                         list="admin-brand-suggestions"
+                        name="brand"
+                        id="brand"
                         value={formData.brand}
-                        onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, brand: e.target.value });
+                          clearFieldError(setErrors, "brand");
+                        }}
                         placeholder="Chọn hoặc gõ (VD: Dell, Logitech...)"
-                        className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 bg-white"
+                        className={`w-full h-8 px-2.5 text-xs border rounded focus:outline-none focus:border-red-600 bg-white ${borderClass(!!errors.brand, "border-gray-300")}`}
                       />
+                      {errors.brand && <p className={FIELD_ERROR_CLASS}>{errors.brand}</p>}
                       <datalist id="admin-brand-suggestions">
                         {suggestedBrands.map((b) => (
                           <option key={b} value={b}>
@@ -934,18 +983,23 @@ export default function AdminProductsPage() {
                       Phân khúc danh mục <span className="text-red-600">*</span>
                     </label>
                     <select
-                      value={formData.categoryId}
-                      onChange={(e) =>
-                        setFormData({ ...formData, categoryId: Number(e.target.value) })
-                      }
-                      className="w-full h-8 px-2 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 bg-white"
+                      name="categoryId"
+                      id="categoryId"
+                      value={formData.categoryId || ""}
+                      onChange={(e) => {
+                        setFormData({ ...formData, categoryId: Number(e.target.value) });
+                        clearFieldError(setErrors, "categoryId");
+                      }}
+                      className={`w-full h-8 px-2 text-xs border rounded focus:outline-none focus:border-red-600 bg-white ${borderClass(!!errors.categoryId, "border-gray-300")}`}
                     >
+                      <option value="">-- Chọn danh mục --</option>
                       {categories.map((cat) => (
                         <option key={cat.id} value={cat.id}>
                           {cat.name}
                         </option>
                       ))}
                     </select>
+                    {errors.categoryId && <p className={FIELD_ERROR_CLASS}>{errors.categoryId}</p>}
                   </div>
                 </div>
 
@@ -956,16 +1010,20 @@ export default function AdminProductsPage() {
                     </label>
                     <input
                       type="number"
-                      required
+                      name="originalPrice"
+                      id="originalPrice"
                       min="0"
                       step="any"
                       placeholder="VD: 18000000"
                       value={formData.originalPrice === 0 ? "" : formData.originalPrice}
-                      onChange={(e) =>
-                        setFormData({ ...formData, originalPrice: e.target.value === "" ? 0 : Number(e.target.value) })
-                      }
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                      onKeyDown={blockNonDigitKeys}
+                      onChange={(e) => {
+                        setFormData({ ...formData, originalPrice: e.target.value === "" ? 0 : Number(e.target.value) });
+                        clearFieldError(setErrors, "originalPrice");
+                      }}
+                      className={`w-full h-8 px-3 text-xs border rounded focus:outline-none focus:border-red-600 ${borderClass(!!errors.originalPrice, "border-gray-300")}`}
                     />
+                    {errors.originalPrice && <p className={FIELD_ERROR_CLASS}>{errors.originalPrice}</p>}
                   </div>
 
                   <div>
@@ -974,16 +1032,21 @@ export default function AdminProductsPage() {
                     </label>
                     <input
                       type="number"
-                      required
+                      name="price"
+                      id="price"
                       min="0"
                       step="any"
                       placeholder="VD: 16500000"
                       value={formData.price === 0 ? "" : formData.price}
-                      onChange={(e) =>
-                        setFormData({ ...formData, price: e.target.value === "" ? 0 : Number(e.target.value) })
-                      }
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 font-bold text-red-600"
+                      onKeyDown={blockNonDigitKeys}
+                      onChange={(e) => {
+                        setFormData({ ...formData, price: e.target.value === "" ? 0 : Number(e.target.value) });
+                        clearFieldError(setErrors, "price");
+                        clearFieldError(setErrors, "originalPrice");
+                      }}
+                      className={`w-full h-8 px-3 text-xs border rounded focus:outline-none focus:border-red-600 font-bold text-red-600 ${borderClass(!!errors.price, "border-gray-300")}`}
                     />
+                    {errors.price && <p className={FIELD_ERROR_CLASS}>{errors.price}</p>}
                   </div>
 
                   <div>
@@ -992,15 +1055,20 @@ export default function AdminProductsPage() {
                     </label>
                     <input
                       type="number"
-                      required
+                      name="stock"
+                      id="stock"
                       min="0"
+                      step="1"
                       placeholder="VD: 10"
                       value={formData.stock === 0 ? "" : formData.stock}
-                      onChange={(e) =>
-                        setFormData({ ...formData, stock: e.target.value === "" ? 0 : Number(e.target.value) })
-                      }
-                      className="w-full h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                      onKeyDown={blockNonDigitKeys}
+                      onChange={(e) => {
+                        setFormData({ ...formData, stock: e.target.value === "" ? 0 : Number(e.target.value) });
+                        clearFieldError(setErrors, "stock");
+                      }}
+                      className={`w-full h-8 px-3 text-xs border rounded focus:outline-none focus:border-red-600 ${borderClass(!!errors.stock, "border-gray-300")}`}
                     />
+                    {errors.stock && <p className={FIELD_ERROR_CLASS}>{errors.stock}</p>}
                   </div>
                 </div>
               </div>

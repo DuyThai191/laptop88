@@ -2,21 +2,26 @@ package vn.laptop88.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
 
     @NotBlank(message = "Họ và tên không được để trống")
+    @Size(min = 2, max = 100, message = "Họ và tên phải từ 2 đến 100 ký tự")
+    @Pattern(regexp = "^\\s*[\\p{L}]+(\\s+[\\p{L}]+)*\\s*$", message = "Họ và tên chỉ được chứa chữ cái và khoảng trắng")
     private String fullName;
 
+    @Pattern(regexp = "^$|^0(3|5|7|8|9)[0-9]{8}$", message = "Số điện thoại không hợp lệ (gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09).")
     private String phone;
 
     @NotBlank(message = "Email không được để trống")
     @Email(message = "Email không hợp lệ")
+    @Size(max = 150, message = "Email không được vượt quá 150 ký tự")
     private String email;
 
     @NotBlank(message = "Mật khẩu không được để trống")
-    @Size(min = 8, message = "Mật khẩu phải có ít nhất 8 ký tự")
+    @Size(min = 6, max = 72, message = "Mật khẩu phải từ 6 đến 72 ký tự")
     private String password;
 
     public RegisterRequest() {}

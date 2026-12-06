@@ -17,6 +17,14 @@ import {
   ChevronRight,
   Folder,
 } from "lucide-react";
+import {
+  FieldErrors,
+  FIELD_ERROR_CLASS,
+  borderClass,
+  clearFieldError,
+  focusFirstError,
+  validateRequiredText,
+} from "@/lib/validation";
 
 interface SubCategory {
   id: number;
@@ -60,6 +68,7 @@ export default function AdminCategoriesPage() {
   } | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     fetchCategories();
@@ -117,8 +126,12 @@ export default function AdminCategoriesPage() {
   // Submit Parent Category
   const handleSaveParent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!parentForm.name.trim()) {
-      setMessage({ type: "error", text: "Vui lòng nhập tên danh mục cha" });
+    const errs: FieldErrors = {};
+    const nameErr = validateRequiredText(parentForm.name, "Tên danh mục cha", 100);
+    if (nameErr) errs.name = nameErr;
+    setErrors(errs);
+    if (errs.name) {
+      focusFirstError(errs, ["name"]);
       return;
     }
 
@@ -161,12 +174,13 @@ export default function AdminCategoriesPage() {
   // Submit Sub Category
   const handleSaveSub = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subForm.name.trim()) {
-      setMessage({ type: "error", text: "Vui lòng nhập tên danh mục con" });
-      return;
-    }
-    if (!subForm.parentCategoryId) {
-      setMessage({ type: "error", text: "Vui lòng chọn danh mục cha trực thuộc" });
+    const errs: FieldErrors = {};
+    const nameErr = validateRequiredText(subForm.name, "Tên danh mục con", 100);
+    if (nameErr) errs.name = nameErr;
+    if (!subForm.parentCategoryId) errs.parentCategoryId = "Vui lòng chọn danh mục cha trực thuộc.";
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      focusFirstError(errs, ["parentCategoryId", "name"]);
       return;
     }
 
@@ -194,7 +208,7 @@ export default function AdminCategoriesPage() {
           text: isEdit ? "Cập nhật danh mục con thành công!" : "Thêm mới danh mục con thành công!",
         });
         setSubModalOpen(false);
-        setSubForm({ name: "", parentCategoryId: data[0]?.id || 1 });
+        setSubForm({ name: "", parentCategoryId: data[0]?.id || 0 });
         await fetchCategories();
       } else {
         setMessage({
@@ -255,14 +269,15 @@ export default function AdminCategoriesPage() {
   const totalProducts = data.reduce((acc, curr) => acc + (curr.productCount || 0), 0);
 
   // Filtered lists
+  const kw = search.trim().toLowerCase();
   const filteredParents = data.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
+    p.name.toLowerCase().includes(kw)
   );
 
   const filteredSubs = allSubCategories.filter(
     (s) =>
-      s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.parentCategoryName.toLowerCase().includes(search.toLowerCase())
+      s.name.toLowerCase().includes(kw) ||
+      s.parentCategoryName.toLowerCase().includes(kw)
   );
 
   return (
@@ -293,6 +308,7 @@ export default function AdminCategoriesPage() {
           <button
             onClick={() => {
               setParentForm({ name: "" });
+              setErrors({});
               setParentModalOpen(true);
             }}
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-md text-xs font-semibold cursor-pointer transition-colors shadow-xs"
@@ -303,7 +319,8 @@ export default function AdminCategoriesPage() {
 
           <button
             onClick={() => {
-              setSubForm({ name: "", parentCategoryId: data[0]?.id || 1 });
+              setSubForm({ name: "", parentCategoryId: data[0]?.id || 0 });
+              setErrors({});
               setSubModalOpen(true);
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-semibold cursor-pointer transition-colors shadow-xs"
@@ -688,19 +705,24 @@ export default function AdminCategoriesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveParent} className="p-4 space-y-4">
+            <form noValidate onSubmit={handleSaveParent} className="p-4 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Tên danh mục cha (tenDMCha) <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="text"
+                  name="name"
+                  id="name"
                   value={parentForm.name}
-                  onChange={(e) => setParentForm({ ...parentForm, name: e.target.value })}
+                  onChange={(e) => {
+                    setParentForm({ ...parentForm, name: e.target.value });
+                    clearFieldError(setErrors, "name");
+                  }}
                   placeholder="Ví dụ: Máy tính xách tay, Linh kiện PC..."
-                  className="w-full h-9 px-3 text-xs bg-gray-50 border border-gray-300 rounded-md focus:bg-white focus:outline-none focus:border-red-600"
-                  required
+                  className={`w-full h-9 px-3 text-xs bg-gray-50 border rounded-md focus:bg-white focus:outline-none focus:border-red-600 ${borderClass(!!errors.name, "border-gray-300")}`}
                 />
+                {errors.name && <p className={FIELD_ERROR_CLASS}>{errors.name}</p>}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
@@ -740,25 +762,29 @@ export default function AdminCategoriesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveSub} className="p-4 space-y-4">
+            <form noValidate onSubmit={handleSaveSub} className="p-4 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Thuộc Danh mục cha (maDMCha) <span className="text-red-600">*</span>
                 </label>
                 <select
-                  value={subForm.parentCategoryId}
-                  onChange={(e) =>
-                    setSubForm({ ...subForm, parentCategoryId: Number(e.target.value) })
-                  }
-                  className="w-full h-9 px-3 text-xs bg-gray-50 border border-gray-300 rounded-md focus:bg-white focus:outline-none focus:border-red-600"
-                  required
+                  name="parentCategoryId"
+                  id="parentCategoryId"
+                  value={subForm.parentCategoryId || ""}
+                  onChange={(e) => {
+                    setSubForm({ ...subForm, parentCategoryId: Number(e.target.value) });
+                    clearFieldError(setErrors, "parentCategoryId");
+                  }}
+                  className={`w-full h-9 px-3 text-xs bg-gray-50 border rounded-md focus:bg-white focus:outline-none focus:border-red-600 ${borderClass(!!errors.parentCategoryId, "border-gray-300")}`}
                 >
+                  <option value="">-- Chọn danh mục cha --</option>
                   {data.map((p) => (
                     <option key={p.id} value={p.id}>
                       #{p.id} - {p.name}
                     </option>
                   ))}
                 </select>
+                {errors.parentCategoryId && <p className={FIELD_ERROR_CLASS}>{errors.parentCategoryId}</p>}
               </div>
 
               <div>
@@ -767,12 +793,17 @@ export default function AdminCategoriesPage() {
                 </label>
                 <input
                   type="text"
+                  name="name"
+                  id="name"
                   value={subForm.name}
-                  onChange={(e) => setSubForm({ ...subForm, name: e.target.value })}
+                  onChange={(e) => {
+                    setSubForm({ ...subForm, name: e.target.value });
+                    clearFieldError(setErrors, "name");
+                  }}
                   placeholder="Ví dụ: Laptop Gaming, Laptop Văn phòng..."
-                  className="w-full h-9 px-3 text-xs bg-gray-50 border border-gray-300 rounded-md focus:bg-white focus:outline-none focus:border-red-600"
-                  required
+                  className={`w-full h-9 px-3 text-xs bg-gray-50 border rounded-md focus:bg-white focus:outline-none focus:border-red-600 ${borderClass(!!errors.name, "border-gray-300")}`}
                 />
+                {errors.name && <p className={FIELD_ERROR_CLASS}>{errors.name}</p>}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">

@@ -180,7 +180,7 @@ export default function MyOrdersPage() {
 
   const filteredOrders = orders.filter((order) => {
     if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     const matchCode = order.code?.toLowerCase().includes(q);
     const matchProduct = order.items?.some((i) =>
       i.productName?.toLowerCase().includes(q)
@@ -247,6 +247,8 @@ export default function MyOrdersPage() {
           <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            name="orderSearch"
+            maxLength={100}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm theo mã đơn hoặc tên máy..."

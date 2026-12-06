@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ShoppingCart, Check, Loader2, Scale } from "lucide-react";
 import { useCompare } from "@/lib/compare-context";
 import { Product } from "@/types";
+import { blockNonDigitKeys, digitsOnly, borderClass, FIELD_ERROR_CLASS } from "@/lib/validation";
 
 export default function AddToCartActions({
   productId,
@@ -15,6 +16,18 @@ export default function AddToCartActions({
 }) {
   const [loading, setLoading] = useState(false);
   const [added, setAdded] = useState(false);
+  const [qtyText, setQtyText] = useState("1");
+  const [qtyError, setQtyError] = useState("");
+  const maxStock = typeof product?.stock === "number" && product.stock > 0 ? product.stock : undefined;
+
+  const checkQty = (text: string): string => {
+    const t = text.trim();
+    if (t === "") return "Vui lòng nhập số lượng.";
+    const n = parseInt(t, 10);
+    if (!Number.isFinite(n) || n < 1) return "Số lượng phải lớn hơn hoặc bằng 1.";
+    if (maxStock !== undefined && n > maxStock) return `Số lượng không được vượt quá tồn kho (${maxStock}).`;
+    return "";
+  };
   const router = useRouter();
   const { isInCompare, addToCompare } = useCompare();
   const isCompared = product ? isInCompare(product.id) : false;
@@ -25,6 +38,13 @@ export default function AddToCartActions({
   };
 
   const handleAddToCart = async (redirectCheckout: boolean = false) => {
+    const qErr = checkQty(qtyText);
+    if (qErr) {
+      setQtyError(qErr);
+      document.getElementById("quantity")?.focus();
+      return;
+    }
+    const quantity = parseInt(qtyText.trim(), 10);
     setLoading(true);
     const currentPath =
       typeof window !== "undefined"
@@ -71,7 +91,7 @@ export default function AddToCartActions({
         credentials: "include",
         body: JSON.stringify({
           productId,
-          quantity: 1,
+          quantity,
         }),
       });
 
@@ -104,7 +124,24 @@ export default function AddToCartActions({
   };
 
   return (
-    <div className="flex items-center gap-3 mb-6">
+    <div className="mb-6">
+    <div className="flex items-center gap-3">
+      <input
+        type="text"
+        inputMode="numeric"
+        name="quantity"
+        id="quantity"
+        aria-label="Số lượng"
+        suppressHydrationWarning
+        value={qtyText}
+        onKeyDown={blockNonDigitKeys}
+        onChange={(e) => {
+          const cleaned = digitsOnly(e.target.value);
+          setQtyText(cleaned);
+          setQtyError("");
+        }}
+        className={`w-14 h-11 text-center text-sm font-semibold border ${borderClass(!!qtyError, "border-gray-300")} rounded-md focus:outline-none focus:border-red-600`}
+      />
       <button
         type="button"
         suppressHydrationWarning
@@ -155,6 +192,8 @@ export default function AddToCartActions({
           <span>{isCompared ? "Đã chọn so sánh" : "So sánh"}</span>
         </button>
       )}
+    </div>
+    {qtyError && <p className={FIELD_ERROR_CLASS}>{qtyError}</p>}
     </div>
   );
 }

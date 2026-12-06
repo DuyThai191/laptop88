@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { validateFullName, validatePhone, validateEmail, validatePassword, validateConfirmPassword, focusFirstError, clearFieldError, borderClass, FIELD_ERROR_CLASS, digitsOnly, type FieldErrors } from "@/lib/validation";
 import { Lock, Mail, User, Phone, ArrowRight, AlertCircle, CheckCircle2, ShieldCheck, RefreshCw, Gift, Truck, Laptop } from "lucide-react";
 
 export default function RegisterPage() {
@@ -9,12 +10,36 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = fullName.trim().replace(/\s+/g, " ");
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.trim();
+    const next: FieldErrors = {};
+    const nameErr = validateFullName(cleanName);
+    if (nameErr) next.fullName = nameErr;
+    const emailErr = validateEmail(cleanEmail);
+    if (emailErr) next.email = emailErr;
+    const phoneErr = validatePhone(cleanPhone);
+    if (phoneErr) next.phone = phoneErr;
+    let passErr = validatePassword(password);
+    if (!passErr && !password.trim()) passErr = "Mật khẩu không được chỉ chứa khoảng trắng.";
+    if (passErr) next.password = passErr;
+    const confirmErr = validateConfirmPassword(password, confirmPassword);
+    if (confirmErr) next.confirmPassword = confirmErr;
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      setErrorMessage("");
+      setSuccessMessage("");
+      focusFirstError(next, ["fullName", "email", "phone", "password", "confirmPassword"]);
+      return;
+    }
     setLoading(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -23,7 +48,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, phone, password }),
+        body: JSON.stringify({ fullName: cleanName, email: cleanEmail, phone: cleanPhone, password }),
       });
 
       const data = await res.json();
@@ -146,7 +171,7 @@ export default function RegisterPage() {
               </div>
             )}
 
-            <form onSubmit={handleRegister} className="space-y-3.5 text-xs">
+            <form noValidate onSubmit={handleRegister} className="space-y-3.5 text-xs">
               <div>
                 <label className="block font-semibold text-gray-700 mb-1">
                   Họ và tên <span className="text-red-500">*</span>
@@ -154,15 +179,17 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <input
                     type="text"
-                    required
+                    name="fullName"
+                    id="fullName"
                     suppressHydrationWarning
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => { setFullName(e.target.value); clearFieldError(setErrors, "fullName"); }}
                     placeholder="Nguyễn Văn A"
-                    className="w-full h-10 pl-9 pr-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors"
+                    className={`w-full h-10 pl-9 pr-3 border ${borderClass(!!errors.fullName, "border-gray-300")} rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors`}
                   />
                   <User className="w-4 h-4 text-gray-400 absolute left-2.5" />
                 </div>
+                {errors.fullName && <p className={FIELD_ERROR_CLASS}>{errors.fullName}</p>}
               </div>
 
               <div>
@@ -172,15 +199,17 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <input
                     type="email"
-                    required
+                    name="email"
+                    id="email"
                     suppressHydrationWarning
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); clearFieldError(setErrors, "email"); }}
                     placeholder="example@gmail.com"
-                    className="w-full h-10 pl-9 pr-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors"
+                    className={`w-full h-10 pl-9 pr-3 border ${borderClass(!!errors.email, "border-gray-300")} rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors`}
                   />
                   <Mail className="w-4 h-4 text-gray-400 absolute left-2.5" />
                 </div>
+                {errors.email && <p className={FIELD_ERROR_CLASS}>{errors.email}</p>}
               </div>
 
               <div>
@@ -190,15 +219,19 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <input
                     type="tel"
-                    required
+                    name="phone"
+                    id="phone"
+                    inputMode="numeric"
+                    maxLength={10}
                     suppressHydrationWarning
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => { setPhone(digitsOnly(e.target.value)); clearFieldError(setErrors, "phone"); }}
                     placeholder="0987654321"
-                    className="w-full h-10 pl-9 pr-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors"
+                    className={`w-full h-10 pl-9 pr-3 border ${borderClass(!!errors.phone, "border-gray-300")} rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors`}
                   />
                   <Phone className="w-4 h-4 text-gray-400 absolute left-2.5" />
                 </div>
+                {errors.phone && <p className={FIELD_ERROR_CLASS}>{errors.phone}</p>}
               </div>
 
               <div>
@@ -208,16 +241,37 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <input
                     type="password"
-                    required
-                    minLength={6}
+                    name="password"
+                    id="password"
                     suppressHydrationWarning
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => { setPassword(e.target.value); clearFieldError(setErrors, "password"); clearFieldError(setErrors, "confirmPassword"); }}
                     placeholder="Tối thiểu 6 ký tự"
-                    className="w-full h-10 pl-9 pr-3 border border-gray-300 rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors"
+                    className={`w-full h-10 pl-9 pr-3 border ${borderClass(!!errors.password, "border-gray-300")} rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors`}
                   />
                   <Lock className="w-4 h-4 text-gray-400 absolute left-2.5" />
                 </div>
+                {errors.password && <p className={FIELD_ERROR_CLASS}>{errors.password}</p>}
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">
+                  Nhập lại mật khẩu <span className="text-red-500">*</span>
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    id="confirmPassword"
+                    suppressHydrationWarning
+                    value={confirmPassword}
+                    onChange={(e) => { setConfirmPassword(e.target.value); clearFieldError(setErrors, "confirmPassword"); }}
+                    placeholder="Nhập lại mật khẩu"
+                    className={`w-full h-10 pl-9 pr-3 border ${borderClass(!!errors.confirmPassword, "border-gray-300")} rounded-md bg-gray-50 focus:bg-white focus:outline-none focus:border-[#ce181e] text-gray-800 transition-colors`}
+                  />
+                  <Lock className="w-4 h-4 text-gray-400 absolute left-2.5" />
+                </div>
+                {errors.confirmPassword && <p className={FIELD_ERROR_CLASS}>{errors.confirmPassword}</p>}
               </div>
 
               <div className="pt-2">

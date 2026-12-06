@@ -138,8 +138,6 @@ export default function Header() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchTerm.trim()) {
-      setSearchError(true);
-      setTimeout(() => setSearchError(false), 3000);
       return;
     }
     setSearchError(false);
@@ -283,10 +281,12 @@ export default function Header() {
           </div>
 
           {/* Search Bar (1 hàng trên mọi độ rộng) */}
-          <form onSubmit={handleSearch} className="flex-1 min-w-0 max-w-xl relative">
+          <form noValidate onSubmit={handleSearch} className="flex-1 min-w-0 max-w-xl relative">
             <div className="relative flex items-center">
               <input
                 type="text"
+                name="q"
+                maxLength={150}
                 suppressHydrationWarning
                 value={searchTerm}
                 onChange={(e) => {

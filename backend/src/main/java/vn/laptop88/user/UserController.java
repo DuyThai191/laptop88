@@ -10,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import vn.laptop88.auth.dto.UserDTO;
 import vn.laptop88.common.ApiResponse;
+import vn.laptop88.order.OrderRepository;
 import vn.laptop88.security.UserPrincipal;
 
 import java.util.HashMap;
@@ -20,9 +21,11 @@ import java.util.Map;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final OrderRepository orderRepository;
 
-    public UserController(UserRepository userRepository) {
+    public UserController(UserRepository userRepository, OrderRepository orderRepository) {
         this.userRepository = userRepository;
+        this.orderRepository = orderRepository;
     }
 
     @GetMapping("/api/users/me")
@@ -34,7 +37,25 @@ public class UserController {
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin tài khoản"));
 
-        return ResponseEntity.ok(ApiResponse.ok(UserDTO.fromEntity(user)));
+        UserDTO dto = UserDTO.fromEntity(user);
+        orderRepository.findFirstByUserIdOrderByOrderDateDescIdDesc(user.getId())
+                .map(order -> extractAddressFromCustomerInfo(order.getCustomerInfo()))
+                .filter(addr -> addr != null && !addr.isBlank())
+                .ifPresent(dto::setAddress);
+
+        return ResponseEntity.ok(ApiResponse.ok(dto));
+    }
+
+    private String extractAddressFromCustomerInfo(String customerInfo) {
+        if (customerInfo == null || customerInfo.isBlank()) {
+            return null;
+        }
+        String[] parts = customerInfo.split(" - ", 3);
+        if (parts.length < 3) {
+            return null;
+        }
+        String address = parts[2].trim();
+        return address.isEmpty() ? null : address;
     }
 
     @GetMapping("/api/admin/users")
@@ -62,7 +83,10 @@ public class UserController {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng với ID: " + id));
 
         String newStatus = body.get("status");
-        if (newStatus != null && (newStatus.equals("ACTIVE") || newStatus.equals("LOCKED"))) {
+        if (newStatus == null || !(newStatus.equals("ACTIVE") || newStatus.equals("LOCKED"))) {
+            throw new IllegalArgumentException("Trạng thái không hợp lệ. Chỉ chấp nhận ACTIVE hoặc LOCKED");
+        }
+        {
             user.setStatus(newStatus);
             userRepository.save(user);
         }

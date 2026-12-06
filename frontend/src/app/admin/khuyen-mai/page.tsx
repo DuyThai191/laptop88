@@ -15,6 +15,18 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { Product } from "@/types";
+import {
+  FieldErrors,
+  FIELD_ERROR_CLASS,
+  borderClass,
+  blockNonDigitKeys,
+  clearFieldError,
+  compactErrors,
+  focusFirstError,
+  validateDateRange,
+  validateInteger,
+  validateRequiredText,
+} from "@/lib/validation";
 
 interface PromotionItem {
   id: number;
@@ -37,7 +49,8 @@ export default function AdminPromotionsPage() {
 
   // Form State
   const [name, setName] = useState("");
-  const [discountPercent, setDiscountPercent] = useState<number>(10);
+  const [discountPercent, setDiscountPercent] = useState<string>("10");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [startDate, setStartDate] = useState("2026-11-15T00:00");
   const [endDate, setEndDate] = useState("2026-11-30T23:59");
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
@@ -94,7 +107,8 @@ export default function AdminPromotionsPage() {
 
   const handleOpenCreateModal = () => {
     setName("");
-    setDiscountPercent(10);
+    setDiscountPercent("10");
+    setErrors({});
     setStartDate("2026-11-15T00:00");
     setEndDate("2026-11-30T23:59");
     setSelectedProductIds([]);
@@ -110,16 +124,22 @@ export default function AdminPromotionsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setFormError("Vui lòng nhập tên chương trình khuyến mãi");
-      return;
-    }
-    if (discountPercent < 1 || discountPercent > 90) {
-      setFormError("Mức giảm giá phải từ 1% đến 90%");
-      return;
-    }
-    if (new Date(endDate) <= new Date(startDate)) {
-      setFormError("Ngày kết thúc phải diễn ra sau ngày bắt đầu");
+    const errs = compactErrors({
+      name: validateRequiredText(name, "Tên chương trình khuyến mãi", 150),
+      discountPercent: validateInteger(discountPercent, "Phần trăm giảm giá", { min: 1, max: 90 })
+        ? "Phần trăm giảm giá phải từ 1 đến 90"
+        : "",
+      startDate: startDate ? "" : "Vui lòng chọn ngày bắt đầu.",
+      endDate: !endDate
+        ? "Vui lòng chọn ngày kết thúc."
+        : startDate
+        ? validateDateRange(startDate, endDate)
+        : "",
+    });
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setFormError("");
+      focusFirstError(errs, ["name", "discountPercent", "startDate", "endDate"]);
       return;
     }
 
@@ -134,7 +154,7 @@ export default function AdminPromotionsPage() {
 
     const payload = {
       name: name.trim(),
-      discountPercent,
+      discountPercent: Number(discountPercent.trim()),
       startDate: formatDateTime(startDate),
       endDate: formatDateTime(endDate),
       productIds: selectedProductIds,
@@ -347,12 +367,17 @@ export default function AdminPromotionsPage() {
                 </label>
                 <input
                   type="text"
-                  required
+                  name="name"
+                  id="name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    clearFieldError(setErrors, "name");
+                  }}
                   placeholder="Ví dụ: Tuần lễ Lenovo LOQ - Giảm sốc sinh viên"
-                  className="w-full h-8 px-3 border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                  className={`w-full h-8 px-3 border rounded focus:outline-none focus:border-red-600 ${borderClass(!!errors.name, "border-gray-300")}`}
                 />
+                {errors.name && <p className={FIELD_ERROR_CLASS}>{errors.name}</p>}
               </div>
 
               <div>
@@ -361,13 +386,18 @@ export default function AdminPromotionsPage() {
                 </label>
                 <input
                   type="number"
-                  required
-                  min="1"
-                  max="90"
+                  name="discountPercent"
+                  id="discountPercent"
+                  step="1"
                   value={discountPercent}
-                  onChange={(e) => setDiscountPercent(parseInt(e.target.value) || 10)}
-                  className="w-full h-8 px-3 border border-gray-300 rounded focus:outline-none focus:border-red-600 font-bold text-red-600"
+                  onKeyDown={blockNonDigitKeys}
+                  onChange={(e) => {
+                    setDiscountPercent(e.target.value);
+                    clearFieldError(setErrors, "discountPercent");
+                  }}
+                  className={`w-full h-8 px-3 border rounded focus:outline-none focus:border-red-600 font-bold text-red-600 ${borderClass(!!errors.discountPercent, "border-gray-300")}`}
                 />
+                {errors.discountPercent && <p className={FIELD_ERROR_CLASS}>{errors.discountPercent}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -377,11 +407,17 @@ export default function AdminPromotionsPage() {
                   </label>
                   <input
                     type="datetime-local"
-                    required
+                    name="startDate"
+                    id="startDate"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full h-8 px-2 border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      clearFieldError(setErrors, "startDate");
+                      clearFieldError(setErrors, "endDate");
+                    }}
+                    className={`w-full h-8 px-2 border rounded focus:outline-none focus:border-red-600 ${borderClass(!!errors.startDate, "border-gray-300")}`}
                   />
+                  {errors.startDate && <p className={FIELD_ERROR_CLASS}>{errors.startDate}</p>}
                 </div>
 
                 <div>
@@ -390,11 +426,16 @@ export default function AdminPromotionsPage() {
                   </label>
                   <input
                     type="datetime-local"
-                    required
+                    name="endDate"
+                    id="endDate"
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full h-8 px-2 border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                    onChange={(e) => {
+                      setEndDate(e.target.value);
+                      clearFieldError(setErrors, "endDate");
+                    }}
+                    className={`w-full h-8 px-2 border rounded focus:outline-none focus:border-red-600 ${borderClass(!!errors.endDate, "border-gray-300")}`}
                   />
+                  {errors.endDate && <p className={FIELD_ERROR_CLASS}>{errors.endDate}</p>}
                 </div>
               </div>
 

@@ -238,10 +238,10 @@ export default function AdminOrdersPage() {
   const filtered = orders.filter((o) => {
     if (selectedStatus !== "ALL" && o.status !== selectedStatus) return false;
     if (
-      search &&
-      !o.code.toLowerCase().includes(search.toLowerCase()) &&
-      !o.customer.toLowerCase().includes(search.toLowerCase()) &&
-      !o.phone.includes(search)
+      search.trim() &&
+      !o.code.toLowerCase().includes(search.trim().toLowerCase()) &&
+      !o.customer.toLowerCase().includes(search.trim().toLowerCase()) &&
+      !o.phone.includes(search.trim())
     ) {
       return false;
     }
@@ -317,6 +317,8 @@ export default function AdminOrdersPage() {
         <div className="relative flex-1 max-w-sm">
           <input
             type="text"
+            name="search"
+            maxLength={100}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm theo mã đơn, tên khách, số điện thoại..."

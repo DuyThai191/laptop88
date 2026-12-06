@@ -15,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import { blockNonDigitKeys, digitsOnly } from "@/lib/validation";
 
 interface CartItem {
   id: number;
@@ -215,9 +216,14 @@ export default function CartPage() {
     if (normalizedQty < 1) {
       normalizedQty = 1;
     }
+    let stockMessage: string | null = null;
+    if (current.stock > 0 && normalizedQty > current.stock) {
+      normalizedQty = current.stock;
+      stockMessage = `Số lượng tối đa có thể đặt là ${current.stock} (theo tồn kho).`;
+    }
 
     // Cho phép người dùng tự do chỉnh số lượng; tồn kho sẽ được kiểm tra khi bấm "Tiến hành đặt hàng"
-    setItemWarning(id, null);
+    setItemWarning(id, stockMessage);
     setCheckoutGeneralError(null);
     setCheckoutStockErrors((prev) => prev.filter((err) => err.productId !== id));
     setQtyInputs((prev) => ({ ...prev, [id]: String(normalizedQty) }));
@@ -297,8 +303,16 @@ export default function CartPage() {
 
   const handleQtyInputChange = (id: number, rawValue: string) => {
     // Cho phép tạm trống khi người dùng đang xóa để gõ lại
-    if (rawValue === "" || /^\d+$/.test(rawValue)) {
-      setQtyInputs((prev) => ({ ...prev, [id]: rawValue }));
+    const cleaned = digitsOnly(rawValue);
+    setQtyInputs((prev) => ({ ...prev, [id]: cleaned }));
+    const n = parseInt(cleaned, 10);
+    const cur = items.find((i) => i.id === id);
+    if (cleaned !== "" && n === 0) {
+      setItemWarning(id, "Số lượng phải lớn hơn hoặc bằng 1.");
+    } else if (cur && cur.stock > 0 && n > cur.stock) {
+      setItemWarning(id, `Số lượng tối đa có thể đặt là ${cur.stock} (theo tồn kho).`);
+    } else {
+      setItemWarning(id, null);
     }
   };
 
@@ -337,7 +351,13 @@ export default function CartPage() {
 
   const handleApplyPromo = (e: React.FormEvent) => {
     e.preventDefault();
-    validatePromoWithBackend(promoCode, items, false);
+    if (!promoCode.trim()) {
+      setPromoError("Vui lòng nhập mã khuyến mãi.");
+      document.getElementById("promoCode")?.focus();
+      return;
+    }
+    setPromoCode(promoCode.trim());
+    validatePromoWithBackend(promoCode.trim(), items, false);
   };
 
   const handleRemovePromo = () => {
@@ -483,16 +503,20 @@ export default function CartPage() {
                       -
                     </button>
                     <input
-                      type="number"
-                      min={1}
-                      value={qtyInputs[item.id] ?? String(item.quantity)}
-                      onChange={(e) => handleQtyInputChange(item.id, e.target.value)}
-                      onBlur={() => handleQtyInputCommit(item.id)}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      name={`qty-${item.id}`}
                       onKeyDown={(e) => {
+                        blockNonDigitKeys(e);
                         if (e.key === "Enter") {
+                          e.preventDefault();
                           e.currentTarget.blur();
                         }
                       }}
+                      value={qtyInputs[item.id] ?? String(item.quantity)}
+                      onChange={(e) => handleQtyInputChange(item.id, e.target.value)}
+                      onBlur={() => handleQtyInputCommit(item.id)}
                       aria-label={`Số lượng ${item.name}`}
                       className="w-11 h-7 text-center text-xs font-semibold text-gray-900 border-x border-gray-200 focus:outline-none focus:bg-red-50/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
@@ -544,7 +568,7 @@ export default function CartPage() {
               </h2>
 
               {/* Ô nhập mã khuyến mãi (giao diện phẳng, viền border-gray-200) */}
-              <form onSubmit={handleApplyPromo} className="mb-3 pb-3 border-b border-gray-100">
+              <form noValidate onSubmit={handleApplyPromo} className="mb-3 pb-3 border-b border-gray-100">
                 <label className="block text-[11px] font-semibold text-gray-700 mb-1.5 flex items-center gap-1">
                   <Tag className="w-3.5 h-3.5 text-red-600" />
                   <span>Mã khuyến mãi</span>
@@ -552,13 +576,15 @@ export default function CartPage() {
                 <div className="flex items-center gap-1.5">
                   <input
                     type="text"
+                    name="promoCode"
+                    id="promoCode"
                     value={promoCode}
                     onChange={(e) => {
                       setPromoCode(e.target.value);
                       if (promoError) setPromoError(null);
                     }}
                     placeholder="Nhập mã khuyến mãi..."
-                    className="flex-1 min-w-0 h-9 px-2.5 text-xs bg-white border border-gray-200 rounded focus:outline-none focus:border-red-600"
+                    className={`flex-1 min-w-0 h-9 px-2.5 text-xs bg-white border ${promoError ? "border-red-500" : "border-gray-200"} rounded focus:outline-none focus:border-red-600`}
                   />
                   <button
                     type="submit"
@@ -570,7 +596,7 @@ export default function CartPage() {
                 </div>
 
                 {promoError && (
-                  <p className="mt-1.5 text-[11px] text-red-600 flex items-start gap-1">
+                  <p className="text-red-600 text-xs mt-1 flex items-start gap-1">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>{promoError}</span>
                   </p>

@@ -14,6 +14,13 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import {
+  FieldErrors,
+  FIELD_ERROR_CLASS,
+  borderClass,
+  clearFieldError,
+  focusFirstError,
+} from "@/lib/validation";
 
 interface StatisticRow {
   timeLabel: string;
@@ -51,6 +58,7 @@ export default function AdminStatisticsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [stats, setStats] = useState<StatisticData | null>(null);
   const [hasQueried, setHasQueried] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const getAuthHeaders = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
@@ -65,9 +73,17 @@ export default function AdminStatisticsPage() {
   }, []);
 
   const fetchStatistics = async (type: string, start: string, end: string) => {
-    if (new Date(start) > new Date(end)) {
-      setErrorMsg("Khoảng thời gian không hợp lệ. Ngày bắt đầu không thể lớn hơn ngày kết thúc.");
+    const errs: FieldErrors = {};
+    if (!start) errs.startDate = "Vui lòng chọn ngày bắt đầu.";
+    if (!end) errs.endDate = "Vui lòng chọn ngày kết thúc.";
+    if (start && end && new Date(start) > new Date(end)) {
+      errs.endDate = "Ngày kết thúc không được nhỏ hơn ngày bắt đầu.";
+    }
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setErrorMsg(null);
       setStats(null);
+      focusFirstError(errs, ["startDate", "endDate"]);
       return;
     }
 
@@ -208,7 +224,7 @@ export default function AdminStatisticsPage() {
           <span>Tiêu chí lọc thống kê</span>
         </h2>
 
-        <form onSubmit={handleSearch} className="space-y-4">
+        <form noValidate onSubmit={handleSearch} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
             {/* Kiểu thống kê: Theo ngày / Theo tháng */}
             <div className="md:col-span-4">
@@ -248,11 +264,17 @@ export default function AdminStatisticsPage() {
               </label>
               <input
                 type="date"
-                required
+                name="startDate"
+                id="startDate"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full h-10 px-3 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:border-red-600"
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  clearFieldError(setErrors, "startDate");
+                  clearFieldError(setErrors, "endDate");
+                }}
+                className={`w-full h-10 px-3 text-xs bg-white border rounded-md focus:outline-none focus:border-red-600 ${borderClass(!!errors.startDate, "border-gray-300")}`}
               />
+              {errors.startDate && <p className={FIELD_ERROR_CLASS}>{errors.startDate}</p>}
             </div>
 
             {/* Đến ngày */}
@@ -262,11 +284,16 @@ export default function AdminStatisticsPage() {
               </label>
               <input
                 type="date"
-                required
+                name="endDate"
+                id="endDate"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full h-10 px-3 text-xs bg-white border border-gray-300 rounded-md focus:outline-none focus:border-red-600"
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  clearFieldError(setErrors, "endDate");
+                }}
+                className={`w-full h-10 px-3 text-xs bg-white border rounded-md focus:outline-none focus:border-red-600 ${borderClass(!!errors.endDate, "border-gray-300")}`}
               />
+              {errors.endDate && <p className={FIELD_ERROR_CLASS}>{errors.endDate}</p>}
             </div>
 
             {/* Nút Xem thống kê */}

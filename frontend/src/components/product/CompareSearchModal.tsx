@@ -115,9 +115,11 @@ export default function CompareSearchModal({
 
         {/* Search Input */}
         <div className="p-4 border-b border-gray-200 bg-gray-50">
-          <div className="relative">
+          <form noValidate onSubmit={(e) => e.preventDefault()} className="relative">
             <input
               type="text"
+              name="keyword"
+              maxLength={100}
               autoFocus
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
@@ -125,7 +127,7 @@ export default function CompareSearchModal({
               className="w-full h-10 pl-9 pr-3.5 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-red-600"
             />
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
-          </div>
+          </form>
         </div>
 
         {/* Suggestions List */}

@@ -229,9 +229,9 @@ function LaptopListing() {
   const filtered = useMemo(() => {
     const priceRange = PRICE_RANGES[selectedPriceIndex] || PRICE_RANGES[0];
     const urlMin =
-      selectedPriceIndex === 0 && minPriceParam ? Number(minPriceParam) : priceRange.min;
+      selectedPriceIndex === 0 && minPriceParam && Number.isFinite(Number(minPriceParam)) ? Number(minPriceParam) : priceRange.min;
     const urlMax =
-      selectedPriceIndex === 0 && maxPriceParam ? Number(maxPriceParam) : priceRange.max;
+      selectedPriceIndex === 0 && maxPriceParam && Number.isFinite(Number(maxPriceParam)) ? Number(maxPriceParam) : priceRange.max;
 
     const list = products.filter((prod) => {
       if (selectedBrand !== "Tất cả" && prod.brand?.toLowerCase() !== selectedBrand.toLowerCase()) {

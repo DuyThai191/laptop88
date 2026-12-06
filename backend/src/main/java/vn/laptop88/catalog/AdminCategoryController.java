@@ -1,7 +1,9 @@
 package vn.laptop88.catalog;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -69,6 +71,7 @@ public class AdminCategoryController {
 
     public static class ParentCategoryRequestDTO {
         @NotBlank(message = "Tên danh mục cha không được để trống")
+        @Size(max = 100, message = "Tên danh mục cha không được vượt quá 100 ký tự")
         private String name;
 
         public ParentCategoryRequestDTO() {}
@@ -79,6 +82,7 @@ public class AdminCategoryController {
 
     public static class CategoryRequestDTO {
         @NotBlank(message = "Tên danh mục con không được để trống")
+        @Size(max = 100, message = "Tên danh mục con không được vượt quá 100 ký tự")
         private String name;
 
         @NotNull(message = "Danh mục cha không được để trống")
@@ -126,7 +130,7 @@ public class AdminCategoryController {
 
     @PostMapping("/parent")
     @Transactional
-    public ResponseEntity<ApiResponse<ParentCategory>> createParentCategory(@RequestBody ParentCategoryRequestDTO req) {
+    public ResponseEntity<ApiResponse<ParentCategory>> createParentCategory(@Valid @RequestBody ParentCategoryRequestDTO req) {
         if (req.getName() == null || req.getName().trim().isEmpty()) {
             throw new IllegalArgumentException("Tên danh mục cha không được để trống");
         }
@@ -137,7 +141,7 @@ public class AdminCategoryController {
 
     @PutMapping("/parent/{id}")
     @Transactional
-    public ResponseEntity<ApiResponse<ParentCategory>> updateParentCategory(@PathVariable Long id, @RequestBody ParentCategoryRequestDTO req) {
+    public ResponseEntity<ApiResponse<ParentCategory>> updateParentCategory(@PathVariable Long id, @Valid @RequestBody ParentCategoryRequestDTO req) {
         ParentCategory parent = parentCategoryRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục cha với ID: " + id));
 
@@ -166,7 +170,7 @@ public class AdminCategoryController {
 
     @PostMapping
     @Transactional
-    public ResponseEntity<ApiResponse<CategoryResponseDTO>> createCategory(@RequestBody CategoryRequestDTO req) {
+    public ResponseEntity<ApiResponse<CategoryResponseDTO>> createCategory(@Valid @RequestBody CategoryRequestDTO req) {
         if (req.getName() == null || req.getName().trim().isEmpty()) {
             throw new IllegalArgumentException("Tên danh mục con không được để trống");
         }
@@ -192,7 +196,7 @@ public class AdminCategoryController {
 
     @PutMapping("/{id}")
     @Transactional
-    public ResponseEntity<ApiResponse<CategoryResponseDTO>> updateCategory(@PathVariable Long id, @RequestBody CategoryRequestDTO req) {
+    public ResponseEntity<ApiResponse<CategoryResponseDTO>> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequestDTO req) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục con với ID: " + id));
 

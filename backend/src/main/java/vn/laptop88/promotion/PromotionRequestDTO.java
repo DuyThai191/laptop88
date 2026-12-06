@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.List;
 public class PromotionRequestDTO {
 
     @NotBlank(message = "Tên chiến dịch khuyến mãi không được để trống")
+    @Size(max = 150, message = "Tên chiến dịch không được vượt quá 150 ký tự")
     private String name;
 
     @NotNull(message = "Phần trăm giảm giá không được để trống")

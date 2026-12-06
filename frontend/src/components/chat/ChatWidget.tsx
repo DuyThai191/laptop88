@@ -418,6 +418,7 @@ export default function ChatWidget() {
           {/* Input Footer */}
           <div className="p-3 border-t border-gray-200 bg-white">
             <form
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSendMessage();
@@ -426,6 +427,8 @@ export default function ChatWidget() {
             >
               <input
                 type="text"
+                name="message"
+                maxLength={1000}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Hỏi về nhu cầu, ngân sách hoặc dòng máy..."

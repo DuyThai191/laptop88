@@ -113,11 +113,13 @@ export default function AdminUsersPage() {
     }
   };
 
+  const keyword = search.trim().toLowerCase();
   const filtered = users.filter(
     (u) =>
-      u.fullName.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
-      u.phone.includes(search)
+      !keyword ||
+      u.fullName.toLowerCase().includes(keyword) ||
+      u.email.toLowerCase().includes(keyword) ||
+      u.phone.includes(keyword)
   );
 
   return (
@@ -160,6 +162,8 @@ export default function AdminUsersPage() {
         <div className="relative flex-1 max-w-sm">
           <input
             type="text"
+            name="search"
+            maxLength={100}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm theo họ tên, email hoặc số điện thoại..."

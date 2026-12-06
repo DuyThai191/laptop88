@@ -8,6 +8,7 @@ public class UserDTO {
     private String fullName;
     private String phone;
     private String email;
+    private String address;
     private String role;
     private String status;
     private LocalDateTime createdAt;
@@ -57,6 +58,14 @@ public class UserDTO {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 
     public String getRole() {
