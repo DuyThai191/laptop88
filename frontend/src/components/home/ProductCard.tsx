@@ -109,6 +109,11 @@ export default function ProductCard({ product }: ProductCardProps) {
               -{discountPercent}%
             </div>
           )}
+          {typeof product.stock === "number" && product.stock <= 0 && (
+            <div className="absolute top-1 right-1 z-10 bg-gray-800/85 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-xs">
+              Tạm hết hàng
+            </div>
+          )}
           {product.images && product.images.length > 0 && product.images[0] ? (
             <img
               src={product.images[0]}

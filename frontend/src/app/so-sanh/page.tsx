@@ -590,14 +590,7 @@ function CompareTable() {
               </td>
               {products.map((p) => (
                 <td key={p.id} className="p-3.5 border-r border-gray-200 last:border-r-0">
-                  {p.status === "ACTIVE" ? (
-                    <Link
-                      href={`/laptop/${p.slug}`}
-                      className="inline-flex items-center justify-center w-full max-w-[200px] py-2 bg-red-600 hover:bg-red-700 text-white rounded-md font-bold text-xs transition-colors"
-                    >
-                      Xem chi tiết & Mua
-                    </Link>
-                  ) : (
+                  {p.status !== "ACTIVE" ? (
                     <button
                       type="button"
                       disabled
@@ -605,6 +598,21 @@ function CompareTable() {
                     >
                       Ngừng bán
                     </button>
+                  ) : p.stock <= 0 ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex items-center justify-center w-full max-w-[200px] py-2 bg-gray-200 text-gray-500 rounded-md font-bold text-xs cursor-not-allowed"
+                    >
+                      Tạm hết hàng
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/laptop/${p.slug}`}
+                      className="inline-flex items-center justify-center w-full max-w-[200px] py-2 bg-red-600 hover:bg-red-700 text-white rounded-md font-bold text-xs transition-colors"
+                    >
+                      Xem chi tiết & Mua
+                    </Link>
                   )}
                 </td>
               ))}

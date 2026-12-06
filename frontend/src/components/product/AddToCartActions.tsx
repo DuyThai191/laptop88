@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Check, Loader2, Scale } from "lucide-react";
+import { ShoppingCart, Check, Loader2, Scale, AlertCircle } from "lucide-react";
 import { useCompare } from "@/lib/compare-context";
 import { Product } from "@/types";
 import { blockNonDigitKeys, digitsOnly, borderClass, FIELD_ERROR_CLASS } from "@/lib/validation";
@@ -18,9 +18,12 @@ export default function AddToCartActions({
   const [added, setAdded] = useState(false);
   const [qtyText, setQtyText] = useState("1");
   const [qtyError, setQtyError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const isOutOfStock = typeof product?.stock === "number" && product.stock <= 0;
   const maxStock = typeof product?.stock === "number" && product.stock > 0 ? product.stock : undefined;
 
   const checkQty = (text: string): string => {
+    if (isOutOfStock) return "Sản phẩm hiện đã hết hàng.";
     const t = text.trim();
     if (t === "") return "Vui lòng nhập số lượng.";
     const n = parseInt(t, 10);
@@ -38,6 +41,10 @@ export default function AddToCartActions({
   };
 
   const handleAddToCart = async (redirectCheckout: boolean = false) => {
+    if (isOutOfStock) {
+      return;
+    }
+    setActionError("");
     const qErr = checkQty(qtyText);
     if (qErr) {
       setQtyError(qErr);
@@ -110,14 +117,14 @@ export default function AddToCartActions({
           setTimeout(() => setAdded(false), 2000);
         }
       } else {
-        alert(
+        setActionError(
           data?.message ||
             data?.error?.message ||
             "Không thể thêm sản phẩm vào giỏ hàng. Vui lòng thử lại."
         );
       }
     } catch {
-      alert("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
+      setActionError("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -133,34 +140,52 @@ export default function AddToCartActions({
         id="quantity"
         aria-label="Số lượng"
         suppressHydrationWarning
-        value={qtyText}
+        disabled={isOutOfStock || loading}
+        value={isOutOfStock ? "0" : qtyText}
         onKeyDown={blockNonDigitKeys}
         onChange={(e) => {
           const cleaned = digitsOnly(e.target.value);
           setQtyText(cleaned);
           setQtyError("");
+          setActionError("");
         }}
-        className={`w-14 h-11 text-center text-sm font-semibold border ${borderClass(!!qtyError, "border-gray-300")} rounded-md focus:outline-none focus:border-red-600`}
+        className={`w-14 h-11 text-center text-sm font-semibold border rounded-md focus:outline-none ${
+          isOutOfStock
+            ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
+            : `${borderClass(!!qtyError, "border-gray-300")} focus:border-red-600`
+        }`}
       />
       <button
         type="button"
         suppressHydrationWarning
         onClick={() => handleAddToCart(true)}
-        disabled={loading}
-        className="flex-1 h-11 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center transition-colors cursor-pointer"
+        disabled={loading || isOutOfStock}
+        className={`flex-1 h-11 font-bold text-xs uppercase tracking-wider rounded-md flex items-center justify-center transition-colors ${
+          isOutOfStock
+            ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+            : "bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white cursor-pointer"
+        }`}
       >
-        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Mua ngay (Giao tận nơi hoặc nhận tại cửa hàng)"}
+        {isOutOfStock ? (
+          "TẠM HẾT HÀNG"
+        ) : loading ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          "Mua ngay (Giao tận nơi hoặc nhận tại cửa hàng)"
+        )}
       </button>
 
       <button
         type="button"
         suppressHydrationWarning
         onClick={() => handleAddToCart(false)}
-        disabled={loading}
-        className={`h-11 px-4 border rounded-md flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-          added
-            ? "bg-green-50 text-green-700 border-green-300"
-            : "bg-white border-gray-300 hover:border-red-600 hover:text-red-600 text-gray-700"
+        disabled={loading || isOutOfStock}
+        className={`h-11 px-4 border rounded-md flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+          isOutOfStock
+            ? "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
+            : added
+            ? "bg-green-50 text-green-700 border-green-300 cursor-pointer"
+            : "bg-white border-gray-300 hover:border-red-600 hover:text-red-600 text-gray-700 cursor-pointer"
         }`}
       >
         {added ? (
@@ -194,6 +219,12 @@ export default function AddToCartActions({
       )}
     </div>
     {qtyError && <p className={FIELD_ERROR_CLASS}>{qtyError}</p>}
+    {actionError && (
+      <div className="mt-2.5 flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 text-sm rounded-md px-3 py-2">
+        <AlertCircle className="w-4 h-4 shrink-0" />
+        <span>{actionError}</span>
+      </div>
+    )}
     </div>
   );
 }

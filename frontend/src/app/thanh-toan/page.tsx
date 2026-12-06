@@ -67,12 +67,6 @@ export default function CheckoutPage() {
 
   const [cartItems, setCartItems] = useState<OrderCartItem[]>([]);
   const [totalAmount, setTotalAmount] = useState<number>(0);
-  const [appliedPromo, setAppliedPromo] = useState<{
-    code: string;
-    name: string;
-    discountPercent: number;
-    discountAmount: number;
-  } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
@@ -133,19 +127,6 @@ export default function CheckoutPage() {
         if (cartRes?.success && cartRes?.data?.items) {
           setCartItems(cartRes.data.items);
           setTotalAmount(Number(cartRes.data.totalAmount || 0));
-        }
-
-        // Khôi phục mã khuyến mãi đã áp dụng từ trang Giỏ hàng (sessionStorage)
-        try {
-          const savedPromo = sessionStorage.getItem("applied_promotion");
-          if (savedPromo) {
-            const parsed = JSON.parse(savedPromo);
-            if (parsed?.code && typeof parsed.discountAmount === "number") {
-              setAppliedPromo(parsed);
-            }
-          }
-        } catch {
-          // ignore
         }
 
         setAuthChecked(true);
@@ -232,7 +213,6 @@ export default function CheckoutPage() {
 
       setOrderCode(createdCode);
       setCreatedOrder(orderData);
-      sessionStorage.removeItem("applied_promotion");
       // Backend đã xóa giỏ hàng sau khi tạo đơn, đồng bộ lại badge giỏ hàng trên Header
       window.dispatchEvent(new Event("cart-updated"));
 
@@ -716,14 +696,6 @@ export default function CheckoutPage() {
                 <span>Tạm tính:</span>
                 <span className="font-semibold text-gray-900">{formatPrice(totalAmount)}</span>
               </div>
-              {appliedPromo && appliedPromo.discountAmount > 0 && (
-                <div className="flex justify-between text-gray-600">
-                  <span>Khuyến mãi ({appliedPromo.name}):</span>
-                  <span className="font-semibold text-green-600">
-                    -{formatPrice(Math.min(appliedPromo.discountAmount, totalAmount))}
-                  </span>
-                </div>
-              )}
               <div className="flex justify-between text-gray-600">
                 <span>Phí vận chuyển:</span>
                 <span className="font-semibold text-green-600">Miễn phí (Toàn quốc)</span>
@@ -731,13 +703,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between text-sm font-bold text-gray-900 pt-2 border-t border-gray-100">
                 <span>Tổng thanh toán:</span>
                 <span className="text-base text-red-600 font-black">
-                  {formatPrice(
-                    Math.max(
-                      0,
-                      totalAmount -
-                        (appliedPromo ? Math.min(appliedPromo.discountAmount, totalAmount) : 0)
-                    )
-                  )}
+                  {formatPrice(totalAmount)}
                 </span>
               </div>
             </div>

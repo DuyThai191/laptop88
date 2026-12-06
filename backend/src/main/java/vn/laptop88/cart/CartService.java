@@ -72,6 +72,11 @@ public class CartService {
             throw new IllegalArgumentException("Sản phẩm ngừng kinh doanh");
         }
 
+        int availableStock = product.getStock() != null ? product.getStock() : 0;
+        if (availableStock <= 0) {
+            throw new IllegalArgumentException("Sản phẩm hiện đã hết hàng.");
+        }
+
         ProductColor color = null;
         if (req.getColorId() != null) {
             color = product.getColors().stream()
@@ -88,17 +93,32 @@ public class CartService {
             Long requestColorId = req.getColorId();
 
             if (Objects.equals(existingColorId, requestColorId)) {
-                // Cùng productId và colorId: cộng dồn số lượng (kiểm tra tồn kho khi tiến hành đặt hàng)
-                int totalQuantity = item.getQuantity() + req.getQuantity();
+                int existingQty = item.getQuantity() != null ? item.getQuantity() : 0;
+                int totalQuantity = existingQty + req.getQuantity();
+                if (totalQuantity > availableStock) {
+                    if (existingQty > 0) {
+                        throw new IllegalArgumentException(
+                                "Giỏ hàng đã có " + existingQty + " sản phẩm này, không thể thêm vượt quá tồn kho hiện có (" + availableStock + " sản phẩm).");
+                    }
+                    throw new IllegalArgumentException(
+                            "Số lượng vượt quá tồn kho hiện có (chỉ còn " + availableStock + " sản phẩm).");
+                }
                 item.setQuantity(totalQuantity);
             } else {
-                // Khác màu sắc: cập nhật số lượng mới và màu mới
+                if (req.getQuantity() > availableStock) {
+                    throw new IllegalArgumentException(
+                            "Số lượng vượt quá tồn kho hiện có (chỉ còn " + availableStock + " sản phẩm).");
+                }
                 item.setQuantity(req.getQuantity());
                 item.setColor(color);
             }
             item.setUnitPrice(product.getPrice());
             cartItemRepository.save(item);
         } else {
+            if (req.getQuantity() > availableStock) {
+                throw new IllegalArgumentException(
+                        "Số lượng vượt quá tồn kho hiện có (chỉ còn " + availableStock + " sản phẩm).");
+            }
             CartItem newItem = new CartItem(cart, product, req.getQuantity(), product.getPrice(), color);
             cartItemRepository.save(newItem);
         }
@@ -115,11 +135,15 @@ public class CartService {
 
         Product product = item.getProduct();
 
-        // Chỉ kiểm tra số lượng tối thiểu > 0; tồn kho & trạng thái sẽ được kiểm tra khi bấm "Tiến hành đặt hàng"
         if (req.getQuantity() == null || req.getQuantity() < 1) {
             throw new IllegalArgumentException("Số lượng sản phẩm tối thiểu là 1");
         }
 
+        if (product.getStatus() == null || !"ACTIVE".equalsIgnoreCase(product.getStatus())) {
+            throw new IllegalArgumentException("Sản phẩm ngừng kinh doanh");
+        }
+
+        // Chỉ kiểm tra tồn kho khi bấm "Tiến hành đặt hàng" (validate-stock) và khi tạo đơn hàng (OrderService)
         item.setQuantity(req.getQuantity());
         item.setUnitPrice(product.getPrice());
 
