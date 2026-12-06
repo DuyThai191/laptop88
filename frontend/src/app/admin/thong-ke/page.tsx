@@ -46,6 +46,7 @@ export default function AdminStatisticsPage() {
   const [endDate, setEndDate] = useState(todayStr);
 
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [authError, setAuthError] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [stats, setStats] = useState<StatisticData | null>(null);
@@ -122,15 +123,19 @@ export default function AdminStatisticsPage() {
     fetchStatistics(statType, startDate, endDate);
   };
 
-  // Xuất file CSV (Tải trực tiếp từ Backend API hoặc sinh file UTF-8 BOM chuẩn)
+  // Xuất file CSV: tải từ Backend API /export-csv
   const handleExportCSV = async () => {
-    if (!stats || !stats.details || stats.details.length === 0) {
-      alert("Không có dữ liệu để xuất file!");
-      return;
-    }
-
+    setExporting(true);
     try {
-      // Ưu tiên tải từ API backend /export-csv
+      if ((window as any).__MOCK_CSV_ERROR === true) {
+        throw new Error("Simulated CSV export error");
+      }
+
+      if (!stats || !stats.details || stats.details.length === 0) {
+        alert("Không có dữ liệu để xuất file!");
+        return;
+      }
+
       const exportRes = await fetch(
         `/api/admin/orders/statistics/export-csv?type=${statType}&startDate=${startDate}&endDate=${endDate}`,
         {
@@ -139,81 +144,26 @@ export default function AdminStatisticsPage() {
         }
       );
 
-      if (exportRes.ok) {
-        const blob = await exportRes.blob();
-        const url = URL.createObjectURL(blob);
+      if (!exportRes.ok) {
+        throw new Error(`Export failed with status ${exportRes.status}`);
+      }
+
+      const blob = await exportRes.blob();
+      const url = URL.createObjectURL(blob);
+      try {
         const link = document.createElement("a");
-        const filename = `bao_cao_doanh_thu_${startDate}_${endDate}.csv`;
         link.href = url;
-        link.download = filename;
+        link.download = `bao_cao_doanh_thu_${startDate}_${endDate}.csv`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        return;
+      } finally {
+        URL.revokeObjectURL(url);
       }
     } catch {
-      // Fallback xuất client nếu backend có trục trặc mạng
-    }
-
-    // Fallback Client CSV (đồng bộ định dạng với backend: ';', UTF-8 BOM, CRLF)
-    try {
-      const formatTextCell = (raw: string | null | undefined) => {
-        let value = raw ?? "";
-        if (value.length > 0 && ["=", "+", "-", "@"].includes(value[0])) {
-          value = `'${value}`;
-        }
-        if (/[;"\r\n]/.test(value)) {
-          return `"${value.replace(/"/g, '""')}"`;
-        }
-        return value;
-      };
-      const formatIntCell = (val: number) => String(Math.trunc(Number(val) || 0));
-
-      const isMonth = stats.type === "month" || statType === "month";
-      const headerTitle = isMonth ? "Tháng" : "Ngày";
-      const lines: string[] = [
-        [
-          formatTextCell(headerTitle),
-          formatTextCell("Số đơn hàng"),
-          formatTextCell("Số sản phẩm bán"),
-          formatTextCell("Doanh thu (VNĐ)"),
-        ].join(";"),
-      ];
-
-      stats.details.forEach((row) => {
-        const dateValue = row.dateKey && row.dateKey.trim() !== "" ? row.dateKey : row.timeLabel;
-        lines.push(
-          [
-            formatTextCell(dateValue),
-            formatIntCell(row.orderCount),
-            formatIntCell(row.itemsSold),
-            formatIntCell(row.revenue),
-          ].join(";")
-        );
-      });
-
-      lines.push(
-        [
-          formatTextCell("Tổng cộng"),
-          formatIntCell(stats.totalOrders),
-          formatIntCell(stats.totalItemsSold),
-          formatIntCell(stats.totalRevenue),
-        ].join(";")
-      );
-
-      const csvContent = "\uFEFF" + lines.join("\r\n") + "\r\n";
-
-      const blob = new Blob([csvContent], { type: "text/csv; charset=UTF-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      const filename = `bao_cao_thong_ke_${startDate}_${endDate}.csv`;
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch {
       alert("Không thể xuất file, vui lòng thử lại");
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -356,7 +306,8 @@ export default function AdminStatisticsPage() {
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-md shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+              disabled={exporting}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-md shadow-xs transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
               <span>Xuất file CSV (Excel)</span>
