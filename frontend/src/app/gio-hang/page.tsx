@@ -19,10 +19,30 @@ interface CartItem {
   name: string;
   slug: string;
   price: number;
+  originalPrice?: number;
+  discountPercent?: number;
+  promotionName?: string;
   quantity: number;
   stock: number;
   imageUrl?: string;
 }
+
+const mapCartItem = (i: any, defaultStock = 99): CartItem => ({
+  id: i.productId,
+  name: i.productName,
+  slug: i.productSlug || `product-${i.productId}`,
+  price: Number(i.unitPrice || 0),
+  originalPrice:
+    typeof i.originalPrice === "number" || typeof i.originalPrice === "string"
+      ? Number(i.originalPrice)
+      : undefined,
+  discountPercent:
+    typeof i.discountPercent === "number" ? i.discountPercent : undefined,
+  promotionName: typeof i.promotionName === "string" ? i.promotionName : undefined,
+  quantity: Number(i.quantity || 1),
+  stock: typeof i.stock === "number" ? i.stock : defaultStock,
+  imageUrl: i.imageUrl || "/images/products/dell-15.svg",
+});
 
 interface StockValidationIssue {
   productId: number;
@@ -80,15 +100,7 @@ export default function CartPage() {
         if (!data) return;
         let mapped: CartItem[] = [];
         if (data?.success && Array.isArray(data?.data?.items)) {
-          mapped = data.data.items.map((i: any) => ({
-            id: i.productId,
-            name: i.productName,
-            slug: i.productSlug || `product-${i.productId}`,
-            price: Number(i.unitPrice || 0),
-            quantity: Number(i.quantity || 1),
-            stock: typeof i.stock === "number" ? i.stock : 99,
-            imageUrl: i.imageUrl || "/images/products/dell-15.svg",
-          }));
+          mapped = data.data.items.map((i: any) => mapCartItem(i, 99));
         }
         setItems(mapped);
         syncQtyInputs(mapped);
@@ -158,15 +170,7 @@ export default function CartPage() {
 
         // Đồng bộ lại giỏ hàng từ server nếu backend trả về
         if (Array.isArray(data?.data?.items)) {
-          const updatedFromServer: CartItem[] = data.data.items.map((i: any) => ({
-            id: i.productId,
-            name: i.productName,
-            slug: i.productSlug || `product-${i.productId}`,
-            price: Number(i.unitPrice || 0),
-            quantity: Number(i.quantity || 1),
-            stock: typeof i.stock === "number" ? i.stock : 99,
-            imageUrl: i.imageUrl || "/images/products/dell-15.svg",
-          }));
+          const updatedFromServer: CartItem[] = data.data.items.map((i: any) => mapCartItem(i, 99));
           setItems(updatedFromServer);
           syncQtyInputs(updatedFromServer);
         }
@@ -308,15 +312,7 @@ export default function CartPage() {
       const cartData = cartRes.ok ? await cartRes.json().catch(() => null) : null;
       let latestItems = items;
       if (cartData?.success && Array.isArray(cartData?.data?.items)) {
-        latestItems = cartData.data.items.map((i: any) => ({
-          id: i.productId,
-          name: i.productName,
-          slug: i.productSlug || `product-${i.productId}`,
-          price: Number(i.unitPrice || 0),
-          quantity: Number(i.quantity || 1),
-          stock: typeof i.stock === "number" ? i.stock : 0,
-          imageUrl: i.imageUrl || "/images/products/dell-15.svg",
-        }));
+        latestItems = cartData.data.items.map((i: any) => mapCartItem(i, 0));
         setItems(latestItems);
         syncQtyInputs(latestItems);
       }
@@ -439,8 +435,22 @@ export default function CartPage() {
                         {item.name}
                       </Link>
                     </h3>
-                    <div className="text-xs font-black text-red-600 mt-1">
-                      {formatPrice(item.price)}
+                    <div className="flex items-center flex-wrap gap-1.5 mt-1">
+                      <span className="text-xs font-black text-red-600">
+                        {formatPrice(item.price)}
+                      </span>
+                      {item.originalPrice !== undefined && item.originalPrice > item.price && (
+                        <>
+                          <span className="text-[11px] text-gray-400 line-through">
+                            {formatPrice(item.originalPrice)}
+                          </span>
+                          {item.discountPercent !== undefined && item.discountPercent > 0 && (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200">
+                              {item.promotionName ? `${item.promotionName} ` : ""}-{item.discountPercent}%
+                            </span>
+                          )}
+                        </>
+                      )}
                     </div>
                     <div className="text-[11px] text-gray-400 mt-0.5">
                       Còn {item.stock} sản phẩm trong kho

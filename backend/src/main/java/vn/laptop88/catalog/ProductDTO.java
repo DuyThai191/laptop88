@@ -69,23 +69,13 @@ public class ProductDTO {
                 Collectors.toMap(ProductSpec::getName, ProductSpec::getValue, (v1, v2) -> v1)
         ) : Map.of());
 
-        // Kiểm tra xem sản phẩm có đang trong chiến dịch khuyến mãi hợp lệ nào không
-        if (p.getPromotions() != null && !p.getPromotions().isEmpty()) {
-            java.time.LocalDateTime now = java.time.LocalDateTime.now();
-            vn.laptop88.promotion.Promotion activePromo = p.getPromotions().stream()
-                    .filter(pr -> pr.getStartDate() != null && pr.getEndDate() != null
-                            && !now.isBefore(pr.getStartDate()) && !now.isAfter(pr.getEndDate()))
-                    .findFirst()
-                    .orElse(null);
-            if (activePromo != null) {
-                dto.setPromotionName(activePromo.getName());
-                dto.setPromotionDiscount(activePromo.getDiscountPercent());
-                if (p.getPrice() != null && activePromo.getDiscountPercent() != null) {
-                    BigDecimal rate = BigDecimal.valueOf(100 - activePromo.getDiscountPercent())
-                            .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
-                    dto.setPromotionalPrice(p.getPrice().multiply(rate).setScale(0, java.math.RoundingMode.HALF_UP));
-                }
-            }
+        // Áp dụng công thức tính giá sau khuyến mãi thống nhất (Asia/Ho_Chi_Minh, chọn mức giảm cao nhất)
+        vn.laptop88.promotion.PromotionPricing.ResolvedPrice pricing =
+                vn.laptop88.promotion.PromotionPricing.resolve(p);
+        if (pricing.hasPromotion()) {
+            dto.setPromotionName(pricing.promotionName());
+            dto.setPromotionDiscount(pricing.discountPercent());
+            dto.setPromotionalPrice(pricing.effectivePrice());
         }
 
         return dto;

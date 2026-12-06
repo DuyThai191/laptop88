@@ -60,6 +60,9 @@ public class CartDTO {
         private String productSlug;
         private String imageUrl;
         private BigDecimal unitPrice;
+        private BigDecimal originalPrice;
+        private Integer discountPercent;
+        private String promotionName;
         private Integer quantity;
         private Integer stock;
         private BigDecimal totalPrice;
@@ -94,6 +97,9 @@ public class CartDTO {
             private String productSlug;
             private String imageUrl;
             private BigDecimal unitPrice;
+            private BigDecimal originalPrice;
+            private Integer discountPercent;
+            private String promotionName;
             private Integer quantity;
             private Integer stock;
             private BigDecimal totalPrice;
@@ -128,6 +134,21 @@ public class CartDTO {
                 return this;
             }
 
+            public CartItemDTOBuilder originalPrice(BigDecimal originalPrice) {
+                this.originalPrice = originalPrice;
+                return this;
+            }
+
+            public CartItemDTOBuilder discountPercent(Integer discountPercent) {
+                this.discountPercent = discountPercent;
+                return this;
+            }
+
+            public CartItemDTOBuilder promotionName(String promotionName) {
+                this.promotionName = promotionName;
+                return this;
+            }
+
             public CartItemDTOBuilder quantity(Integer quantity) {
                 this.quantity = quantity;
                 return this;
@@ -154,7 +175,11 @@ public class CartDTO {
             }
 
             public CartItemDTO build() {
-                return new CartItemDTO(productId, productName, productSlug, imageUrl, unitPrice, quantity, stock, totalPrice, colorId, colorName);
+                CartItemDTO dto = new CartItemDTO(productId, productName, productSlug, imageUrl, unitPrice, quantity, stock, totalPrice, colorId, colorName);
+                dto.setOriginalPrice(originalPrice);
+                dto.setDiscountPercent(discountPercent);
+                dto.setPromotionName(promotionName);
+                return dto;
             }
         }
 
@@ -196,6 +221,30 @@ public class CartDTO {
 
         public void setUnitPrice(BigDecimal unitPrice) {
             this.unitPrice = unitPrice;
+        }
+
+        public BigDecimal getOriginalPrice() {
+            return originalPrice;
+        }
+
+        public void setOriginalPrice(BigDecimal originalPrice) {
+            this.originalPrice = originalPrice;
+        }
+
+        public Integer getDiscountPercent() {
+            return discountPercent;
+        }
+
+        public void setDiscountPercent(Integer discountPercent) {
+            this.discountPercent = discountPercent;
+        }
+
+        public String getPromotionName() {
+            return promotionName;
+        }
+
+        public void setPromotionName(String promotionName) {
+            this.promotionName = promotionName;
         }
 
         public Integer getQuantity() {

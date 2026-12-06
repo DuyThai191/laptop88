@@ -12,9 +12,10 @@ import {
   X,
   AlertCircle,
   RefreshCw,
-  ShoppingBag,
+  Eye,
 } from "lucide-react";
 import { Product } from "@/types";
+import { formatPrice } from "@/lib/utils";
 import {
   FieldErrors,
   FIELD_ERROR_CLASS,
@@ -28,6 +29,14 @@ import {
   validateRequiredText,
 } from "@/lib/validation";
 
+interface PromotionProductItem {
+  id: number;
+  name: string;
+  brand?: string;
+  price: number;
+  discountedPrice?: number;
+}
+
 interface PromotionItem {
   id: number;
   name: string;
@@ -37,22 +46,38 @@ interface PromotionItem {
   status: "ACTIVE" | "UPCOMING" | "EXPIRED";
   productsCount: number;
   productIds?: number[];
+  products?: PromotionProductItem[];
 }
+
+const formatLocalDateTimeInput = (date: Date, hours: number, minutes: number) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(hours)}:${pad(minutes)}`;
+};
+
+const getDefaultPromoDates = () => {
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+  return {
+    start: formatLocalDateTimeInput(now, 0, 0),
+    end: formatLocalDateTimeInput(end, 23, 59),
+  };
+};
 
 export default function AdminPromotionsPage() {
   const [promotions, setPromotions] = useState<PromotionItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [viewingPromo, setViewingPromo] = useState<PromotionItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // Form State
+  // Form State (tự động lấy giờ máy: hôm nay 00:00 -> 7 ngày sau 23:59)
   const [name, setName] = useState("");
   const [discountPercent, setDiscountPercent] = useState<string>("10");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [startDate, setStartDate] = useState("2026-11-15T00:00");
-  const [endDate, setEndDate] = useState("2026-11-30T23:59");
+  const [startDate, setStartDate] = useState(() => getDefaultPromoDates().start);
+  const [endDate, setEndDate] = useState(() => getDefaultPromoDates().end);
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
 
   const getAuthHeaders = () => {
@@ -105,14 +130,19 @@ export default function AdminPromotionsPage() {
     }
   };
 
-  const handleOpenCreateModal = () => {
+  const resetCreateForm = () => {
+    const defaults = getDefaultPromoDates();
     setName("");
     setDiscountPercent("10");
     setErrors({});
-    setStartDate("2026-11-15T00:00");
-    setEndDate("2026-11-30T23:59");
+    setStartDate(defaults.start);
+    setEndDate(defaults.end);
     setSelectedProductIds([]);
     setFormError("");
+  };
+
+  const handleOpenCreateModal = () => {
+    resetCreateForm();
     setIsModalOpen(true);
   };
 
@@ -172,7 +202,8 @@ export default function AdminPromotionsPage() {
 
       if (res.ok && resData?.success) {
         setIsModalOpen(false);
-        alert("Tạo chiến dịch khuyến mãi thành công vào CSDL!");
+        resetCreateForm();
+        alert("Tạo chiến dịch khuyến mãi thành công!");
         await fetchPromotions();
       } else {
         const errMsg =
@@ -290,7 +321,14 @@ export default function AdminPromotionsPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 font-semibold text-gray-800">
-                      {item.productsCount} sản phẩm
+                      <button
+                        type="button"
+                        onClick={() => setViewingPromo(item)}
+                        className="inline-flex items-center gap-1 text-gray-800 hover:text-red-600 hover:underline underline-offset-2 cursor-pointer transition-colors"
+                        title="Xem danh sách sản phẩm áp dụng"
+                      >
+                        <span>{item.productsCount} sản phẩm</span>
+                      </button>
                     </td>
                     <td className="py-3 px-4 text-gray-600">
                       <div className="flex items-center gap-1 text-[11px]">
@@ -321,13 +359,24 @@ export default function AdminPromotionsPage() {
                       )}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={() => handleDelete(item.id)}
-                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
-                        title="Xóa khuyến mãi"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setViewingPromo(item)}
+                          className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors cursor-pointer"
+                          title="Xem sản phẩm áp dụng"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                          title="Xóa khuyến mãi"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -507,6 +556,105 @@ export default function AdminPromotionsPage() {
           </div>
         </div>
       )}
+      {/* Modal: View Applied Products */}
+      {viewingPromo && (() => {
+        const appliedProducts: PromotionProductItem[] =
+          Array.isArray(viewingPromo.products) && viewingPromo.products.length > 0
+            ? viewingPromo.products
+            : (viewingPromo.productIds || [])
+                .map((pid) => products.find((p) => p.id === pid))
+                .filter((p): p is Product => Boolean(p))
+                .map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  brand: p.brand,
+                  price: p.price,
+                  discountedPrice: Math.round((p.price * (100 - viewingPromo.discountPercent)) / 100),
+                }));
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+            <div className="bg-white rounded-md max-w-2xl w-full border border-gray-200 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                <div className="min-w-0 pr-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-gray-900 truncate">
+                      {viewingPromo.name}
+                    </h3>
+                    <span className="shrink-0 px-2 py-0.5 rounded text-[11px] font-black bg-red-50 text-red-600 border border-red-200">
+                      -{viewingPromo.discountPercent}%
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-500 mt-0.5">
+                    {formatDate(viewingPromo.startDate)} — {formatDate(viewingPromo.endDate)} · {appliedProducts.length} sản phẩm áp dụng
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewingPromo(null)}
+                  className="text-gray-400 hover:text-gray-600 p-1 rounded cursor-pointer shrink-0"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="max-h-[65vh] overflow-y-auto">
+                {appliedProducts.length === 0 ? (
+                  <div className="py-10 px-5 text-center text-xs text-gray-500">
+                    Chiến dịch này chưa áp dụng cho sản phẩm nào.
+                  </div>
+                ) : (
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200 sticky top-0">
+                      <tr>
+                        <th className="py-2.5 px-4">Sản phẩm</th>
+                        <th className="py-2.5 px-4 text-right whitespace-nowrap">Giá niêm yết</th>
+                        <th className="py-2.5 px-4 text-right whitespace-nowrap">Giá sau giảm</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 text-gray-700">
+                      {appliedProducts.map((prod) => {
+                        const basePrice = Number(prod.price || 0);
+                        const discounted =
+                          prod.discountedPrice !== undefined && prod.discountedPrice !== null
+                            ? Number(prod.discountedPrice)
+                            : Math.round((basePrice * (100 - viewingPromo.discountPercent)) / 100);
+                        return (
+                          <tr key={prod.id} className="hover:bg-gray-50/70">
+                            <td className="py-2.5 px-4">
+                              <div className="font-semibold text-gray-900">{prod.name}</div>
+                              {prod.brand && (
+                                <div className="text-[11px] text-gray-400 mt-0.5">{prod.brand}</div>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-4 text-right text-gray-500 line-through whitespace-nowrap">
+                              {formatPrice(basePrice)}
+                            </td>
+                            <td className="py-2.5 px-4 text-right font-bold text-red-600 whitespace-nowrap">
+                              {formatPrice(discounted)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              <div className="px-5 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setViewingPromo(null)}
+                  className="px-4 py-1.5 border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 rounded text-xs font-semibold cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

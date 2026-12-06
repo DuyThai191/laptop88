@@ -255,7 +255,7 @@ export default async function ProductDetailPage({
                       {formatPrice(product.promotionalPrice || product.price)}
                     </span>
                     <span className="text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded">
-                      Tiết kiệm {formatPrice(product.price - (product.promotionalPrice || product.price))} từ CSDL Khuyến mãi
+                      Tiết kiệm {formatPrice(product.price - (product.promotionalPrice || product.price))}
                     </span>
                   </div>
                 </div>

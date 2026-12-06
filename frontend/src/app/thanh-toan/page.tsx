@@ -36,6 +36,9 @@ interface OrderCartItem {
   productName: string;
   quantity: number;
   unitPrice: number;
+  originalPrice?: number;
+  discountPercent?: number;
+  promotionName?: string;
   totalPrice: number;
   imageUrl?: string;
 }
@@ -683,8 +686,22 @@ export default function CheckoutPage() {
                       {item.productName}
                     </div>
                     <div className="text-[11px] text-gray-500">Số lượng: {item.quantity}</div>
-                    <div className="text-xs font-black text-red-600 mt-0.5">
-                      {formatPrice(item.unitPrice)}
+                    <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
+                      <span className="text-xs font-black text-red-600">
+                        {formatPrice(item.unitPrice)}
+                      </span>
+                      {item.originalPrice !== undefined && Number(item.originalPrice) > Number(item.unitPrice) && (
+                        <>
+                          <span className="text-[11px] text-gray-400 line-through">
+                            {formatPrice(Number(item.originalPrice))}
+                          </span>
+                          {item.discountPercent !== undefined && item.discountPercent > 0 && (
+                            <span className="text-[10px] font-bold px-1 py-0.5 rounded bg-red-50 text-red-600 border border-red-200">
+                              {item.promotionName ? `${item.promotionName} ` : ""}-{item.discountPercent}%
+                            </span>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

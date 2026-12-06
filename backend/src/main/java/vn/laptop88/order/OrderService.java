@@ -19,6 +19,7 @@ import vn.laptop88.payment.PaymentMethod;
 import vn.laptop88.payment.PaymentMethodRepository;
 import vn.laptop88.payment.PaymentTransaction;
 import vn.laptop88.payment.PaymentTransactionRepository;
+import vn.laptop88.promotion.PromotionPricing;
 import vn.laptop88.user.User;
 import vn.laptop88.user.UserRepository;
 
@@ -72,8 +73,10 @@ public class OrderService {
             throw new IllegalArgumentException("Giỏ hàng của bạn đang trống");
         }
 
-        // 1. Trừ tồn kho nguyên tử & tính tổng tiền lại từ DB
+        // 1. Trừ tồn kho nguyên tử & tính tổng tiền sau khuyến mãi từ DB
         BigDecimal totalAmount = BigDecimal.ZERO;
+        java.time.LocalDateTime pricingNow = PromotionPricing.nowVn();
+        Map<Long, BigDecimal> effectivePrices = new LinkedHashMap<>();
         for (CartItem item : cartItems) {
             Product product = item.getProduct();
             if (!"ACTIVE".equalsIgnoreCase(product.getStatus())) {
@@ -85,7 +88,9 @@ public class OrderService {
                 throw new IllegalStateException("Sản phẩm '" + product.getName() + "' không đủ số lượng tồn kho");
             }
 
-            BigDecimal itemTotal = product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+            BigDecimal effectivePrice = PromotionPricing.resolve(product, pricingNow).effectivePrice();
+            effectivePrices.put(product.getId(), effectivePrice);
+            BigDecimal itemTotal = effectivePrice.multiply(BigDecimal.valueOf(item.getQuantity()));
             totalAmount = totalAmount.add(itemTotal);
         }
 
@@ -109,12 +114,13 @@ public class OrderService {
         // 4. Lưu chi tiết đơn hàng (Snapshot tên và giá lúc mua)
         for (CartItem item : cartItems) {
             Product product = item.getProduct();
+            BigDecimal unitPrice = effectivePrices.getOrDefault(product.getId(), product.getPrice());
             OrderItem orderItem = new OrderItem(
                     savedOrder,
                     product,
                     product.getName(),
                     item.getQuantity(),
-                    product.getPrice(),
+                    unitPrice,
                     item.getColor()
             );
             savedOrder.getItems().add(orderItem);

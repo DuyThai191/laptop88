@@ -25,10 +25,9 @@ public class PromotionController {
     @GetMapping("/active")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<List<PromotionDTO>>> getActivePromotions() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = PromotionPricing.nowVn();
         List<Promotion> promotions = promotionRepository.findAllWithProducts().stream()
-                .filter(p -> p.getStartDate() != null && p.getEndDate() != null
-                        && !now.isBefore(p.getStartDate()) && !now.isAfter(p.getEndDate()))
+                .filter(p -> PromotionPricing.isActive(p, now))
                 .toList();
         List<PromotionDTO> dtoList = promotions.stream().map(PromotionDTO::fromEntity).toList();
         return ResponseEntity.ok(ApiResponse.ok(dtoList));

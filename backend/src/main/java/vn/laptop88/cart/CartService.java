@@ -9,6 +9,7 @@ import vn.laptop88.cart.dto.UpdateCartItemRequest;
 import vn.laptop88.catalog.Product;
 import vn.laptop88.catalog.ProductColor;
 import vn.laptop88.catalog.ProductRepository;
+import vn.laptop88.promotion.PromotionPricing;
 import vn.laptop88.user.User;
 import vn.laptop88.user.UserRepository;
 
@@ -85,6 +86,8 @@ public class CartService {
                     .orElseThrow(() -> new IllegalArgumentException("Màu sắc không hợp lệ cho sản phẩm này"));
         }
 
+        BigDecimal effectivePrice = PromotionPricing.resolve(product).effectivePrice();
+
         CartItem item = cartItemRepository.findByCartIdAndProductId(cart.getId(), product.getId())
                 .orElse(null);
 
@@ -112,14 +115,14 @@ public class CartService {
                 item.setQuantity(req.getQuantity());
                 item.setColor(color);
             }
-            item.setUnitPrice(product.getPrice());
+            item.setUnitPrice(effectivePrice);
             cartItemRepository.save(item);
         } else {
             if (req.getQuantity() > availableStock) {
                 throw new IllegalArgumentException(
                         "Số lượng vượt quá tồn kho hiện có (chỉ còn " + availableStock + " sản phẩm).");
             }
-            CartItem newItem = new CartItem(cart, product, req.getQuantity(), product.getPrice(), color);
+            CartItem newItem = new CartItem(cart, product, req.getQuantity(), effectivePrice, color);
             cartItemRepository.save(newItem);
         }
 
@@ -145,7 +148,7 @@ public class CartService {
 
         // Chỉ kiểm tra tồn kho khi bấm "Tiến hành đặt hàng" (validate-stock) và khi tạo đơn hàng (OrderService)
         item.setQuantity(req.getQuantity());
-        item.setUnitPrice(product.getPrice());
+        item.setUnitPrice(PromotionPricing.resolve(product).effectivePrice());
 
         if (req.getColorId() != null) {
             ProductColor color = product.getColors().stream()
@@ -223,10 +226,11 @@ public class CartService {
         List<CartDTO.CartItemDTO> dtoList = new ArrayList<>();
         for (CartItem item : items) {
             Product p = item.getProduct();
-            BigDecimal unitPrice = item.getUnitPrice() != null ? item.getUnitPrice() : p.getPrice();
+            PromotionPricing.ResolvedPrice pricing = PromotionPricing.resolve(p);
+            BigDecimal unitPrice = pricing.effectivePrice();
             BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
 
-            CartDTO.CartItemDTO dto = CartDTO.CartItemDTO.builder()
+            CartDTO.CartItemDTO.CartItemDTOBuilder builder = CartDTO.CartItemDTO.builder()
                     .productId(p.getId())
                     .productName(p.getName())
                     .productSlug(p.getSlug())
@@ -236,10 +240,15 @@ public class CartService {
                     .totalPrice(totalPrice)
                     .imageUrl(!p.getImages().isEmpty() ? p.getImages().get(0).getUrl() : null)
                     .colorId(item.getColor() != null ? item.getColor().getId() : null)
-                    .colorName(item.getColor() != null ? item.getColor().getName() : null)
-                    .build();
+                    .colorName(item.getColor() != null ? item.getColor().getName() : null);
 
-            dtoList.add(dto);
+            if (pricing.hasPromotion()) {
+                builder.originalPrice(pricing.basePrice())
+                        .discountPercent(pricing.discountPercent())
+                        .promotionName(pricing.promotionName());
+            }
+
+            dtoList.add(builder.build());
         }
         return new CartDTO(dtoList);
     }

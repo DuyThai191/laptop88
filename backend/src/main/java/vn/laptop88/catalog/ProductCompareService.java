@@ -8,6 +8,7 @@ import vn.laptop88.catalog.dto.CompareSpecRowDTO;
 import vn.laptop88.catalog.dto.CompareSuggestionDTO;
 import vn.laptop88.catalog.dto.ProductCompareResponseDTO;
 import vn.laptop88.promotion.Promotion;
+import vn.laptop88.promotion.PromotionPricing;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -164,8 +165,8 @@ public class ProductCompareService {
     }
 
     private CompareProductDTO toCompareProductDTO(Product p, CompareGroupResolver.CompareGroup group) {
-        Promotion activePromo = findBestActivePromotion(p);
-        BigDecimal effectivePrice = resolveEffectivePrice(p.getPrice(), activePromo);
+        PromotionPricing.ResolvedPrice pricing = PromotionPricing.resolve(p);
+        BigDecimal effectivePrice = pricing.effectivePrice();
         List<String> images = p.getImages() != null
                 ? p.getImages().stream().map(ProductImage::getUrl).toList()
                 : List.of();
@@ -176,11 +177,11 @@ public class ProductCompareService {
         dto.setSlug(p.getSlug());
         dto.setBrand(p.getBrand());
         dto.setOriginalPrice(p.getOriginalPrice());
-        dto.setBasePrice(p.getPrice());
+        dto.setBasePrice(pricing.basePrice());
         dto.setPrice(effectivePrice);
-        if (activePromo != null) {
-            dto.setPromotionName(activePromo.getName());
-            dto.setPromotionDiscount(activePromo.getDiscountPercent());
+        if (pricing.hasPromotion()) {
+            dto.setPromotionName(pricing.promotionName());
+            dto.setPromotionDiscount(pricing.discountPercent());
         }
         dto.setStock(p.getStock() != null ? p.getStock() : 0);
         dto.setStatus(p.getStatus() != null ? p.getStatus() : "HIDDEN");
@@ -195,16 +196,7 @@ public class ProductCompareService {
     }
 
     private Promotion findBestActivePromotion(Product p) {
-        if (p.getPromotions() == null || p.getPromotions().isEmpty()) {
-            return null;
-        }
-        LocalDateTime now = LocalDateTime.now();
-        return p.getPromotions().stream()
-                .filter(pr -> pr.getStartDate() != null && pr.getEndDate() != null
-                        && !now.isBefore(pr.getStartDate()) && !now.isAfter(pr.getEndDate())
-                        && pr.getDiscountPercent() != null && pr.getDiscountPercent() > 0)
-                .max(Comparator.comparingInt(Promotion::getDiscountPercent))
-                .orElse(null);
+        return PromotionPricing.findBestActivePromotion(p);
     }
 
     private BigDecimal resolveEffectivePrice(BigDecimal basePrice, Promotion activePromo) {
@@ -214,9 +206,7 @@ public class ProductCompareService {
         if (activePromo == null || activePromo.getDiscountPercent() == null) {
             return basePrice;
         }
-        return basePrice
-                .multiply(BigDecimal.valueOf(100 - activePromo.getDiscountPercent()))
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN);
+        return PromotionPricing.calculateDiscountedPrice(basePrice, activePromo.getDiscountPercent());
     }
 
     private String stripHtmlToPlainText(String raw) {
