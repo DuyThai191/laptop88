@@ -88,7 +88,13 @@ export default function AddToCartActions({
         return;
       }
 
-      // 2. Gọi API thêm sản phẩm vào giỏ hàng
+      // 2. Nếu bấm "Mua ngay": chuyển thẳng sang /thanh-toan kèm productId & quantity (KHÔNG thêm vào giỏ hàng)
+      if (redirectCheckout) {
+        router.push(`/thanh-toan?buyNow=1&productId=${productId}&quantity=${quantity}`);
+        return;
+      }
+
+      // 3. Nếu bấm "Thêm giỏ": gọi API thêm sản phẩm vào giỏ hàng
       const res = await fetch("/api/cart/items", {
         method: "POST",
         headers: {
@@ -110,12 +116,8 @@ export default function AddToCartActions({
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
         window.dispatchEvent(new Event("cart-updated"));
-        if (redirectCheckout) {
-          router.push("/thanh-toan");
-        } else {
-          setAdded(true);
-          setTimeout(() => setAdded(false), 2000);
-        }
+        setAdded(true);
+        setTimeout(() => setAdded(false), 2000);
       } else {
         setActionError(
           data?.message ||

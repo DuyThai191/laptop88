@@ -11,6 +11,7 @@ import vn.laptop88.cart.CartItem;
 import vn.laptop88.cart.CartItemRepository;
 import vn.laptop88.cart.CartRepository;
 import vn.laptop88.catalog.Product;
+import vn.laptop88.catalog.ProductColor;
 import vn.laptop88.catalog.ProductRepository;
 import vn.laptop88.order.dto.CreateOrderRequest;
 import vn.laptop88.order.dto.OrderDTO;
@@ -60,37 +61,65 @@ public class OrderService {
         this.paymentTransactionRepository = paymentTransactionRepository;
     }
 
+    private record LineItemSpec(Product product, int quantity, ProductColor color) {}
+
     @Transactional
     public OrderDTO createOrder(Long userId, CreateOrderRequest req) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
 
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giỏ hàng của bạn"));
+        boolean isDirectBuyNow = req.getItems() != null && !req.getItems().isEmpty();
+        Cart cart = null;
+        List<LineItemSpec> lineItems = new ArrayList<>();
 
-        List<CartItem> cartItems = cartItemRepository.findByCartId(cart.getId());
-        if (cartItems.isEmpty()) {
-            throw new IllegalArgumentException("Giỏ hàng của bạn đang trống");
+        if (isDirectBuyNow) {
+            // Luồng Mua ngay: chỉ lấy đúng sản phẩm truyền lên, KHÔNG động vào giỏ hàng
+            for (CreateOrderRequest.BuyNowItem buyItem : req.getItems()) {
+                Product product = productRepository.findById(buyItem.getProductId())
+                        .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm với mã " + buyItem.getProductId()));
+                int qty = buyItem.getQuantity() != null ? buyItem.getQuantity() : 1;
+                ProductColor resolvedColor = null;
+                if (buyItem.getColor() != null && !buyItem.getColor().trim().isEmpty() && product.getColors() != null) {
+                    String wanted = buyItem.getColor().trim();
+                    resolvedColor = product.getColors().stream()
+                            .filter(c -> c.getName() != null && c.getName().equalsIgnoreCase(wanted))
+                            .findFirst()
+                            .orElse(null);
+                }
+                lineItems.add(new LineItemSpec(product, qty, resolvedColor));
+            }
+        } else {
+            // Luồng thanh toán từ giỏ hàng thông thường
+            cart = cartRepository.findByUserId(userId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giỏ hàng của bạn"));
+
+            List<CartItem> cartItems = cartItemRepository.findByCartId(cart.getId());
+            if (cartItems.isEmpty()) {
+                throw new IllegalArgumentException("Giỏ hàng của bạn đang trống");
+            }
+            for (CartItem item : cartItems) {
+                lineItems.add(new LineItemSpec(item.getProduct(), item.getQuantity(), item.getColor()));
+            }
         }
 
         // 1. Trừ tồn kho nguyên tử & tính tổng tiền sau khuyến mãi từ DB
         BigDecimal totalAmount = BigDecimal.ZERO;
         java.time.LocalDateTime pricingNow = PromotionPricing.nowVn();
         Map<Long, BigDecimal> effectivePrices = new LinkedHashMap<>();
-        for (CartItem item : cartItems) {
-            Product product = item.getProduct();
+        for (LineItemSpec item : lineItems) {
+            Product product = item.product();
             if (!"ACTIVE".equalsIgnoreCase(product.getStatus())) {
                 throw new IllegalStateException("Sản phẩm " + product.getName() + " hiện không mở bán");
             }
 
-            int reserved = productRepository.reserveStock(product.getId(), item.getQuantity());
+            int reserved = productRepository.reserveStock(product.getId(), item.quantity());
             if (reserved == 0) {
                 throw new IllegalStateException("Sản phẩm '" + product.getName() + "' không đủ số lượng tồn kho");
             }
 
             BigDecimal effectivePrice = PromotionPricing.resolve(product, pricingNow).effectivePrice();
             effectivePrices.put(product.getId(), effectivePrice);
-            BigDecimal itemTotal = effectivePrice.multiply(BigDecimal.valueOf(item.getQuantity()));
+            BigDecimal itemTotal = effectivePrice.multiply(BigDecimal.valueOf(item.quantity()));
             totalAmount = totalAmount.add(itemTotal);
         }
 
@@ -112,16 +141,16 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
 
         // 4. Lưu chi tiết đơn hàng (Snapshot tên và giá lúc mua)
-        for (CartItem item : cartItems) {
-            Product product = item.getProduct();
+        for (LineItemSpec item : lineItems) {
+            Product product = item.product();
             BigDecimal unitPrice = effectivePrices.getOrDefault(product.getId(), product.getPrice());
             OrderItem orderItem = new OrderItem(
                     savedOrder,
                     product,
                     product.getName(),
-                    item.getQuantity(),
+                    item.quantity(),
                     unitPrice,
-                    item.getColor()
+                    item.color()
             );
             savedOrder.getItems().add(orderItem);
         }
@@ -143,8 +172,10 @@ public class OrderService {
         paymentTransactionRepository.save(transaction);
         savedOrder.getTransactions().add(transaction);
 
-        // 6. Xóa giỏ hàng
-        cartItemRepository.deleteByCartId(cart.getId());
+        // 6. Chỉ xóa giỏ hàng khi đặt hàng từ giỏ hàng (Mua ngay giữ nguyên giỏ hàng hiện có)
+        if (!isDirectBuyNow && cart != null) {
+            cartItemRepository.deleteByCartId(cart.getId());
+        }
 
         return OrderDTO.fromEntity(savedOrder);
     }

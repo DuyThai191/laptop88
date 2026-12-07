@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { MessageSquare, X, Send, Bot, User, Sparkles, RefreshCw, RotateCcw, Database } from "lucide-react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import { MessageSquare, X, Send, Bot, User, Sparkles, RefreshCw, RotateCcw, Laptop, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { formatPrice } from "@/lib/utils";
 
@@ -36,6 +36,86 @@ const DEFAULT_WELCOME_MESSAGE: Message = {
     "Xin chào quý khách! Em là Trợ lý tư vấn AI của Laptop88. Em có thể giúp quý khách tìm máy theo ngân sách, cấu hình (CPU, RAM, card đồ họa) hoặc giải đáp chính sách bảo hành, đổi trả. Quý khách đang quan tâm dòng máy nào ạ?",
 };
 
+function renderInlineBold(text: string, isUser: boolean): ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong
+          key={i}
+          className={isUser ? "font-semibold" : "font-semibold text-gray-900"}
+        >
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function renderFormattedMessage(content: string, isUser: boolean): ReactNode {
+  const lines = content.split("\n");
+  return (
+    <div className="space-y-1.5 leading-relaxed break-words">
+      {lines.map((rawLine, idx) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          return <div key={idx} className="h-0.5" />;
+        }
+        if (/^-{3,}$/.test(trimmed)) {
+          return <hr key={idx} className="my-1.5 border-gray-200" />;
+        }
+        const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+        if (headingMatch) {
+          return (
+            <div
+              key={idx}
+              className={`font-bold text-[12px] pt-1 ${
+                isUser ? "text-white" : "text-gray-900"
+              }`}
+            >
+              {renderInlineBold(headingMatch[1], isUser)}
+            </div>
+          );
+        }
+        const bulletMatch = rawLine.match(/^(\s*)(?:[-*•])\s+(.+)$/);
+        if (bulletMatch) {
+          const isSub = bulletMatch[1].length >= 2;
+          return (
+            <div
+              key={idx}
+              className={`flex items-start gap-1.5 ${isSub ? "pl-3" : "pl-0.5"}`}
+            >
+              <span
+                className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isUser ? "bg-white/80" : isSub ? "bg-gray-400" : "bg-[#ce181e]"
+                }`}
+              />
+              <span className="flex-1">{renderInlineBold(bulletMatch[2], isUser)}</span>
+            </div>
+          );
+        }
+        const numberedMatch = trimmed.match(/^(\d+\.)\s+(.+)$/);
+        if (numberedMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-1.5 pt-0.5">
+              <span
+                className={`font-bold shrink-0 ${
+                  isUser ? "text-white" : "text-[#ce181e]"
+                }`}
+              >
+                {numberedMatch[1]}
+              </span>
+              <span className="flex-1">{renderInlineBold(numberedMatch[2], isUser)}</span>
+            </div>
+          );
+        }
+        return <div key={idx}>{renderInlineBold(trimmed, isUser)}</div>;
+      })}
+    </div>
+  );
+}
+
 export default function ChatWidget() {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -44,6 +124,7 @@ export default function ChatWidget() {
   const [isRestoring, setIsRestoring] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([DEFAULT_WELCOME_MESSAGE]);
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -193,6 +274,15 @@ export default function ChatWidget() {
       content: text,
     };
 
+    // Đóng gói tối đa 5 tin nhắn gần nhất làm bộ nhớ ngữ cảnh hội thoại
+    const historyPayload = messages
+      .filter((m) => m.id !== "welcome" && m.content)
+      .slice(-5)
+      .map((m) => ({
+        role: m.role === "user" ? "user" : "assistant",
+        content: m.content,
+      }));
+
     setMessages((prev) => [...prev, userMessage]);
     if (!textToSend) setInput("");
     setIsLoading(true);
@@ -200,7 +290,7 @@ export default function ChatWidget() {
     try {
       const uid = getLoggedInUserId();
 
-      // Gửi tin nhắn tới Chatbot service qua Next.js rewrite (/api/chat)
+      // Gửi tin nhắn tới Chatbot service kèm lịch sử ngữ cảnh
       const res = await fetch("/api/chat/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -208,6 +298,7 @@ export default function ChatWidget() {
           sessionId: uid ? sessionId : undefined,
           userId: uid || undefined,
           message: text,
+          history: historyPayload,
         }),
       });
 
@@ -230,7 +321,8 @@ export default function ChatWidget() {
           products: data.products || data.data?.products || [],
         },
       ]);
-    } catch {
+    } catch (err) {
+      console.error("[ChatWidget] Lỗi kết nối Chatbot:", err);
       // Phản hồi khi mất kết nối đến chatbot service
       setTimeout(() => {
         setMessages((prev) => [
@@ -277,16 +369,16 @@ export default function ChatWidget() {
                 <Bot className="w-4 h-4 text-white" />
               </div>
               <div>
-                <div className="text-xs font-bold leading-tight flex items-center gap-1.5">
-                  <span>Trợ lý tư vấn Laptop88</span>
-                  <span className="w-2 h-2 rounded-full bg-green-400 inline-block" />
+                <div className="text-xs font-bold leading-tight">
+                  Trợ lý tư vấn Laptop88
                 </div>
-                <div className="text-[10px] text-white/80 flex items-center gap-1 mt-0.5">
-                  <Database className="w-2.5 h-2.5 inline text-green-300" />
-                  <span>Đồng bộ CSDL MySQL</span>
-                  {sessionId && (
-                    <span className="opacity-75">#{sessionId}</span>
-                  )}
+                <div className="text-[10px] text-white/90 flex items-center gap-1.5 mt-0.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full inline-block ${
+                      isLoading ? "bg-amber-300 animate-pulse" : "bg-green-400"
+                    }`}
+                  />
+                  <span>{isLoading ? "Đang soạn tin..." : "Đang hoạt động"}</span>
                 </div>
               </div>
             </div>
@@ -339,21 +431,36 @@ export default function ChatWidget() {
                       : "bg-white border border-gray-200 text-gray-800 shadow-xs"
                   }`}
                 >
-                  <div className="whitespace-pre-line">{m.content}</div>
+                  {renderFormattedMessage(m.content, m.role === "user")}
 
                   {/* Recommended Products Cards */}
                   {m.products && m.products.length > 0 && (
-                    <div className="mt-2.5 space-y-2 border-t border-gray-100 pt-2">
+                    <div className="mt-2.5 space-y-2 border-t border-gray-100 pt-2.5">
                       <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                        Sản phẩm đề xuất:
+                        Sản phẩm đề xuất
                       </div>
                       {m.products.map((prod) => (
-                        <div
+                        <Link
                           key={prod.id}
-                          className="bg-gray-50 border border-gray-200 rounded p-2 flex items-center justify-between gap-2 hover:border-red-300 transition-colors"
+                          href={`/laptop/${prod.slug}`}
+                          className="group bg-gray-50 hover:bg-white border border-gray-200 hover:border-[#ce181e]/60 rounded-md p-2 flex items-center gap-2.5 transition-all"
                         >
+                          <div className="w-14 h-14 rounded-md bg-white border border-gray-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                            {prod.imageUrl && !failedImages[prod.id] ? (
+                              <img
+                                src={prod.imageUrl}
+                                alt={prod.name}
+                                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-150"
+                                onError={() =>
+                                  setFailedImages((prev) => ({ ...prev, [prod.id]: true }))
+                                }
+                              />
+                            ) : (
+                              <Laptop className="w-6 h-6 text-gray-300" />
+                            )}
+                          </div>
                           <div className="flex-1 min-w-0">
-                            <div className="font-semibold text-gray-900 truncate text-[11px]">
+                            <div className="font-semibold text-gray-900 group-hover:text-[#ce181e] transition-colors text-[11px] leading-snug line-clamp-2">
                               {prod.name}
                             </div>
                             {prod.specs && (
@@ -361,17 +468,17 @@ export default function ChatWidget() {
                                 {prod.specs}
                               </div>
                             )}
-                            <div className="text-red-600 font-bold text-xs mt-0.5">
-                              {formatPrice(prod.price)}
+                            <div className="flex items-center justify-between gap-2 mt-1">
+                              <span className="text-[#ce181e] font-bold text-xs">
+                                {formatPrice(prod.price)}
+                              </span>
+                              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-gray-600 group-hover:text-[#ce181e] shrink-0 transition-colors">
+                                Xem chi tiết
+                                <ArrowRight className="w-3 h-3" />
+                              </span>
                             </div>
                           </div>
-                          <Link
-                            href={`/laptop/${prod.slug}`}
-                            className="px-2.5 py-1 bg-white border border-gray-300 rounded text-[10px] font-semibold text-gray-700 hover:text-white hover:bg-[#ce181e] hover:border-[#ce181e] shrink-0 transition-all shadow-xs"
-                          >
-                            Xem chi tiết
-                          </Link>
-                        </div>
+                        </Link>
                       ))}
                     </div>
                   )}
@@ -386,9 +493,20 @@ export default function ChatWidget() {
             ))}
 
             {isLoading && (
-              <div className="flex items-center gap-2 text-gray-400 text-xs italic">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-red-600" />
-                <span>Laptop88 đang tìm kiếm sản phẩm phù hợp...</span>
+              <div className="flex gap-2.5 justify-start">
+                <div className="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <Bot className="w-3.5 h-3.5" />
+                </div>
+                <div className="bg-white border border-gray-200 rounded-md px-3 py-2 shadow-xs flex items-center gap-2 text-gray-500">
+                  <div className="flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ce181e] animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ce181e] animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ce181e] animate-bounce" />
+                  </div>
+                  <span className="text-[11px] font-medium text-gray-600">
+                    Trợ lý đang phản hồi...
+                  </span>
+                </div>
               </div>
             )}
 

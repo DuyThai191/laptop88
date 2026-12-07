@@ -71,15 +71,29 @@ export default function CheckoutPage() {
   const [cartItems, setCartItems] = useState<OrderCartItem[]>([]);
   const [totalAmount, setTotalAmount] = useState<number>(0);
   const [authChecked, setAuthChecked] = useState(false);
+  const [buyNowTarget, setBuyNowTarget] = useState<{ productId: number; quantity: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
+    const search = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const isBuyNow = search?.get("buyNow") === "1";
+    const rawProductId = Number(search?.get("productId") || 0);
+    const rawQuantity = Math.max(1, Number(search?.get("quantity") || 1));
+    const buyNowParams =
+      isBuyNow && Number.isFinite(rawProductId) && rawProductId > 0
+        ? { productId: rawProductId, quantity: rawQuantity }
+        : null;
+
+    setBuyNowTarget(buyNowParams);
+
     const loadCheckoutData = async () => {
       try {
-        const [userRes, cartRes, latestOrderRes] = await Promise.all([
+        const [userRes, itemsRes, latestOrderRes] = await Promise.all([
           apiClient.get("/users/me"),
-          apiClient.get("/cart"),
+          buyNowParams
+            ? apiClient.get(`/products/${buyNowParams.productId}`)
+            : apiClient.get("/cart"),
           apiClient.get("/orders?page=0&size=1").catch(() => null),
         ]);
 
@@ -127,9 +141,48 @@ export default function CheckoutPage() {
           setNewAddress("");
         }
 
-        if (cartRes?.success && cartRes?.data?.items) {
-          setCartItems(cartRes.data.items);
-          setTotalAmount(Number(cartRes.data.totalAmount || 0));
+        if (buyNowParams) {
+          const prod = itemsRes?.success ? itemsRes?.data : null;
+          if (prod && prod.id) {
+            const stock = typeof prod.stock === "number" ? prod.stock : buyNowParams.quantity;
+            if (stock <= 0 || (prod.status && String(prod.status).toUpperCase() !== "ACTIVE")) {
+              setCartItems([]);
+              setTotalAmount(0);
+              setErrorMessage("Sản phẩm hiện đã hết hàng hoặc ngừng kinh doanh.");
+            } else {
+              const safeQty = Math.min(buyNowParams.quantity, stock);
+              if (safeQty !== buyNowParams.quantity) {
+                setBuyNowTarget({ productId: buyNowParams.productId, quantity: safeQty });
+              }
+              const basePrice = Number(prod.price || 0);
+              const promoPrice = prod.promotionalPrice != null ? Number(prod.promotionalPrice) : null;
+              const hasPromo = promoPrice !== null && promoPrice > 0 && promoPrice < basePrice;
+              const unitPrice = hasPromo ? promoPrice : basePrice;
+              const originalPrice = hasPromo ? basePrice : Number(prod.originalPrice || basePrice);
+              const lineTotal = unitPrice * safeQty;
+              setCartItems([
+                {
+                  productId: Number(prod.id),
+                  productName: prod.name || "Sản phẩm",
+                  quantity: safeQty,
+                  unitPrice,
+                  originalPrice,
+                  discountPercent: hasPromo ? Number(prod.promotionDiscount || 0) : undefined,
+                  promotionName: hasPromo ? prod.promotionName : undefined,
+                  totalPrice: lineTotal,
+                  imageUrl: Array.isArray(prod.images) && prod.images.length > 0 ? prod.images[0] : undefined,
+                },
+              ]);
+              setTotalAmount(lineTotal);
+            }
+          } else {
+            setCartItems([]);
+            setTotalAmount(0);
+            setErrorMessage("Không tìm thấy thông tin sản phẩm bạn chọn mua ngay.");
+          }
+        } else if (itemsRes?.success && itemsRes?.data?.items) {
+          setCartItems(itemsRes.data.items);
+          setTotalAmount(Number(itemsRes.data.totalAmount || 0));
         }
 
         setAuthChecked(true);
@@ -140,7 +193,11 @@ export default function CheckoutPage() {
           localStorage.removeItem("access_token");
           localStorage.removeItem("user");
           setCartItems([]);
-          window.location.replace("/dang-nhap?redirect=/thanh-toan");
+          const currentTarget =
+            typeof window !== "undefined"
+              ? `${window.location.pathname}${window.location.search}`
+              : "/thanh-toan";
+          window.location.replace(`/dang-nhap?redirect=${encodeURIComponent(currentTarget)}`);
           return;
         }
         setAuthChecked(true);
@@ -201,11 +258,20 @@ export default function CheckoutPage() {
       const customerInfo = `${activeFullName.trim()} - ${activePhone.trim()} - ${activeAddress.trim()}`;
 
       // Bước 1: Gọi POST /api/orders để tạo đơn hàng PENDING
-      const orderRes: any = await apiClient.post("/orders", {
+      const orderPayload: Record<string, any> = {
         customerInfo,
         note: note.trim(),
         paymentMethod,
-      });
+      };
+      if (buyNowTarget) {
+        orderPayload.items = [
+          {
+            productId: buyNowTarget.productId,
+            quantity: buyNowTarget.quantity,
+          },
+        ];
+      }
+      const orderRes: any = await apiClient.post("/orders", orderPayload);
 
       const orderData: OrderDTO = orderRes?.data;
       const createdCode = orderData?.code;
@@ -216,8 +282,10 @@ export default function CheckoutPage() {
 
       setOrderCode(createdCode);
       setCreatedOrder(orderData);
-      // Backend đã xóa giỏ hàng sau khi tạo đơn, đồng bộ lại badge giỏ hàng trên Header
-      window.dispatchEvent(new Event("cart-updated"));
+      // Chỉ đồng bộ badge giỏ hàng khi đặt hàng từ giỏ hàng (Mua ngay không làm thay đổi giỏ hàng)
+      if (!buyNowTarget) {
+        window.dispatchEvent(new Event("cart-updated"));
+      }
 
       // Màn hình 1: Hiển thị "Đặt hàng thành công" (không redirect ngay sang SePay)
       setIsSuccess(true);

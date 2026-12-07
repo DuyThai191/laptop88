@@ -2,8 +2,9 @@ import uuid
 from typing import Optional, List
 from datetime import datetime
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Body
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from app.core.config import settings
 from app.db import init_db, get_db_session, CuocHoiThoai, TinNhan
@@ -101,13 +102,21 @@ async def get_chat_history(sessionId: Optional[str] = Query(None), userId: Optio
             "messages": message_list
         }
 
+class NewChatRequest(BaseModel):
+    userId: Optional[int] = None
+
 @app.post("/api/chat/new")
-async def create_new_chat(userId: Optional[int] = None):
+async def create_new_chat(
+    userId: Optional[int] = Query(None),
+    body: Optional[NewChatRequest] = Body(None)
+):
     """
     Tạo một cuộc hội thoại mới sạch sẽ cho khách hàng trong MySQL.
+    Hỗ trợ cả JSON body { userId } (từ ChatWidget) lẫn query param ?userId=.
     Nếu là khách vãng lai, cấp sessionId tạm thời dạng UUID, không ghi CSDL.
     """
-    if not userId:
+    resolved_user_id = userId if userId is not None else (body.userId if body else None)
+    if not resolved_user_id:
         return {"success": True, "sessionId": str(uuid.uuid4()), "conversationId": None}
 
     with get_db_session() as session:
@@ -115,7 +124,7 @@ async def create_new_chat(userId: Optional[int] = None):
             return {"success": True, "sessionId": str(uuid.uuid4())}
 
         conv = CuocHoiThoai(
-            maKH=userId,
+            maKH=resolved_user_id,
             tieuDe="Tư vấn laptop " + datetime.now().strftime("%d/%m %H:%M"),
             trangThai="ACTIVE",
             thoiGianTao=datetime.now(),

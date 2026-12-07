@@ -1,12 +1,13 @@
 import os
 import re
-import json
 import uuid
 import httpx
-from typing import List, Optional, Tuple
+import asyncio
+import time
+import traceback
+from typing import List, Optional, Any, Dict
 from datetime import datetime
 from pydantic import BaseModel
-from fastapi import HTTPException
 
 from app.core.config import settings
 from app.db import get_db_session, CuocHoiThoai, TinNhan
@@ -15,10 +16,15 @@ from app.db import get_db_session, CuocHoiThoai, TinNhan
 # 1. DATA SCHEMAS
 # ==============================================================================
 
+class HistoryMessage(BaseModel):
+    role: Optional[str] = "user"
+    content: Optional[str] = ""
+
 class ChatRequest(BaseModel):
     sessionId: Optional[str] = None
     userId: Optional[int] = None
     message: str
+    history: Optional[List[Any]] = None
 
 class ProductCard(BaseModel):
     id: int
@@ -36,66 +42,46 @@ class ChatResponse(BaseModel):
     products: List[ProductCard] = []
 
 # ==============================================================================
-# 2. INTENT & KEYWORD RECOGNITION (NLP LOGIC)
+# 2. GUARDRAILS & KNOWLEDGE BASE HELPERS
 # ==============================================================================
 
 KNOWLEDGE_DIR = os.path.join(os.path.dirname(__file__), "knowledge")
 
-def search_policy_in_files(query: str) -> Optional[str]:
-    """
-    Đọc tài liệu chính sách tại knowledge/ nếu câu hỏi có liên quan đến bảo hành, đổi trả, sửa chữa.
-    """
-    query_lower = query.lower()
+POLICY_FILE_MAP = {
+    "doi_tra": os.path.join(KNOWLEDGE_DIR, "doi_tra.md"),
+    "bao_hanh": os.path.join(KNOWLEDGE_DIR, "bao_hanh.md"),
+    "sua_chua": os.path.join(KNOWLEDGE_DIR, "sua_chua.md"),
+}
+
+def read_policy_doc(topic: str = "all") -> str:
+    """Đọc nội dung tài liệu chính sách từ thư mục knowledge/ theo chủ đề."""
     if not os.path.exists(KNOWLEDGE_DIR):
-        return None
-    for filename in os.listdir(KNOWLEDGE_DIR):
-        if filename.endswith(".md"):
-            filepath = os.path.join(KNOWLEDGE_DIR, filename)
+        return "Không tìm thấy tài liệu chính sách."
+
+    t = (topic or "all").strip().lower()
+    if t in POLICY_FILE_MAP:
+        targets = [POLICY_FILE_MAP[t]]
+    elif any(k in t for k in ["doi", "đổi", "tra", "trả", "hoan", "hoàn"]):
+        targets = [POLICY_FILE_MAP["doi_tra"]]
+    elif any(k in t for k in ["sua", "sửa", "ve sinh", "vệ sinh", "bao duong", "bảo dưỡng"]):
+        targets = [POLICY_FILE_MAP["sua_chua"]]
+    elif any(k in t for k in ["bao hanh", "bảo hành", "tem"]):
+        targets = [POLICY_FILE_MAP["bao_hanh"]]
+    else:
+        targets = list(POLICY_FILE_MAP.values())
+
+    contents = []
+    for fpath in targets:
+        if os.path.exists(fpath):
             try:
-                with open(filepath, "r", encoding="utf-8") as f:
-                    content = f.read()
-                    if any(k in query_lower for k in ["bảo hành", "bảo dưỡng", "sửa chữa", "đổi trả", "hoàn tiền", "giao hàng", "vệ sinh"]):
-                        return content[:1500]
+                with open(fpath, "r", encoding="utf-8") as f:
+                    contents.append(f.read().strip())
             except Exception:
                 pass
-    return None
-
-def is_irrelevant_question(query: str) -> bool:
-    """
-    Kiểm tra xem câu hỏi có thuộc phạm vi sản phẩm máy tính / linh kiện / dịch vụ hay không.
-    """
-    q = query.lower().strip()
-    laptop_keywords = [
-        "laptop", "máy tính", "may tinh", "pc", "màn hình", "man hinh", "bàn phím", "chuột",
-        "cpu", "ram", "gpu", "card", "vga", "ssd", "ổ cứng", "o cung", "intel", "amd", "ryzen",
-        "core i3", "core i5", "core i7", "core i9", "rtx", "gtx", "radeon", "oled", "144hz", "fps",
-        "dell", "hp", "lenovo", "asus", "msi", "acer", "macbook", "apple", "thinkpad", "loq", "nitro", "tuf", "rog", "victus",
-        "gaming", "văn phòng", "van phong", "sinh viên", "học sinh", "đồ họa", "do hoa", "lập trình", "lap trinh",
-        "giá", "gia", "tiền", "tien", "triệu", "trieu", "mua", "tư vấn", "tu van", "khuyên", "gợi ý", "goi y", "nào tốt",
-        "bảo hành", "bao hanh", "đổi trả", "doi tra", "sửa chữa", "sua chua", "vệ sinh", "ve sinh", "laptop88", "cửa hàng"
-    ]
-    has_laptop_intent = any(k in q for k in laptop_keywords)
-    
-    irrelevant_keywords = [
-        "thời tiết", "thoi tiet", "nấu ăn", "nau an", "món ăn", "mon an", "bóng đá", "bong da",
-        "chính trị", "chinh tri", "bài thơ", "bai tho", "tập làm văn", "tình yêu", "tinh yeu",
-        "chiêm tinh", "tử vi", "xổ số", "xo so", "bói", "quần áo", "giày dép", "du lịch"
-    ]
-    has_irrelevant_intent = any(k in q for k in irrelevant_keywords)
-    
-    if has_irrelevant_intent and not has_laptop_intent:
-        return True
-    
-    # Câu dài trên 3 từ nhưng không có bất kỳ từ khóa nào về công nghệ/laptop/cửa hàng
-    if len(q.split()) > 3 and not has_laptop_intent:
-        return True
-
-    return False
+    return "\n\n---\n\n".join(contents) if contents else "Chưa có tài liệu cho chủ đề này."
 
 def is_order_or_account_request(query: str) -> bool:
-    """
-    Nhận diện các yêu cầu thao tác đơn hàng, giao vận hoặc thanh toán để điều hướng hỗ trợ.
-    """
+    """Nhận diện các yêu cầu thao tác đơn hàng, giao vận hoặc thanh toán để điều hướng hỗ trợ."""
     q = query.lower()
     order_keywords = [
         "tra cứu đơn", "tra cuu don", "đơn hàng của tôi", "tình trạng đơn",
@@ -103,205 +89,39 @@ def is_order_or_account_request(query: str) -> bool:
     ]
     return any(k in q for k in order_keywords)
 
-def needs_product_cards(message: str) -> bool:
+def is_irrelevant_question(query: str, has_history: bool = False) -> bool:
     """
-    Xác định xem có đính kèm thẻ sản phẩm (ProductCard) hay không:
-    - KHÔNG đính kèm: Chào hỏi đơn thuần, câu hỏi chính sách thuần túy, câu hỏi lý thuyết linh kiện.
-    - ĐÍNH KÈM: Hỏi mua/tìm/tư vấn/giá, hoặc hỏi theo tên danh mục (macbook, bàn phím, chuột...).
+    Chặn nhanh các câu hỏi hoàn toàn ngoài phạm vi công nghệ/mua sắm (tiết kiệm quota AI).
+    Nếu đang có lịch sử hội thoại, không chặn các câu hỏi nối tiếp ngắn.
     """
-    q = message.lower().strip()
-
-    # 1. Chào hỏi đơn thuần
-    greetings = ["chào", "chao", "hello", "hi", "alo", "hey", "ad ơi", "ad oi", "shop ơi", "shop oi", "cho em hỏi", "cho toi hoi"]
-    if q in greetings or any(q == f"{g} shop" or q == f"{g} ad" for g in greetings):
-        return False
-
-    # 2. Câu hỏi chính sách thuần túy
-    policy_pure = ["bảo hành thế nào", "chính sách bảo hành", "đổi trả thế nào", "địa chỉ ở đâu", "giờ mở cửa", "hotline", "số điện thoại"]
-    if any(p in q for p in policy_pure):
-        return False
-
-    # 3. Câu hỏi lý thuyết thuần túy
-    compare_theory = ["khác gì", "khac gi", "là gì", "la gi", "có nên", "co nen", "ý nghĩa", "y nghia", "tại sao", "tai sao"]
-    if any(c in q for c in compare_theory) and not any(w in q for w in ["mua", "gợi ý", "cho xem", "xem máy", "xem sản phẩm", "giá"]):
-        return False
-
-    # 4. Có từ khóa ý định mua sắm / báo giá / tư vấn
-    action_keywords = [
-        "mua", "tìm", "tim", "xem", "tư vấn", "tu van", "gợi ý", "goi y", "đề xuất", "de xuat",
-        "giới thiệu", "gioi thieu", "báo giá", "bao gia", "giá", "gia", "bao nhiêu", "bao nhieu",
-        "cần", "muốn", "cho tôi", "cho em", "lấy tôi", "lấy em", "tham khảo", "nen mua", "nên mua"
+    q = query.lower().strip()
+    tech_cues = [
+        "laptop", "máy tính", "may tinh", "pc", "màn hình", "man hinh", "bàn phím", "ban phim",
+        "chuột", "chuot", "cpu", "ram", "gpu", "card", "vga", "ssd", "ổ cứng", "o cung",
+        "intel", "amd", "ryzen", "core", "rtx", "gtx", "oled", "144hz", "fps", "pin", "kg",
+        "dell", "hp", "lenovo", "asus", "msi", "acer", "macbook", "apple", "thinkpad", "loq",
+        "nitro", "tuf", "rog", "victus", "vivobook", "zenbook", "gaming", "văn phòng", "sinh viên",
+        "đồ họa", "mỏng nhẹ", "giá", "triệu", "trieu", "củ", "mua", "tư vấn", "gợi ý",
+        "bảo hành", "bao hanh", "đổi trả", "doi tra", "đổi tar", "sửa chữa", "vệ sinh",
+        "laptop88", "cửa hàng", "chính sách", "đèn", "nặng", "cổng", "sạc", "máy", "con"
     ]
-    if any(k in q for k in action_keywords):
+    has_tech_intent = any(k in q for k in tech_cues)
+
+    irrelevant_keywords = [
+        "thời tiết", "thoi tiet", "nấu ăn", "nau an", "món ăn", "mon an", "bóng đá", "bong da",
+        "chính trị", "chinh tri", "bài thơ", "bai tho", "tập làm văn", "tình yêu", "tinh yeu",
+        "chiêm tinh", "tử vi", "xổ số", "xo so", "bói", "quần áo", "giày dép", "du lịch"
+    ]
+    if any(k in q for k in irrelevant_keywords) and not has_tech_intent:
         return True
 
-    # 5. Có khoảng giá ngân sách
-    price_pattern = re.compile(r"\b\d+\s*(tr|triệu|trieu|củ|cu|k)\b|\b(dưới|khoảng|khoang|tầm|tam|trên|tren|hơn|hon)\s*(\d+|<|>)")
-    if price_pattern.search(q):
-        return True
-
-    # 6. Có nhắc đến danh mục, phần cứng, thương hiệu hoặc tiêu chí máy
-    product_keywords = [
-        "bàn phím", "ban phim", "chuột", "chuot", "keyboard", "mouse", "tai nghe",
-        "macbook", "laptop", "máy tính", "may tinh", "pc", "gaming", "văn phòng", "van phong",
-        "đồ họa", "do hoa", "mỏng nhẹ", "mong nhe", "pin trâu", "pin trau", "ram", "ssd", "ổ cứng", "o cung", "cpu", "chip",
-        "dell", "hp", "lenovo", "asus", "msi", "acer", "apple", "thinkpad", "loq", "nitro", "tuf", "rog", "victus", "vivobook", "zenbook"
-    ]
-    if any(pk in q for pk in product_keywords):
+    if not has_history and len(q.split()) > 4 and not has_tech_intent:
         return True
 
     return False
 
-def normalize_text_numbers(text: str) -> str:
-    word_map = {
-        "mười lăm": "15", "mười sáu": "16", "mười bảy": "17", "mười bay": "17", "mười tám": "18", "mười tam": "18", "mười chín": "19",
-        "hai mươi lăm": "25", "hai mươi": "20", "hai lăm": "25", "hai lam": "25",
-        "ba mươi lăm": "35", "ba mươi": "30", "ba lăm": "35", "ba lam": "35",
-        "bốn mươi lăm": "45", "bốn mươi": "40", "bốn lăm": "45", "năm mươi": "50"
-    }
-    t = text.lower()
-    for w, num in word_map.items():
-        t = t.replace(w, num)
-    return t
-
-def parse_price_filters(raw_text: str) -> Tuple[Optional[int], Optional[int]]:
-    t = normalize_text_numbers(raw_text)
-
-    range_match = re.search(r"(?:từ\s*)?(\d+(?:\.\d+)?)\s*(?:tr|triệu|trieu|củ|cu)?\s*(?:đến|-|tới)\s*(\d+(?:\.\d+)?)\s*(?:tr|triệu|trieu|củ|cu)", t)
-    if range_match:
-        try:
-            v1 = float(range_match.group(1)) * 1_000_000
-            v2 = float(range_match.group(2)) * 1_000_000
-            return int(min(v1, v2)), int(max(v1, v2))
-        except ValueError:
-            pass
-
-    above_match = re.search(r"(?:trên|tren|hơn|hon|tối thiểu|toi thieu|>)\s*(\d+(?:\.\d+)?)\s*(?:tr|triệu|trieu|củ|cu|m\b)", t)
-    if not above_match:
-        above_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:tr|triệu|trieu|củ|cu)\s*(?:trở lên|tro len)", t)
-    if above_match:
-        try:
-            v = float(above_match.group(1)) * 1_000_000
-            return int(v), None
-        except ValueError:
-            pass
-
-    below_match = re.search(r"(?:dưới|duoi|<|tối đa|toi da|không quá|khong qua)\s*(\d+(?:\.\d+)?)\s*(?:tr|triệu|trieu|củ|cu|m\b)", t)
-    if below_match:
-        try:
-            v = float(below_match.group(1)) * 1_000_000
-            return None, int(v)
-        except ValueError:
-            pass
-
-    approx_match = re.search(r"(?:tầm|tam|khoảng|khoang|quanh)?\s*(\d+(?:\.\d+)?)\s*(?:tr|triệu|trieu|củ|cu)", t)
-    if approx_match:
-        try:
-            v = float(approx_match.group(1)) * 1_000_000
-            return int(v * 0.85), int(v * 1.15)
-        except ValueError:
-            pass
-
-    return None, None
-
-def resolve_product_intent(raw_text: str) -> dict:
-    t = raw_text.lower()
-    
-    parent_category = 1 # Mặc định tư vấn Máy tính xách tay (Laptop)
-    category_id = None
-    brand = None
-    q = None
-    intent = "general"
-
-    # Phụ kiện & linh kiện
-    if any(k in t for k in ["bàn phím", "ban phim", "keyboard", "phím cơ", "phim co"]):
-        parent_category = 6
-        category_id = 602
-        intent = "accessory"
-    elif any(k in t for k in ["chuột", "chuot", "mouse"]):
-        parent_category = 6
-        category_id = 601
-        intent = "accessory"
-    elif any(k in t for k in ["ram ", "ram máy", "ram ddr", "thanh ram"]):
-        parent_category = 2
-        category_id = 202
-        intent = "component"
-    elif any(k in t for k in ["ssd", "ổ cứng", "o cung", "nvme"]):
-        parent_category = 2
-        category_id = 203
-        intent = "component"
-    elif any(k in t for k in ["mua cpu", "mua chip", "cpu rời"]):
-        parent_category = 2
-        category_id = 201
-        intent = "component"
-
-    if parent_category in [2, 6]:
-        acc_brands = ["Logitech", "Razer", "Akko", "DareU", "AULA", "Keychron", "Corsair", "Kingston", "Samsung", "Crucial"]
-        for b in acc_brands:
-            if b.lower() in t:
-                brand = b
-                break
-
-    # Tư vấn Laptop
-    if parent_category == 1:
-        if any(k in t for k in ["macbook", "mac book", "macbook air", "macbook pro", "mac m1", "mac m2", "mac m3", "mac m4", "apple"]):
-            category_id = 603
-            brand = "Apple"
-            q = "macbook"
-            intent = "macbook"
-        elif any(k in t for k in ["gaming", "game", "chơi game", "choi game", "rtx", "gtx", "fps", "144hz"]):
-            category_id = 102
-            intent = "gaming"
-        elif any(k in t for k in ["mỏng nhẹ", "mong nhe", "di chuyển", "pin trâu", "pin trau", "sang trọng", "doanh nhân", "ultrabook"]):
-            category_id = 105
-            intent = "lightweight"
-        elif any(k in t for k in ["văn phòng", "van phong", "sinh viên", "sinh vien", "học sinh", "hoc sinh", "học tập", "hoc tap", "word", "excel", "kế toán"]):
-            category_id = 103
-            intent = "office"
-        elif any(k in t for k in ["đồ họa", "do hoa", "thiết kế", "thiet ke", "photoshop", "premiere", "autocad", "render"]):
-            category_id = 104
-            intent = "graphic"
-
-        if not brand:
-            brand_map = {
-                "dell": "Dell", "hp": "HP", "asus": "Asus", "lenovo": "Lenovo",
-                "acer": "Acer", "msi": "MSI", "lg": "LG", "thinkpad": "Lenovo"
-            }
-            for k, v in brand_map.items():
-                if re.search(r"\b" + k + r"\b", t):
-                    brand = v
-                    break
-
-        sub_models = [
-            ("nitro", "Acer", "Nitro", 102), ("predator", "Acer", "Predator", 102), ("aspire", "Acer", "Aspire", 103),
-            ("loq", "Lenovo", "LOQ", 102), ("legion", "Lenovo", "Legion", 102), ("ideapad", "Lenovo", "IdeaPad", 103),
-            ("thinkpad", "Lenovo", "ThinkPad", 103), ("thinkbook", "Lenovo", "ThinkBook", 103), ("yoga", "Lenovo", "Yoga", 105),
-            ("tuf", "Asus", "TUF", 102), ("rog", "Asus", "ROG", 102), ("vivobook", "Asus", "Vivobook", 103),
-            ("zenbook", "Asus", "Zenbook", 105), ("expertbook", "Asus", "ExpertBook", 103),
-            ("victus", "HP", "Victus", 102), ("pavilion", "HP", "Pavilion", 103), ("probook", "HP", "ProBook", 103),
-            ("zbook", "HP", "ZBook", 104), ("inspiron", "Dell", "Inspiron", 103), ("vostro", "Dell", "Vostro", 103),
-            ("latitude", "Dell", "Latitude", 103), ("xps", "Dell", "XPS", 105), ("precision", "Dell", "Precision", 104),
-            ("katana", "MSI", "Katana", 102), ("modern", "MSI", "Modern", 103), ("creator", "MSI", "Creator", 104),
-            ("gram", "LG", "Gram", 105),
-        ]
-        for keyword, b_name, q_val, cat_val in sub_models:
-            if re.search(r"\b" + keyword + r"\b", t):
-                brand = b_name
-                q = q_val
-                if not category_id:
-                    category_id = cat_val
-                break
-
-    return {
-        "parent_category": parent_category,
-        "category_id": category_id,
-        "brand": brand,
-        "q": q,
-        "intent": intent
-    }
-
 # ==============================================================================
-# 3. BACKEND PRODUCTS API CALL
+# 3. BACKEND PRODUCTS API CALLS
 # ==============================================================================
 
 async def query_backend_products(
@@ -315,8 +135,8 @@ async def query_backend_products(
     size: int = 12
 ) -> List[dict]:
     try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            params = {}
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            params: Dict[str, Any] = {"size": size}
             if q:
                 params["q"] = q
             if brand:
@@ -331,8 +151,7 @@ async def query_backend_products(
                 params["maxPrice"] = max_price
             if sort:
                 params["sort"] = sort
-            params["size"] = size
-            
+
             resp = await client.get(f"{settings.BACKEND_BASE_URL}/api/products", params=params)
             if resp.status_code == 200:
                 data = resp.json()
@@ -341,55 +160,433 @@ async def query_backend_products(
         print(f"[ChatService] Error querying backend products: {e}")
     return []
 
+def serialize_product_for_llm(p: dict, desc_limit: int = 200) -> dict:
+    """Chuyển đổi dữ liệu sản phẩm thành dict gọn, đầy đủ specs để gửi cho Gemini."""
+    raw_price = p.get("price") or 0
+    try:
+        price_num = int(raw_price)
+    except (ValueError, TypeError):
+        price_num = 0
+
+    specs = p.get("specs") if isinstance(p.get("specs"), dict) else {}
+    desc = p.get("description") or ""
+    if isinstance(desc, str) and len(desc) > desc_limit:
+        desc = desc[:desc_limit] + "..."
+
+    return {
+        "id": p.get("id"),
+        "name": p.get("name"),
+        "brand": p.get("brand"),
+        "category": p.get("categoryName"),
+        "price_vnd": price_num,
+        "stock": p.get("stock"),
+        "specs": specs,
+        "description": desc,
+    }
+
+def build_product_cards(items: List[dict], limit: int = 3) -> List[ProductCard]:
+    cards: List[ProductCard] = []
+    for p in items[:limit]:
+        if not isinstance(p, dict):
+            continue
+        specs_summary = ""
+        if isinstance(p.get("specs"), dict):
+            cpu = p["specs"].get("CPU") or p["specs"].get("cpu", "")
+            ram = p["specs"].get("RAM") or p["specs"].get("ram", "")
+            gpu = p["specs"].get("GPU") or p["specs"].get("gpu", "")
+            screen = p["specs"].get("Screen") or p["specs"].get("screen") or p["specs"].get("Màn hình", "")
+            specs_parts = [part for part in [cpu, ram, gpu, screen] if part]
+            specs_summary = " | ".join(specs_parts)
+
+        img_url = None
+        if p.get("images") and isinstance(p["images"], list) and len(p["images"]) > 0:
+            img_url = p["images"][0]
+
+        raw_price = p.get("price") or 0
+        try:
+            price_val = int(raw_price)
+        except (ValueError, TypeError):
+            price_val = 0
+
+        cards.append(
+            ProductCard(
+                id=int(p.get("id") or 0),
+                name=p.get("name") or "Sản phẩm",
+                slug=p.get("slug") or "",
+                price=price_val,
+                specs=specs_summary or "Cấu hình chuẩn chính hãng",
+                imageUrl=img_url
+            )
+        )
+    return cards
+
 # ==============================================================================
-# 4. AI SERVICE CALL (GOOGLE GEMINI)
+# 4. GEMINI TOOL DECLARATIONS & EXECUTOR (FUNCTION CALLING)
 # ==============================================================================
 
-def call_gemini_ai(prompt: str, context: str, products_info: str, history_text: str = "") -> Optional[str]:
+def search_products(
+    q: str = "",
+    brand: str = "",
+    parent_category: int = 1,
+    category_id: int = 0,
+    min_price: int = 0,
+    max_price: int = 0,
+    sort: str = ""
+) -> dict:
+    """Tìm kiếm danh sách sản phẩm (laptop, linh kiện PC, phụ kiện) trong kho Laptop88.
+
+    Chỉ dùng khi khách muốn tìm, xem, gợi ý, tư vấn, so sánh hoặc hỏi giá sản phẩm.
+    KHÔNG gọi hàm này nếu khách chỉ hỏi chi tiết 1 mẫu máy đã nêu ở tin nhắn trước (hãy dùng get_product_detail).
+
+    Args:
+        q: Từ khóa ngắn gọn (tên dòng máy như 'Zenbook', 'LOQ', 'MacBook', hoặc thông số như '16GB', 'RTX 4050', 'OLED'). KHÔNG điền chữ chung chung như 'laptop', 'gaming', 'văn phòng' vào q nếu đã chọn category_id.
+        brand: Tên hãng viết chuẩn như 'Asus', 'Dell', 'HP', 'Lenovo', 'Acer', 'MSI', 'LG', 'Apple', 'Logitech', 'Razer', 'Keychron', 'Corsair', 'Kingston'. Để trống nếu không lọc theo hãng.
+        parent_category: 1 = Máy tính xách tay/Laptop (mặc định), 2 = Linh kiện PC rời (RAM rời, SSD rời, CPU rời), 6 = Phụ kiện máy tính (Chuột, Bàn phím cơ).
+        category_id: ID danh mục con. Laptop: 101=Laptop Mới, 102=Laptop Gaming, 103=Laptop Văn phòng, 104=Laptop Đồ họa, 105=Laptop Mỏng nhẹ, 603=Macbook. Linh kiện rời: 201=CPU, 202=RAM rời, 203=SSD rời. Phụ kiện: 601=Chuột, 602=Bàn phím cơ. Để 0 nếu không giới hạn danh mục con (vd khi lọc laptop RAM 16GB nói chung).
+        min_price: Giá tối thiểu bằng VNĐ (ví dụ 20000000 cho 20 triệu). Để 0 nếu không giới hạn.
+        max_price: Giá tối đa bằng VNĐ (ví dụ 25000000 cho 25 triệu). Để 0 nếu không giới hạn.
+        sort: Sắp xếp kết quả ('price,asc' giá tăng dần, 'price,desc' giá giảm dần, 'id,desc' mới nhất).
     """
-    Tạo prompt kết hợp lịch sử, tài liệu chính sách và dữ liệu sản phẩm gửi sang Gemini AI.
+    return {}
+
+def get_product_detail(name_query: str = "", product_id: int = 0) -> dict:
+    """Lấy thông số kỹ thuật đầy đủ (bàn phím, đèn phím, pin, cân nặng, cổng kết nối, mô tả) của 1-3 sản phẩm cụ thể.
+
+    Dùng hàm này khi khách hỏi sâu về chi tiết của một sản phẩm đã nhắc tới trong hội thoại (ví dụ: 'máy này có đèn bàn phím không', 'pin con Zenbook này mấy tiếng', 'nặng bao nhiêu kg').
+
+    Args:
+        name_query: Tên hoặc mã dòng máy cần tra cứu chi tiết (ví dụ 'Asus Zenbook 14 OLED', 'ExpertBook B1', 'LOQ').
+        product_id: ID sản phẩm nếu đã biết, nếu chưa biết để 0.
     """
+    return {}
+
+def get_policy(topic: str = "all") -> dict:
+    """Tra cứu tài liệu chính sách chính thức của Laptop88 (bảo hành, đổi trả/hoàn tiền, sửa chữa/vệ sinh máy).
+
+    Args:
+        topic: Chủ đề cần tra cứu: 'doi_tra' (đổi trả 15 ngày, hoàn tiền), 'bao_hanh' (bảo hành 12-24 tháng), 'sua_chua' (vệ sinh máy, tra keo, bảo dưỡng), hoặc 'all' nếu hỏi nhiều chính sách cùng lúc.
+    """
+    return {}
+
+GENERIC_Q_NOISE = {"laptop", "máy tính", "may tinh", "gaming", "văn phòng", "van phong", "mỏng nhẹ", "mong nhe", "đồ họa", "do hoa", "sinh viên", "sinh vien"}
+
+async def _run_search_products_tool(args: dict, collected_cards_items: List[dict]) -> dict:
+    raw_q = str(args.get("q") or "").strip()
+    brand = str(args.get("brand") or "").strip() or None
+    parent_cat = int(float(args.get("parent_category") or 1))
+    cat_id = int(float(args.get("category_id") or 0)) or None
+    min_p = int(float(args.get("min_price") or 0)) or None
+    max_p = int(float(args.get("max_price") or 0)) or None
+    sort = str(args.get("sort") or "").strip() or None
+
+    # Loại bỏ từ khóa chung chung khỏi q nếu đã có category_id hoặc đó là chữ "laptop"
+    q_clean = raw_q if raw_q.lower() not in GENERIC_Q_NOISE else None
+    if cat_id and cat_id in (603,):
+        parent_cat = 1
+
+    items = await query_backend_products(
+        q=q_clean, brand=brand, category=cat_id, parent_category=parent_cat,
+        min_price=min_p, max_price=max_p, sort=sort, size=8
+    )
+
+    # Tự nới lỏng thông minh nếu kết hợp nhiều bộ lọc ra rỗng
+    if not items and q_clean and cat_id:
+        items = await query_backend_products(
+            brand=brand, category=cat_id, parent_category=parent_cat,
+            min_price=min_p, max_price=max_p, sort=sort, size=8
+        )
+    if not items and brand and cat_id:
+        items = await query_backend_products(
+            q=q_clean, category=cat_id, parent_category=parent_cat,
+            min_price=min_p, max_price=max_p, sort=sort, size=8
+        )
+    if not items and (brand or cat_id) and (min_p or max_p):
+        items = await query_backend_products(
+            q=q_clean, brand=brand, parent_category=parent_cat,
+            min_price=min_p, max_price=max_p, sort=sort, size=8
+        )
+
+    existing_ids = {p.get("id") for p in collected_cards_items}
+    for p in items:
+        if isinstance(p, dict) and p.get("id") not in existing_ids:
+            collected_cards_items.append(p)
+            existing_ids.add(p.get("id"))
+
+    return {
+        "total_found": len(items),
+        "products": [serialize_product_for_llm(p) for p in items[:4]]
+    }
+
+async def _run_get_product_detail_tool(args: dict) -> dict:
+    pid = int(float(args.get("product_id") or 0))
+    name_query = str(args.get("name_query") or "").strip()
+    items = []
+    if pid > 0:
+        try:
+            async with httpx.AsyncClient(timeout=3.0) as client:
+                r = await client.get(f"{settings.BACKEND_BASE_URL}/api/products/{pid}")
+                if r.status_code == 200:
+                    data = r.json().get("data")
+                    if isinstance(data, dict):
+                        items = [data]
+        except Exception:
+            pass
+    if not items and name_query:
+        items = await query_backend_products(q=name_query, parent_category=1, size=3)
+        if not items:
+            items = await query_backend_products(q=name_query, size=3)
+
+    return {
+        "total_found": len(items),
+        "products": [serialize_product_for_llm(p, desc_limit=800) for p in items[:3]]
+    }
+
+async def execute_tool_call(name: str, args: dict, collected_cards_items: List[dict]) -> dict:
+    if name == "search_products":
+        return await _run_search_products_tool(args, collected_cards_items)
+    if name == "get_product_detail":
+        return await _run_get_product_detail_tool(args)
+    if name == "get_policy":
+        topic = str(args.get("topic") or "all")
+        return {"policy_document": read_policy_doc(topic)}
+    return {"error": f"Unknown tool: {name}"}
+
+# ==============================================================================
+# 5. AI SERVICE CALL WITH FUNCTION CALLING (GOOGLE GEMINI)
+# ==============================================================================
+
+SYSTEM_INSTRUCTIONS = (
+    "Bạn là chuyên viên tư vấn bán hàng AI của hệ thống Laptop88 (bán lẻ laptop, linh kiện PC và phụ kiện công nghệ tại Việt Nam).\n"
+    "Quy tắc bắt buộc:\n"
+    "1. Xưng hô 'em' và 'quý khách', thái độ thân thiện, chuyên nghiệp, am hiểu kỹ thuật phần cứng.\n"
+    "2. CHỈ tư vấn sản phẩm, giá bán, thông số và chính sách từ kết quả do các công cụ (tools) trả về. TUYỆT ĐỐI KHÔNG tự nêu tên máy, cấu hình hay giá bán từ trí nhớ nếu chưa gọi tool trong lượt này.\n"
+    "3. Cách dùng tools (nguyên tắc Gợi ý trước, hỏi lọc sau):\n"
+    "   - Hễ khách đã nêu ít nhất 1 tiêu chí sản phẩm (hãng như Dell/Asus/HP/Lenovo/Acer/MSI/Apple, tầm giá, nhu cầu gaming/văn phòng/đồ họa/mỏng nhẹ, hoặc cấu hình RAM/SSD/CPU/GPU): BẮT BUỘC gọi `search_products` ngay ở lượt đầu để lấy sản phẩm thật trong kho rồi mới giới thiệu, sau đó cuối câu có thể hỏi thêm 1 câu ngắn để lọc sát hơn.\n"
+    "   - CHỈ hỏi ngược lại không gọi tool khi khách mới chào hỏi chung chung ('chào shop', 'tư vấn giúp mình') hoặc hỏi mơ hồ sau khi vừa xem nhiều máy.\n"
+    "   - Phân biệt rõ: hỏi 'laptop có ram 16gb' / 'máy tính ram 16gb' là tìm Laptop (`parent_category=1, q='16GB', category_id=0`), KHÔNG phải linh kiện thanh RAM rời (`parent_category=2, category_id=202`).\n"
+    "   - Khi khách hỏi tiếp chi tiết của máy đã nhắc trong lịch sử (đèn bàn phím, trọng lượng, pin, cổng kết nối...): gọi `get_product_detail`.\n"
+    "   - Khi khách hỏi bảo hành, đổi trả, hoàn tiền, sửa chữa, vệ sinh máy: gọi `get_policy`. Nếu hỏi gộp cả tìm máy lẫn chính sách: gọi đồng thời cả `search_products` và `get_policy`.\n"
+    "4. Nguyên tắc phễu lọc cộng dồn (rất quan trọng):\n"
+    "   - Khi lượt trước khách đã chọn một hãng (ví dụ Dell) và lượt sau khách chỉ bổ sung thêm điều kiện lọc (như 'giá tầm 20 - 25 triệu', 'ram 16gb', 'màn hình lớn hơn') mà KHÔNG nói đổi hãng: BẮT BUỘC giữ nguyên `brand` của lượt trước khi gọi `search_products` (ví dụ `brand='Dell', min_price=20000000, max_price=25000000`).\n"
+    "   - Nếu đúng hãng + tầm giá đó chỉ có 1-2 mẫu trong kho: chỉ giới thiệu đúng các mẫu đó và cuối câu hỏi thêm xem quý khách có muốn tham khảo thêm hãng khác cùng tầm giá không — KHÔNG tự ý bỏ hãng khách đã chọn để đưa hãng khác khi khách chưa đồng ý.\n"
+    "   - Chỉ bỏ/đổi hãng cũ khi khách nói rõ đổi hãng hoặc chuyển hẳn sang dòng khác (vd 'xem Asus đi', 'thôi chuyển sang laptop gaming', 'hãng khác thì sao').\n"
+    "5. Nếu tư vấn Laptop Gaming: phân tích GPU RTX/GTX, 144Hz, tản nhiệt, FPS. Nếu Văn phòng/Sinh viên: phân tích độ mỏng nhẹ, pin, CPU tiết kiệm điện, độ bền.\n"
+    "6. CHỐNG BỊA THÔNG TIN: Nếu một thông số (trọng lượng, đèn bàn phím, pin, cổng kết nối...) KHÔNG có trong `specs` hoặc `description` do tool trả về, phải nói rõ 'hệ thống hiện chưa có thông tin này' và gợi ý gọi hotline 024.7106.9999. TUYỆT ĐỐI không ước lượng kiểu 'khoảng 1.7kg', 'thường có đèn phím'.\n"
+    "7. Mỗi câu trả lời chỉ giới thiệu TỐI ĐA 3 sản phẩm, ghi đúng TÊN ĐẦY ĐỦ như trong dữ liệu tool (để hệ thống hiển thị thẻ sản phẩm và đường dẫn khớp 100%). Không dùng emoji. Trình bày ngắn gọn bằng gạch đầu dòng."
+)
+
+def build_gemini_chat_history(raw_history: List[dict]) -> List[dict]:
+    """Chuẩn hóa lịch sử hội thoại sang định dạng xen kẽ user -> model hợp lệ cho Gemini."""
+    normalized: List[dict] = []
+    for item in raw_history[-6:]:
+        role_raw = str(item.get("role", "user")).lower()
+        content = str(item.get("content", "")).strip()
+        if not content:
+            continue
+        gem_role = "user" if role_raw == "user" else "model"
+        # Rút gọn câu trả lời dài của bot trong lịch sử để giảm token và tăng tốc phản hồi
+        if gem_role == "model" and len(content) > 700:
+            content = content[:700] + "..."
+        if not normalized and gem_role == "model":
+            continue
+        if normalized and normalized[-1]["role"] == gem_role:
+            normalized[-1]["parts"][0] += "\n" + content
+        else:
+            normalized.append({"role": gem_role, "parts": [content]})
+    if normalized and normalized[-1]["role"] == "user":
+        normalized.pop()
+    return normalized
+
+# Lưu ý: "gemini-flash-lite-latest" là alias trỏ tới "gemini-3.5-flash-lite" (dùng CHUNG bucket quota),
+# nên KHÔNG thử lại 2 tên này nối tiếp nhau (chỉ tốn thêm quota và thời gian).
+PRIMARY_MODEL = "gemini-flash-lite-latest"
+TOTAL_AI_BUDGET_SECONDS = 20.0   # Tổng thời gian tối đa cho toàn bộ vòng Function Calling
+PER_CALL_TIMEOUT_SECONDS = 9.0   # Timeout cho từng lượt gọi Gemini
+MAX_TOOL_ROUNDS = 2              # Tối đa 2 vòng gọi tool (đủ cho: tìm -> nới lỏng tìm lại)
+
+_gemini_configured = False
+_gemini_cooldown_until = 0.0     # Khi bị 429, tạm ngưng gọi Gemini tới thời điểm này
+
+def _parse_retry_delay_seconds(err: Exception) -> float:
+    m = re.search(r"retry in ([\d.]+)s", str(err))
+    if m:
+        try:
+            return min(float(m.group(1)), 60.0)
+        except ValueError:
+            pass
+    return 30.0
+
+def _needs_grounded_tool_retry(prompt: str, reply_text: str) -> bool:
+    """
+    Lớp khóa chống model 'lười' không gọi search_products:
+    - Nếu model tự nêu tên máy/giá tiền trong reply mà chưa gọi tool nào -> cần ép gọi tool.
+    - Hoặc khách đã nêu rõ hãng/tầm giá/nhu cầu/cấu hình cụ thể mà model không gọi tool nào -> cần ép gọi tool.
+    """
+    p_low = prompt.lower()
+    r_low = reply_text.lower()
+    has_ungrounded_price_or_model = bool(
+        re.search(r"\b\d{1,2}[.,]\d{3}\s*(?:000|đ|vnđ|vnd)|\b(?:inspiron|latitude|xps|precision|vivobook|zenbook|expertbook|katana|victus|nitro|legion|ideapad|thinkpad|loq|macbook)\b", r_low)
+    )
+    if has_ungrounded_price_or_model:
+        return True
+
+    has_policy_only = any(k in p_low for k in ["bảo hành", "bao hanh", "đổi trả", "doi tra", "đổi tar", "sửa chữa", "vệ sinh"])
+    has_concrete_criteria = bool(
+        re.search(r"\b(dell|asus|hp|lenovo|acer|msi|lg|apple|macbook|gaming|văn phòng|van phong|đồ họa|do hoa|mỏng nhẹ|mong nhe|sinh viên|sinh vien|ram\s*\d+|ssd|\d+\s*(?:tr|triệu|trieu|củ))\b", p_low)
+    )
+    if has_concrete_criteria and not has_policy_only:
+        return True
+    return False
+
+async def call_gemini_with_tools(
+    prompt: str,
+    raw_history: List[dict]
+) -> Dict[str, Any]:
+    """
+    Chạy vòng lặp Gemini Function Calling.
+    Trả về dict:
+      - {"status": "ok", "reply": str, "card_items": List[dict]}
+      - {"status": "rate_limited", "retry_after": int}
+      - {"status": "error"}
+    """
+    global _gemini_configured, _gemini_cooldown_until
+
     if not settings.GEMINI_API_KEY:
-        return None
+        return {"status": "error"}
+
+    # Đang trong thời gian bị Google giới hạn (429) -> báo rõ số giây cần chờ, không chờ vô ích
+    now_mono = time.monotonic()
+    if now_mono < _gemini_cooldown_until:
+        remaining = max(1, int(_gemini_cooldown_until - now_mono) + 1)
+        print(f"[ChatService] Gemini đang trong thời gian cooldown ({remaining}s).")
+        return {"status": "rate_limited", "retry_after": remaining}
+
     try:
         import google.generativeai as gai
-        gai.configure(api_key=settings.GEMINI_API_KEY)
-        
-        system_instructions = (
-            "Bạn là chuyên viên tư vấn bán hàng AI của hệ thống Laptop88 (hệ thống bán lẻ máy tính xách tay, linh kiện và phụ kiện công nghệ hàng đầu Việt Nam).\n"
-            "Tuân thủ nghiêm ngặt các quy tắc sau:\n"
-            "1. Xưng hô 'em' và 'quý khách', giữ thái độ chuyên nghiệp, thân thiện, am hiểu kỹ thuật phần cứng.\n"
-            "2. CHỈ tư vấn và cung cấp thông tin các sản phẩm (laptop, bàn phím, chuột, linh kiện) và chính sách có trong dữ liệu được cung cấp dưới đây. KHÔNG tự tạo thông tin hoặc bịa đặt giá cả/cấu hình.\n"
-            "3. Nếu khách hỏi laptop Gaming: Ưu tiên phân tích card đồ họa RTX/GTX, màn hình 144Hz, tản nhiệt và FPS.\n"
-            "4. Nếu khách hỏi laptop Văn phòng/Sinh viên: Ưu tiên phân tích độ mỏng nhẹ, pin, CPU tiết kiệm điện và độ bền bỉ.\n"
-            "5. Nếu khách hỏi bàn phím cơ: Phân tích switch gõ êm, layout phím (TKL, 75%), độ bền và kết nối 3 mode.\n"
-            "6. Nếu khách hỏi chuột máy tính: Phân tích độ nhạy mắt đọc DPI, form cầm công thái học, không dây và độ êm click.\n"
-            "7. Định dạng câu trả lời gọn gàng, rõ ràng, có gạch đầu dòng dễ đọc trên màn hình điện thoại/máy tính.\n"
+        if not _gemini_configured:
+            gai.configure(api_key=settings.GEMINI_API_KEY)
+            _gemini_configured = True
+
+        deadline = time.monotonic() + TOTAL_AI_BUDGET_SECONDS
+
+        def remaining_timeout() -> float:
+            return max(1.0, min(PER_CALL_TIMEOUT_SECONDS, deadline - time.monotonic()))
+
+        collected_cards_items: List[dict] = []
+        called_any_tool = False
+        model = gai.GenerativeModel(
+            model_name=PRIMARY_MODEL,
+            tools=[search_products, get_product_detail, get_policy],
+            system_instruction=SYSTEM_INSTRUCTIONS
         )
-        
-        user_content = (
-            f"{system_instructions}\n\n"
-            f"--- LỊCH SỬ HỘI THOẠI TRƯỚC ĐÓ ---\n{history_text or 'Chưa có'}\n\n"
-            f"--- TÀI LIỆU CHÍNH SÁCH LAPTOP88 ---\n{context or 'Chưa có'}\n\n"
-            f"--- SẢN PHẨM THỰC TẾ TRONG HỆ THỐNG ---\n{products_info or 'Không tìm thấy'}\n\n"
-            f"--- CÂU HỎI MỚI CỦA KHÁCH HÀNG ---\n{prompt}"
-        )
-        
-        for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-1.5-flash"]:
-            try:
-                model = gai.GenerativeModel(model_name)
-                response = model.generate_content(user_content)
-                if response and response.text:
-                    return response.text.strip()
-            except Exception as model_err:
-                print(f"[ChatService] Model {model_name} warning: {model_err}")
-                continue
+        chat = model.start_chat(history=build_gemini_chat_history(raw_history))
+
+        async def run_tool_rounds(resp_obj):
+            nonlocal called_any_tool
+            for _ in range(MAX_TOOL_ROUNDS):
+                parts = resp_obj.candidates[0].content.parts if resp_obj.candidates else []
+                fn_calls = [p.function_call for p in parts if getattr(p, "function_call", None) and p.function_call.name]
+                if not fn_calls:
+                    break
+                called_any_tool = True
+                if time.monotonic() >= deadline:
+                    print("[ChatService] Hết ngân sách thời gian trước khi xử lý tool.")
+                    return None
+
+                tool_results = await asyncio.gather(*[
+                    execute_tool_call(fc.name, dict(fc.args) if fc.args else {}, collected_cards_items)
+                    for fc in fn_calls
+                ])
+                response_parts = [
+                    gai.protos.Part(
+                        function_response=gai.protos.FunctionResponse(name=fc.name, response={"result": res})
+                    )
+                    for fc, res in zip(fn_calls, tool_results)
+                ]
+                resp_obj = await asyncio.wait_for(
+                    chat.send_message_async(gai.protos.Content(parts=response_parts)),
+                    timeout=remaining_timeout()
+                )
+            return resp_obj
+
+        response = await asyncio.wait_for(chat.send_message_async(prompt), timeout=remaining_timeout())
+        response = await run_tool_rounds(response)
+        if response is None:
+            return {"status": "error"}
+
+        final_parts = response.candidates[0].content.parts if response.candidates else []
+        final_text = "\n".join(getattr(p, "text", "") for p in final_parts if getattr(p, "text", "")).strip()
+
+        # Lớp khóa 2: nếu model không gọi tool nào nhưng tự nêu tên máy/giá hoặc khách đã nêu rõ tiêu chí -> ép gọi search_products
+        if not called_any_tool and final_text and _needs_grounded_tool_retry(prompt, final_text) and time.monotonic() < deadline - 2.0:
+            print("[ChatService] Model chưa gọi tool cho câu hỏi có tiêu chí sản phẩm -> nhắc gọi search_products.")
+            nudge = (
+                "Yêu cầu hệ thống: Bạn CHƯA gọi công cụ `search_products`. "
+                "Tuyệt đối không tự nêu tên máy từ trí nhớ. Hãy gọi `search_products` ngay với đúng tiêu chí của khách "
+                "(nhớ giữ nguyên `brand` ở lịch sử nếu khách chỉ bổ sung tầm giá hoặc cấu hình) để lấy sản phẩm thật trong kho."
+            )
+            response = await asyncio.wait_for(chat.send_message_async(nudge), timeout=remaining_timeout())
+            response = await run_tool_rounds(response)
+            if response is not None:
+                final_parts = response.candidates[0].content.parts if response.candidates else []
+                retry_text = "\n".join(getattr(p, "text", "") for p in final_parts if getattr(p, "text", "")).strip()
+                if retry_text:
+                    final_text = retry_text
+
+        if final_text:
+            return {"status": "ok", "reply": final_text, "card_items": collected_cards_items}
+        print("[ChatService] Gemini không trả về nội dung văn bản.")
+    except asyncio.TimeoutError:
+        print(f"[ChatService] Gemini {PRIMARY_MODEL} timed out (vượt ngân sách {TOTAL_AI_BUDGET_SECONDS}s)")
     except Exception as e:
-        print(f"[ChatService] Gemini AI service error: {e}")
-    return None
+        err_name = type(e).__name__
+        if err_name == "ResourceExhausted" or "429" in str(e):
+            delay = _parse_retry_delay_seconds(e)
+            _gemini_cooldown_until = time.monotonic() + delay
+            retry_sec = max(1, int(delay) + 1)
+            print(f"[ChatService] Gemini Rate Limit (429). Cooldown {retry_sec}s.")
+            return {"status": "rate_limited", "retry_after": retry_sec}
+        print(f"[ChatService] Gemini Function Calling error: {err_name} - {e}")
+    return {"status": "error"}
+
+def _normalize_for_match(text: str) -> str:
+    t = (text or "").lower()
+    t = re.sub(r"[\(\)\[\]\*\-–_,/|:]", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+def pick_cards_matching_reply(reply: str, items: List[dict], limit: int = 3) -> List[dict]:
+    """
+    Chỉ chọn những sản phẩm thực sự được nhắc tên trong câu trả lời của AI,
+    sắp xếp theo thứ tự xuất hiện -> thẻ sản phẩm luôn khớp với nội dung tư vấn.
+    """
+    reply_n = _normalize_for_match(reply)
+    best_by_pos: Dict[int, tuple] = {}
+    for p in items:
+        if not isinstance(p, dict) or not p.get("name"):
+            continue
+        words = _normalize_for_match(p["name"]).split()
+        min_words = 2 if len(words) <= 3 else 3
+        for n in range(len(words), min_words - 1, -1):
+            pos = reply_n.find(" ".join(words[:n]))
+            if pos >= 0:
+                # Cùng vị trí xuất hiện thì giữ sản phẩm khớp tên dài hơn (tránh nhầm M2/M3)
+                if pos not in best_by_pos or n > best_by_pos[pos][0]:
+                    best_by_pos[pos] = (n, p)
+                break
+    ordered, seen = [], set()
+    for pos in sorted(best_by_pos):
+        p = best_by_pos[pos][1]
+        if p.get("id") not in seen:
+            seen.add(p.get("id"))
+            ordered.append(p)
+    if not ordered and items:
+        no_stock_cues = ["không có sẵn", "chưa có sẵn", "không tìm thấy", "hết hàng"]
+        if not any(cue in reply_n for cue in no_stock_cues):
+            return items[:limit]
+    return ordered[:limit]
 
 # ==============================================================================
-# 5. DATABASE OPERATIONS (MySQL)
+# 6. DATABASE OPERATIONS (MySQL)
 # ==============================================================================
 
 def get_or_create_conversation(session, user_id: Optional[int], session_id_str: Optional[str]) -> Optional[CuocHoiThoai]:
@@ -443,7 +640,7 @@ def save_bot_message(conv_id: Optional[int], reply: str):
                     thoiGianGui=datetime.now()
                 )
                 session.add(bot_msg)
-                
+
                 conv = session.query(CuocHoiThoai).filter(CuocHoiThoai.maCuocHoiThoai == conv_id).first()
                 if conv:
                     conv.thoiGianCapNhat = datetime.now()
@@ -453,16 +650,12 @@ def save_bot_message(conv_id: Optional[int], reply: str):
                 print(f"[ChatService] DB write bot reply warning: {e}")
 
 # ==============================================================================
-# 6. CORE USE CASE IMPLEMENTATION 
+# 7. CORE USE CASE IMPLEMENTATION
 # ==============================================================================
 
 async def execute_chat_use_case(req: ChatRequest) -> ChatResponse:
-    """
-    Xử lý tin nhắn tư vấn và phản hồi khách hàng.
-    """
     msg = req.message.strip()
 
-    # 1. Kiểm tra tính hợp lệ của câu hỏi
     if not msg or len(msg) > 1000:
         return ChatResponse(
             success=False,
@@ -472,147 +665,111 @@ async def execute_chat_use_case(req: ChatRequest) -> ChatResponse:
             products=[]
         )
 
-    # 2. Khởi tạo / cập nhật phiên hội thoại và lưu tin nhắn người dùng
     conv_id = None
-    history_text = ""
-    if req.userId:
-        with get_db_session() as session:
-            if session:
-                try:
-                    conv = get_or_create_conversation(session, req.userId, req.sessionId)
-                    if conv:
-                        conv_id = conv.maCuocHoiThoai
-                        
-                        user_msg = TinNhan(
-                            maCuocHoiThoai=conv.maCuocHoiThoai,
-                            vaiTro="user",
-                            noiDung=msg,
-                            thoiGianGui=datetime.now()
-                        )
-                        session.add(user_msg)
-                        
-                        recent_msgs = (
-                            session.query(TinNhan)
-                            .filter(TinNhan.maCuocHoiThoai == conv.maCuocHoiThoai)
-                            .order_by(TinNhan.thoiGianGui.desc())
-                            .limit(5)
-                            .all()
-                        )
-                        history_text = "\n".join([f"{m.vaiTro}: {m.noiDung}" for m in reversed(recent_msgs)])
-                        session.commit()
-                except Exception as e:
-                    print(f"[ChatService] DB write user message warning: {e}")
+    raw_history: List[dict] = []
+    returned_session_id = req.sessionId or str(uuid.uuid4())
 
-    returned_session_id = str(conv_id) if conv_id else (req.sessionId or str(uuid.uuid4()))
+    try:
+        # 1. Thu thập lịch sử hội thoại (ưu tiên history từ client gửi kèm)
+        if req.history:
+            for h in req.history[-6:]:
+                r = h.get("role") if isinstance(h, dict) else getattr(h, "role", "user")
+                c = h.get("content") if isinstance(h, dict) else getattr(h, "content", "")
+                if c:
+                    raw_history.append({"role": str(r), "content": str(c).strip()})
 
-    # 3. Điều hướng yêu cầu tra cứu đơn hàng hoặc thanh toán
-    if is_order_or_account_request(msg):
-        reply = (
-            "Dạ trợ lý Chatbot hiện tại chỉ hỗ trợ tư vấn thông tin và cấu hình sản phẩm laptop. "
-            "Để tra cứu đơn hàng hoặc hỗ trợ giao dịch thanh toán, quý khách vui lòng vào mục "
-            "'Đơn hàng của tôi' trên thanh menu hoặc liên hệ hotline 024.7106.9999 để được hỗ trợ nhanh nhất ạ!"
-        )
-        save_bot_message(conv_id, reply)
-        return ChatResponse(success=True, sessionId=returned_session_id, conversationId=conv_id, reply=reply, products=[])
+        # Lưu & đọc MySQL nếu là khách hàng đã đăng nhập
+        if req.userId:
+            with get_db_session() as session:
+                if session:
+                    try:
+                        conv = get_or_create_conversation(session, req.userId, req.sessionId)
+                        if conv:
+                            conv_id = conv.maCuocHoiThoai
+                            returned_session_id = str(conv.maCuocHoiThoai)
 
-    # 4. Kiểm tra câu hỏi ngoài phạm vi tư vấn công nghệ
-    if is_irrelevant_question(msg):
-        reply = "Vui lòng hỏi các câu hỏi liên quan đến thông tin laptop"
-        save_bot_message(conv_id, reply)
-        return ChatResponse(success=True, sessionId=returned_session_id, conversationId=conv_id, reply=reply, products=[])
+                            if not raw_history:
+                                recent_msgs = (
+                                    session.query(TinNhan)
+                                    .filter(TinNhan.maCuocHoiThoai == conv.maCuocHoiThoai)
+                                    .order_by(TinNhan.thoiGianGui.desc())
+                                    .limit(5)
+                                    .all()
+                                )
+                                for m in reversed(recent_msgs):
+                                    raw_history.append({"role": m.vaiTro, "content": m.noiDung})
 
-    # 5. Tra cứu chính sách và tìm kiếm sản phẩm phù hợp trong CSDL
-    policy_doc = search_policy_in_files(msg)
-    parsed_info = resolve_product_intent(msg)
-    parent_cat = parsed_info["parent_category"]
-    category_id = parsed_info["category_id"]
-    brand = parsed_info["brand"]
-    search_q = parsed_info["q"]
-    intent = parsed_info["intent"]
-    min_p, max_p = parse_price_filters(msg)
+                            user_msg = TinNhan(
+                                maCuocHoiThoai=conv.maCuocHoiThoai,
+                                vaiTro="user",
+                                noiDung=msg,
+                                thoiGianGui=datetime.now()
+                            )
+                            session.add(user_msg)
+                            session.commit()
+                    except Exception as e:
+                        print(f"[ChatService] DB write user message warning: {e}")
 
-    items = []
-    if needs_product_cards(msg):
-        items = await query_backend_products(
-            q=search_q, brand=brand, category=category_id, parent_category=parent_cat,
-            min_price=min_p, max_price=max_p
-        )
-        if not items and search_q:
-            items = await query_backend_products(
-                q=search_q, category=category_id, parent_category=parent_cat,
-                min_price=min_p, max_price=max_p
+        # 2. Điều hướng đơn hàng / ngoài phạm vi (tiết kiệm quota AI)
+        if is_order_or_account_request(msg):
+            reply = (
+                "Dạ trợ lý Chatbot hiện tại chỉ hỗ trợ tư vấn thông tin và cấu hình sản phẩm laptop. "
+                "Để tra cứu đơn hàng hoặc hỗ trợ giao dịch thanh toán, quý khách vui lòng vào mục "
+                "'Đơn hàng của tôi' trên thanh menu hoặc liên hệ hotline 024.7106.9999 để được hỗ trợ nhanh nhất ạ!"
             )
-        if not items and search_q:
-            items = await query_backend_products(
-                brand=brand, category=category_id, parent_category=parent_cat,
-                min_price=min_p, max_price=max_p
-            )
-        if not items and (min_p is not None or max_p is not None):
-            sort_direction = "sellingPrice,desc" if min_p is not None else "sellingPrice,asc"
-            items = await query_backend_products(
-                q=search_q, brand=brand, category=category_id, parent_category=parent_cat,
-                sort=sort_direction
-            )
-        if not items and parent_cat == 1:
-            sort_direction = "sellingPrice,desc" if min_p is not None else "id,desc"
-            items = await query_backend_products(
-                parent_category=1,
-                category=category_id if category_id and category_id in [101, 102, 103, 104, 105, 603] else None,
-                sort=sort_direction,
-                size=6
+            save_bot_message(conv_id, reply)
+            return ChatResponse(success=True, sessionId=returned_session_id, conversationId=conv_id, reply=reply, products=[])
+
+        if is_irrelevant_question(msg, has_history=bool(raw_history)):
+            reply = "Vui lòng hỏi các câu hỏi liên quan đến thông tin laptop"
+            save_bot_message(conv_id, reply)
+            return ChatResponse(success=True, sessionId=returned_session_id, conversationId=conv_id, reply=reply, products=[])
+
+        # 3. Gọi Gemini AI với Function Calling
+        ai_result = await call_gemini_with_tools(msg, raw_history)
+        if ai_result.get("status") == "ok":
+            reply = ai_result["reply"]
+            matched_items = pick_cards_matching_reply(reply, ai_result.get("card_items", []), limit=3)
+            cards = build_product_cards(matched_items, limit=3)
+            save_bot_message(conv_id, reply)
+            return ChatResponse(
+                success=True,
+                sessionId=returned_session_id,
+                conversationId=conv_id,
+                reply=reply,
+                products=cards
             )
 
-    # Đóng gói thẻ sản phẩm gợi ý
-    products_cards: List[ProductCard] = []
-    if items:
-        for p in items[:3]:
-            specs_summary = ""
-            if isinstance(p.get("specs"), dict):
-                cpu = p["specs"].get("CPU", "")
-                ram = p["specs"].get("RAM", "")
-                gpu = p["specs"].get("GPU", "")
-                screen = p["specs"].get("Screen", "")
-                specs_parts = [part for part in [cpu, ram, gpu, screen] if part]
-                specs_summary = " | ".join(specs_parts)
-
-            img_url = None
-            if p.get("images") and len(p["images"]) > 0:
-                img_url = p["images"][0]
-
-            products_cards.append(
-                ProductCard(
-                    id=p["id"],
-                    name=p["name"],
-                    slug=p["slug"],
-                    price=int(p.get("price", 0)),
-                    specs=specs_summary or "Cấu hình chuẩn chính hãng",
-                    imageUrl=img_url
-                )
+        # 4. Xử lý rõ ràng khi đạt giới hạn Free Tier (429) hoặc dịch vụ AI lỗi/quá thời gian chờ
+        if ai_result.get("status") == "rate_limited":
+            retry_after = ai_result.get("retry_after", 30)
+            limit_reply = (
+                f"Trợ lý AI đang tạm đạt giới hạn lượt xử lý trong phút. "
+                f"Quý khách vui lòng thử gửi lại sau khoảng {retry_after} giây, "
+                f"hoặc liên hệ hotline 024.7106.9999 để được hỗ trợ ngay ạ!"
+            )
+            return ChatResponse(
+                success=True,
+                sessionId=returned_session_id,
+                conversationId=conv_id,
+                reply=limit_reply,
+                products=[]
             )
 
-    # 6. Gửi prompt sang Gemini AI để sinh câu trả lời
-    prod_text = "\n".join([f"- {p.name}: {p.price:,} VNĐ ({p.specs})" for p in products_cards])
-    ai_reply = call_gemini_ai(msg, policy_doc or "", prod_text, history_text)
-
-    # 7. Phản hồi khi dịch vụ AI gặp sự cố hoặc timeout
-    if not ai_reply:
-        reply = "Chatbot đang bận, vui lòng thử lại sau"
-        save_bot_message(conv_id, reply)
         return ChatResponse(
             success=True,
             sessionId=returned_session_id,
             conversationId=conv_id,
-            reply=reply,
+            reply="Chatbot đang bận, vui lòng thử lại sau",
             products=[]
         )
-
-    # 8. Lưu phản hồi của bot vào CSDL và trả về kết quả
-    save_bot_message(conv_id, ai_reply)
-
-    return ChatResponse(
-        success=True,
-        sessionId=returned_session_id,
-        conversationId=conv_id,
-        reply=ai_reply,
-        products=products_cards
-    )
+    except Exception as e:
+        print(f"[ChatService] Unexpected error: {e}")
+        traceback.print_exc()
+        return ChatResponse(
+            success=True,
+            sessionId=returned_session_id,
+            conversationId=conv_id,
+            reply="Chatbot đang bận, vui lòng thử lại sau",
+            products=[]
+        )

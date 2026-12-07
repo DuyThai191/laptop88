@@ -1,8 +1,12 @@
 package vn.laptop88.order.dto;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 
 public class CreateOrderRequest {
 
@@ -17,6 +21,48 @@ public class CreateOrderRequest {
     @NotBlank(message = "Phương thức thanh toán không được để trống")
     @Pattern(regexp = "COD|VNPAY|SEPAY", message = "Phương thức thanh toán không hợp lệ")
     private String paymentMethod; // COD | VNPAY | SEPAY
+
+    // Tùy chọn: danh sách sản phẩm mua ngay (không lấy từ và không xóa giỏ hàng)
+    @Valid
+    private List<BuyNowItem> items;
+
+    public static class BuyNowItem {
+        @NotNull(message = "Mã sản phẩm không được để trống")
+        private Long productId;
+
+        @NotNull(message = "Số lượng không được để trống")
+        @Min(value = 1, message = "Số lượng phải lớn hơn hoặc bằng 1")
+        private Integer quantity;
+
+        @Size(max = 100, message = "Màu sắc không hợp lệ")
+        private String color;
+
+        public BuyNowItem() {}
+
+        public Long getProductId() {
+            return productId;
+        }
+
+        public void setProductId(Long productId) {
+            this.productId = productId;
+        }
+
+        public Integer getQuantity() {
+            return quantity;
+        }
+
+        public void setQuantity(Integer quantity) {
+            this.quantity = quantity;
+        }
+
+        public String getColor() {
+            return color;
+        }
+
+        public void setColor(String color) {
+            this.color = color;
+        }
+    }
 
     public CreateOrderRequest() {}
 
@@ -48,5 +94,13 @@ public class CreateOrderRequest {
 
     public void setPaymentMethod(String paymentMethod) {
         this.paymentMethod = paymentMethod;
+    }
+
+    public List<BuyNowItem> getItems() {
+        return items;
+    }
+
+    public void setItems(List<BuyNowItem> items) {
+        this.items = items;
     }
 }

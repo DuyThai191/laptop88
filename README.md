@@ -16,7 +16,7 @@ Laptop88 là website thương mại điện tử bán lẻ laptop, PC và phụ 
 - So sánh nhiều sản phẩm theo thông số (trang `/so-sanh`).
 - Đăng ký, đăng nhập bằng email và mật khẩu (xác thực JWT).
 - Giỏ hàng: thêm, sửa số lượng, xóa sản phẩm, kiểm tra tồn kho trước khi đặt.
-- Đặt hàng, áp dụng mã khuyến mãi.
+- Đặt hàng với giá khuyến mãi tự động áp dụng theo từng sản phẩm đang có chương trình giảm giá.
 - Thanh toán khi nhận hàng (COD) hoặc chuyển khoản quét mã QR qua SePay (môi trường sandbox).
 - Tra cứu đơn hàng của mình theo trạng thái, xem chi tiết và hủy đơn (trang `/don-hang`).
 
@@ -29,11 +29,12 @@ Laptop88 là website thương mại điện tử bán lẻ laptop, PC và phụ 
 - Thống kê doanh thu, xuất báo cáo ra file CSV.
 
 **Chatbot tư vấn**
-- Phân tích nhu cầu (sinh viên, văn phòng, gaming, đồ họa, mỏng nhẹ) và ngân sách trong câu hỏi, gọi API sản phẩm của backend để gợi ý máy thực tế đang bán, kèm thẻ sản phẩm.
-- Trả lời câu hỏi về bảo hành, đổi trả, sửa chữa dựa trên tài liệu trong `chatbot/app/knowledge/`.
-- Dùng Google Gemini để sinh câu trả lời tự nhiên; khi không gọi được Gemini, chatbot vẫn trả lời theo dữ liệu sản phẩm và tài liệu chính sách.
-- Lưu lịch sử hội thoại vào MySQL (bảng `CuocHoiThoai`, `TinNhan`).
-- Không xử lý các yêu cầu về tài khoản hoặc tra cứu đơn hàng.
+- Sử dụng Google Gemini kết hợp **Function Calling (Tool Calling)** với 3 công cụ (`search_products`, `get_product_detail`, `get_policy`) để truy xuất dữ liệu thật từ Backend và tài liệu chính sách, không tự bịa sản phẩm hay thông số.
+- Hỗ trợ ngữ cảnh hội thoại nhiều lượt (gửi kèm tối đa 5 tin nhắn gần nhất cho cả khách vãng lai lẫn khách đã đăng nhập), lọc cộng dồn theo hãng/tầm giá/nhu cầu/cấu hình và hiển thị thẻ sản phẩm kèm ảnh, giá và liên kết chi tiết.
+- Trả lời câu hỏi về bảo hành, đổi trả, sửa chữa dựa trên 3 tài liệu Markdown trong `chatbot/app/knowledge/` (Tool-based RAG).
+- Hiển thị thông báo thân thiện khi dịch vụ AI bận, quá thời gian chờ hoặc tạm đạt giới hạn lượt xử lý trong phút (kèm thời gian chờ ước tính).
+- Lưu lịch sử hội thoại cho tài khoản đã đăng nhập vào MySQL (bảng `CuocHoiThoai`, `TinNhan`).
+- Không xử lý các yêu cầu thao tác tài khoản hoặc tra cứu đơn hàng (điều hướng khách sang trang `/don-hang` hoặc hotline `024.7106.9999`).
 
 ## 2. Công nghệ sử dụng
 
@@ -51,7 +52,7 @@ Laptop88 là website thương mại điện tử bán lẻ laptop, PC và phụ 
 | Chatbot | Python, FastAPI, Uvicorn | FastAPI >= 0.115, Uvicorn >= 0.32 |
 | | SQLAlchemy, mysql-connector-python | >= 2.0.36 / >= 9.1.0 |
 | | httpx (gọi API backend), python-dotenv | >= 0.28 / >= 1.0.1 |
-| | Google Gemini SDK (`google-generativeai`) | - |
+| | Google Gemini SDK (`google-generativeai`) | >= 0.8.3 |
 | Cơ sở dữ liệu | MySQL (chạy bằng Docker, charset `utf8mb4`) | 8.0 |
 | Cổng thanh toán | SePay Sandbox (thanh toán QR, nhận kết quả qua IPN) | - |
 
@@ -168,8 +169,6 @@ docker compose up -d mysql
 
 Container `laptop88_mysql` chạy MySQL 8.0, mở cổng `3307` trên máy (ánh xạ vào cổng 3306 trong container).
 
-> `docker-compose.yml` còn khai báo service `postgres` và `redis`, nhưng mã nguồn hiện tại không sử dụng, nên chỉ cần chạy `mysql`.
-
 **Import tự động:** file `laptop88_database_erd_vietnamese.sql` được mount vào `/docker-entrypoint-initdb.d/`, nên ở lần khởi tạo container đầu tiên MySQL sẽ tự tạo database và nạp dữ liệu. Đợi khoảng 20-30 giây rồi kiểm tra:
 
 ```powershell
@@ -211,18 +210,15 @@ Khi khởi động, backend tự đảm bảo các tài khoản mẫu có mật 
 
 ### Bước 4: Chạy Chatbot (FastAPI, cổng 8000)
 
-Chatbot tự đọc file `.env` ở thư mục gốc dự án.
+Chatbot ưu tiên đọc file `chatbot/.env`, nếu không có sẽ đọc file `.env` ở thư mục gốc dự án.
 
 ```powershell
 cd chatbot
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-pip install google-generativeai pydantic-settings
 python -m uvicorn app.main:app --reload --port 8000
 ```
-
-Lệnh `pip install google-generativeai pydantic-settings` cần thiết vì mã nguồn gọi Gemini qua gói `google-generativeai` và đọc cấu hình qua `pydantic-settings`, hai gói này chưa có trong `requirements.txt`.
 
 Kiểm tra: http://localhost:8000/api/chat/health
 
@@ -310,7 +306,7 @@ Trang đăng nhập có sẵn nút điền nhanh cho hai tài khoản này. Sau 
 
 **Chatbot báo `ModuleNotFoundError`**
 - Kiểm tra đã kích hoạt môi trường ảo (`.venv\Scripts\activate`) trước khi chạy.
-- Cài lại thư viện: `pip install -r requirements.txt` và `pip install google-generativeai pydantic-settings`.
+- Cài lại thư viện: `pip install -r requirements.txt`.
 - Nên chạy bằng `python -m uvicorn` thay vì `uvicorn` để chắc chắn dùng đúng Python của môi trường ảo.
 
 **Chatbot chỉ trả lời ngắn, không giống AI**
