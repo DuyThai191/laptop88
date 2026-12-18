@@ -10,10 +10,17 @@ import java.util.List;
 
 public class CreateOrderRequest {
 
-    @NotBlank(message = "Thông tin nhận hàng không được để trống")
-    @Size(max = 500, message = "Thông tin nhận hàng không được vượt quá 500 ký tự")
-    @Pattern(regexp = "(?s)^.{2,100} - [0-9]{9,11} - .{5,}$", message = "Thông tin nhận hàng không hợp lệ (cần đủ họ tên, số điện thoại và địa chỉ tối thiểu 5 ký tự)")
-    private String customerInfo;
+    @NotBlank(message = "Họ tên không được để trống")
+    @Size(max = 100, message = "Họ tên không được vượt quá 100 ký tự")
+    private String hoTen;
+
+    @NotBlank(message = "Số điện thoại không được để trống")
+    @Pattern(regexp = "^0\\d{9}$", message = "Số điện thoại phải gồm đúng 10 chữ số")
+    private String soDT;
+
+    @NotBlank(message = "Địa chỉ giao hàng không được để trống")
+    @Size(max = 255, message = "Địa chỉ giao hàng không được vượt quá 255 ký tự")
+    private String diaChi;
 
     @Size(max = 500, message = "Ghi chú không được vượt quá 500 ký tự")
     private String note;
@@ -66,18 +73,36 @@ public class CreateOrderRequest {
 
     public CreateOrderRequest() {}
 
-    public CreateOrderRequest(String customerInfo, String note, String paymentMethod) {
-        this.customerInfo = customerInfo;
+    public CreateOrderRequest(String hoTen, String soDT, String diaChi, String note, String paymentMethod) {
+        this.hoTen = hoTen;
+        this.soDT = soDT;
+        this.diaChi = diaChi;
         this.note = note;
         this.paymentMethod = paymentMethod;
     }
 
-    public String getCustomerInfo() {
-        return customerInfo;
+    public String getHoTen() {
+        return hoTen;
     }
 
-    public void setCustomerInfo(String customerInfo) {
-        this.customerInfo = customerInfo;
+    public void setHoTen(String hoTen) {
+        this.hoTen = hoTen;
+    }
+
+    public String getSoDT() {
+        return soDT;
+    }
+
+    public void setSoDT(String soDT) {
+        this.soDT = soDT;
+    }
+
+    public String getDiaChi() {
+        return diaChi;
+    }
+
+    public void setDiaChi(String diaChi) {
+        this.diaChi = diaChi;
     }
 
     public String getNote() {

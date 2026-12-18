@@ -44,7 +44,9 @@ interface OrderItem {
 interface Order {
   id: number;
   code: string;
-  customerInfo: string;
+  hoTen: string;
+  soDT: string;
+  diaChi: string;
   note?: string;
   orderDate: string;
   totalAmount: number;
@@ -144,16 +146,6 @@ export default function MyOrdersPage() {
     router.push(`/thanh-toan/ket-qua?code=${encodeURIComponent(code)}&repay=1`);
   };
 
-  const parseCustomerInfo = (info: string) => {
-    if (!info) return { name: "Khách hàng", phone: "", address: "" };
-    const parts = info.split("-").map((s) => s.trim());
-    return {
-      name: parts[0] || "Khách hàng",
-      phone: parts[1] || "",
-      address: parts.slice(2).join(" - ") || parts[0],
-    };
-  };
-
   const filteredOrders = orders.filter((order) => {
     if (!matchesOrderFilterTab(order, selectedTab)) return false;
     if (!searchQuery.trim()) return true;
@@ -240,11 +232,10 @@ export default function MyOrdersPage() {
           <button
             key={tab.id}
             onClick={() => setSelectedTab(tab.id)}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors cursor-pointer ${
-              selectedTab === tab.id
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors cursor-pointer ${selectedTab === tab.id
                 ? "bg-gray-900 text-white font-semibold"
                 : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
-            }`}
+              }`}
           >
             {tab.label}
           </button>
@@ -301,7 +292,6 @@ export default function MyOrdersPage() {
             const isAutoCancelledOver24h =
               Number.isFinite(orderTimestamp) &&
               Date.now() - orderTimestamp > TWENTY_FOUR_HOURS_MS;
-            const customer = parseCustomerInfo(order.customerInfo);
 
             return (
               <div
@@ -396,19 +386,19 @@ export default function MyOrdersPage() {
                     <div className="flex items-center gap-1.5">
                       <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                       <span className="font-semibold text-gray-800">
-                        {customer.name}
+                        {order.hoTen || "Khách hàng"}
                       </span>
                     </div>
-                    {customer.phone && (
+                    {order.soDT && (
                       <div className="flex items-center gap-1.5">
                         <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                        <span>{customer.phone}</span>
+                        <span>{order.soDT}</span>
                       </div>
                     )}
-                    {customer.address && (
+                    {order.diaChi && (
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                        <span className="max-w-md truncate">{customer.address}</span>
+                        <span className="max-w-md truncate">{order.diaChi}</span>
                       </div>
                     )}
                   </div>

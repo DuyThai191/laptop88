@@ -39,23 +39,11 @@ public class UserController {
 
         UserDTO dto = UserDTO.fromEntity(user);
         orderRepository.findFirstByUserIdOrderByOrderDateDescIdDesc(user.getId())
-                .map(order -> extractAddressFromCustomerInfo(order.getCustomerInfo()))
+                .map(order -> order.getDiaChi())
                 .filter(addr -> addr != null && !addr.isBlank())
                 .ifPresent(dto::setAddress);
 
         return ResponseEntity.ok(ApiResponse.ok(dto));
-    }
-
-    private String extractAddressFromCustomerInfo(String customerInfo) {
-        if (customerInfo == null || customerInfo.isBlank()) {
-            return null;
-        }
-        String[] parts = customerInfo.split(" - ", 3);
-        if (parts.length < 3) {
-            return null;
-        }
-        String address = parts[2].trim();
-        return address.isEmpty() ? null : address;
     }
 
     @GetMapping("/api/admin/users")

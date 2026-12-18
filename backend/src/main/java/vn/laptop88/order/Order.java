@@ -21,8 +21,14 @@ public class Order {
     @Column(nullable = false, unique = true, length = 30)
     private String code;
 
-    @Column(name = "thongTinKH", nullable = false, length = 500)
-    private String customerInfo;
+    @Column(name = "hoTen", nullable = false, length = 100)
+    private String hoTen;
+
+    @Column(name = "soDT", nullable = false, length = 15)
+    private String soDT;
+
+    @Column(name = "diaChi", nullable = false, length = 255)
+    private String diaChi;
 
     @Column(name = "ghiChu", length = 500)
     private String note;
@@ -74,12 +80,28 @@ public class Order {
         this.code = code;
     }
 
-    public String getCustomerInfo() {
-        return customerInfo;
+    public String getHoTen() {
+        return hoTen;
     }
 
-    public void setCustomerInfo(String customerInfo) {
-        this.customerInfo = customerInfo;
+    public void setHoTen(String hoTen) {
+        this.hoTen = hoTen;
+    }
+
+    public String getSoDT() {
+        return soDT;
+    }
+
+    public void setSoDT(String soDT) {
+        this.soDT = soDT;
+    }
+
+    public String getDiaChi() {
+        return diaChi;
+    }
+
+    public void setDiaChi(String diaChi) {
+        this.diaChi = diaChi;
     }
 
     public String getNote() {

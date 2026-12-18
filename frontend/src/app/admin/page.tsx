@@ -101,8 +101,8 @@ export default function AdminDashboardPage() {
           const mapped: DashboardOrder[] = orderData.data.items.map((item: any) => ({
             id: item.id,
             code: item.code,
-            customer: item.customerInfo?.split("-")[0]?.trim() || "Khách hàng",
-            phone: item.customerInfo?.split("-")[1]?.trim() || "",
+            customer: item.hoTen || "Khách hàng",
+            phone: item.soDT || "",
             product:
               item.items?.map((i: any) => `${i.productName} (SL: ${i.quantity})`).join(", ") ||
               "Laptop",

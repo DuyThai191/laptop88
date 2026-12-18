@@ -132,7 +132,9 @@ public class OrderService {
         Order order = new Order();
         order.setCode(orderCode);
         order.setUser(user);
-        order.setCustomerInfo(req.getCustomerInfo());
+        order.setHoTen(req.getHoTen().trim());
+        order.setSoDT(req.getSoDT().trim());
+        order.setDiaChi(req.getDiaChi().trim());
         order.setNote(req.getNote());
         order.setTotalAmount(totalAmount);
         order.setStatus("PENDING");

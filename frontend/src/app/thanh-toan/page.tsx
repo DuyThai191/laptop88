@@ -26,9 +26,7 @@ import {
   digitsOnly,
   focusFirstError,
   validateAddress,
-  validateEmail,
   validateFullName,
-  validatePhone,
 } from "@/lib/validation";
 
 interface OrderCartItem {
@@ -55,7 +53,6 @@ export default function CheckoutPage() {
   const [newFullName, setNewFullName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newAddress, setNewAddress] = useState("");
-  const [newEmail, setNewEmail] = useState("");
 
   // Ghi chú dùng chung cho cả 2 lựa chọn địa chỉ
   const [note, setNote] = useState("");
@@ -102,21 +99,12 @@ export default function CheckoutPage() {
         const userData = userRes?.success ? userRes?.data : null;
         const accountFullName = (userData?.fullName || "").trim();
         const accountPhone = (userData?.phone || "").trim();
-        const accountEmail = (userData?.email || "").trim();
         const accountAddress = (userData?.address || "").trim();
 
-        let orderFullName = "";
-        let orderPhone = "";
-        let orderAddress = "";
         const latestOrder = latestOrderRes?.success ? latestOrderRes?.data?.items?.[0] : null;
-        if (latestOrder?.customerInfo && typeof latestOrder.customerInfo === "string") {
-          const parts = latestOrder.customerInfo.split(" - ").map((s: string) => s.trim());
-          if (parts.length >= 3) {
-            orderFullName = parts[0] || "";
-            orderPhone = parts[1] || "";
-            orderAddress = parts.slice(2).join(" - ").trim();
-          }
-        }
+        const orderFullName = (latestOrder?.hoTen || "").trim();
+        const orderPhone = (latestOrder?.soDT || "").trim();
+        const orderAddress = (latestOrder?.diaChi || "").trim();
 
         const resolvedAddress = accountAddress || orderAddress;
         const resolvedFullName = (orderAddress ? orderFullName : "") || accountFullName;
@@ -136,8 +124,7 @@ export default function CheckoutPage() {
           setDefaultAddress("");
           setAddressMode("new");
           setNewFullName(accountFullName);
-          setNewPhone(accountPhone);
-          setNewEmail(accountEmail);
+          setNewPhone(digitsOnly(accountPhone).slice(0, 10));
           setNewAddress("");
         }
 
@@ -228,17 +215,20 @@ export default function CheckoutPage() {
     if (addressMode === "new") {
       const errs: FieldErrors = {};
       const nameErr = validateFullName(newFullName);
-      const phoneErr = validatePhone(newPhone);
+      const trimmedPhone = newPhone.trim();
+      const phoneErr = !trimmedPhone
+        ? "Số điện thoại không được để trống."
+        : !/^0\d{9}$/.test(trimmedPhone)
+          ? "Số điện thoại phải gồm đúng 10 chữ số"
+          : "";
       const addressErr = validateAddress(newAddress);
-      const emailErr = validateEmail(newEmail);
       if (nameErr) errs.newFullName = nameErr;
       if (phoneErr) errs.newPhone = phoneErr;
       if (addressErr) errs.newAddress = addressErr;
-      if (emailErr) errs.newEmail = emailErr;
       if (note.trim().length > 500) errs.note = "Ghi chú không được vượt quá 500 ký tự.";
       if (Object.keys(errs).length > 0) {
         setFieldErrors(errs);
-        focusFirstError(errs, ["newFullName", "newPhone", "newAddress", "newEmail", "note"]);
+        focusFirstError(errs, ["newFullName", "newPhone", "newAddress", "note"]);
         return;
       }
       setFieldErrors({});
@@ -255,11 +245,11 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
 
     try {
-      const customerInfo = `${activeFullName.trim()} - ${activePhone.trim()} - ${activeAddress.trim()}`;
-
       // Bước 1: Gọi POST /api/orders để tạo đơn hàng PENDING
       const orderPayload: Record<string, any> = {
-        customerInfo,
+        hoTen: activeFullName.trim(),
+        soDT: activePhone.trim(),
+        diaChi: activeAddress.trim(),
         note: note.trim(),
         paymentMethod,
       };
@@ -320,19 +310,19 @@ export default function CheckoutPage() {
   if (isSuccess) {
     const formattedDate = createdOrder?.orderDate
       ? new Date(createdOrder.orderDate).toLocaleString("vi-VN", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
       : new Date().toLocaleString("vi-VN", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 
     const displayTotal = createdOrder?.totalAmount ?? totalAmount;
 
@@ -481,11 +471,10 @@ export default function CheckoutPage() {
                       if (errorMessage) setErrorMessage(null);
                     }
                   }}
-                  className={`p-3.5 border rounded-md cursor-pointer transition-colors ${
-                    addressMode === "default"
+                  className={`p-3.5 border rounded-md cursor-pointer transition-colors ${addressMode === "default"
                       ? "border-red-600 bg-red-50/40"
                       : "border-gray-200 hover:border-gray-300 bg-white"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start gap-3">
                     <input
@@ -521,11 +510,10 @@ export default function CheckoutPage() {
             {/* 1.2. Form nhập địa chỉ giao hàng mới */}
             <div
               onClick={() => setAddressMode("new")}
-              className={`border rounded-md p-3.5 transition-colors ${
-                addressMode === "new"
+              className={`border rounded-md p-3.5 transition-colors ${addressMode === "new"
                   ? "border-red-600 bg-red-50/20"
                   : "border-gray-200 hover:border-gray-300 bg-white"
-              }`}
+                }`}
             >
               {hasSavedAddress ? (
                 <label className="flex items-center gap-2.5 text-xs font-semibold text-gray-800 cursor-pointer mb-3">
@@ -579,13 +567,21 @@ export default function CheckoutPage() {
                     type="tel"
                     name="newPhone"
                     inputMode="numeric"
-                    maxLength={15}
+                    maxLength={10}
                     value={newPhone}
                     onFocus={() => setAddressMode("new")}
                     onChange={(e) => {
                       setAddressMode("new");
-                      setNewPhone(e.target.value);
-                      clearFieldError(setFieldErrors, "newPhone");
+                      const cleaned = digitsOnly(e.target.value).slice(0, 10);
+                      setNewPhone(cleaned);
+                      if (cleaned.length > 0 && !/^0\d{9}$/.test(cleaned)) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          newPhone: "Số điện thoại phải gồm đúng 10 chữ số",
+                        }));
+                      } else {
+                        clearFieldError(setFieldErrors, "newPhone");
+                      }
                     }}
                     placeholder="0987654321"
                     className={`w-full h-9 px-3 border ${borderClass(!!fieldErrors.newPhone)} rounded-md bg-white focus:outline-none focus:border-red-600`}
@@ -612,28 +608,6 @@ export default function CheckoutPage() {
                     className={`w-full h-9 px-3 border ${borderClass(!!fieldErrors.newAddress)} rounded-md bg-white focus:outline-none focus:border-red-600`}
                   />
                   {fieldErrors.newAddress && <p className={FIELD_ERROR_CLASS}>{fieldErrors.newAddress}</p>}
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block font-semibold text-gray-700 mb-1">
-                    Email {addressMode === "new" && <span className="text-red-500">*</span>}
-                  </label>
-                  <input
-                    type="text"
-                    name="newEmail"
-                    inputMode="email"
-                    maxLength={150}
-                    value={newEmail}
-                    onFocus={() => setAddressMode("new")}
-                    onChange={(e) => {
-                      setAddressMode("new");
-                      setNewEmail(e.target.value);
-                      clearFieldError(setFieldErrors, "newEmail");
-                    }}
-                    placeholder="example@gmail.com"
-                    className={`w-full h-9 px-3 border ${borderClass(!!fieldErrors.newEmail)} rounded-md bg-white focus:outline-none focus:border-red-600`}
-                  />
-                  {fieldErrors.newEmail && <p className={FIELD_ERROR_CLASS}>{fieldErrors.newEmail}</p>}
                 </div>
               </div>
             </div>
@@ -668,11 +642,10 @@ export default function CheckoutPage() {
             <div className="space-y-2.5 text-xs">
               {/* Option 1: COD */}
               <label
-                className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer transition-colors ${
-                  paymentMethod === "COD"
+                className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer transition-colors ${paymentMethod === "COD"
                     ? "border-red-600 bg-red-50/40"
                     : "border-gray-200 hover:border-gray-300"
-                }`}
+                  }`}
               >
                 <input
                   type="radio"
@@ -695,11 +668,10 @@ export default function CheckoutPage() {
 
               {/* Option 2: SePay */}
               <label
-                className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer transition-colors ${
-                  paymentMethod === "SEPAY"
+                className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer transition-colors ${paymentMethod === "SEPAY"
                     ? "border-red-600 bg-red-50/40"
                     : "border-gray-200 hover:border-gray-300"
-                }`}
+                  }`}
               >
                 <input
                   type="radio"

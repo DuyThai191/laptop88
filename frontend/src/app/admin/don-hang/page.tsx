@@ -103,28 +103,26 @@ export default function AdminOrdersPage() {
         const data = await res.json();
         if (data?.success && data?.data?.items) {
           const mapped: AdminOrder[] = data.data.items.map((item: any) => {
-            const rawInfo = item.customerInfo || "";
-            const parts = rawInfo.split(" - ");
-            const customerName = parts[0]?.trim() || "Khách hàng";
-            const phone = parts[1]?.trim() || "";
-            const address = parts.slice(2).join(" - ").trim() || rawInfo;
+            const customerName = item.hoTen || "Khách hàng";
+            const phone = item.soDT || "";
+            const address = item.diaChi || "";
 
             const orderItems: OrderItemDetail[] = Array.isArray(item.items)
               ? item.items.map((i: any) => ({
-                  productId: i.productId,
-                  productName: i.productName || "Laptop",
-                  quantity: i.quantity || 1,
-                  unitPrice: Number(i.unitPrice || 0),
-                  totalPrice: Number(i.totalPrice || 0),
-                  colorName: i.colorName || undefined,
-                  imageUrl: i.imageUrl || "/images/products/dell-15.svg",
-                }))
+                productId: i.productId,
+                productName: i.productName || "Laptop",
+                quantity: i.quantity || 1,
+                unitPrice: Number(i.unitPrice || 0),
+                totalPrice: Number(i.totalPrice || 0),
+                colorName: i.colorName || undefined,
+                imageUrl: i.imageUrl || "/images/products/dell-15.svg",
+              }))
               : [];
 
             const summary = orderItems.length > 0
               ? orderItems
-                  .map((i) => `${i.productName}${i.colorName ? ` [${i.colorName}]` : ""} (SL: ${i.quantity})`)
-                  .join(", ")
+                .map((i) => `${i.productName}${i.colorName ? ` [${i.colorName}]` : ""} (SL: ${i.quantity})`)
+                .join(", ")
               : "Sản phẩm";
 
             return {
@@ -143,12 +141,12 @@ export default function AdminOrdersPage() {
               status: item.status || "PENDING",
               createdAt: item.orderDate
                 ? new Date(item.orderDate).toLocaleString("vi-VN", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
                 : "Hôm nay",
             };
           });
@@ -279,11 +277,10 @@ export default function AdminOrdersPage() {
             <button
               key={tab.id}
               onClick={() => setSelectedStatus(tab.id)}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                isActive
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${isActive
                   ? "bg-red-600 text-white"
                   : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
-              }`}
+                }`}
             >
               {tab.label} ({count})
             </button>
@@ -384,11 +381,10 @@ export default function AdminOrdersPage() {
 
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            isSepayPayment(order.paymentMethod)
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${isSepayPayment(order.paymentMethod)
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : "bg-gray-100 text-gray-700 border border-gray-200"
-                          }`}
+                            }`}
                         >
                           {formatPaymentMethodLabel(order.paymentMethod)}
                         </span>

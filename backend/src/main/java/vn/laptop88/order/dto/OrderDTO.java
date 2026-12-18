@@ -12,7 +12,9 @@ public class OrderDTO {
 
     private Long id;
     private String code;
-    private String customerInfo;
+    private String hoTen;
+    private String soDT;
+    private String diaChi;
     private String note;
     private LocalDateTime orderDate;
     private BigDecimal totalAmount;
@@ -30,7 +32,9 @@ public class OrderDTO {
         OrderDTO dto = new OrderDTO();
         dto.setId(order.getId());
         dto.setCode(order.getCode());
-        dto.setCustomerInfo(order.getCustomerInfo());
+        dto.setHoTen(order.getHoTen());
+        dto.setSoDT(order.getSoDT());
+        dto.setDiaChi(order.getDiaChi());
         dto.setNote(order.getNote());
         dto.setOrderDate(order.getOrderDate());
         dto.setTotalAmount(order.getTotalAmount());
@@ -159,12 +163,28 @@ public class OrderDTO {
         this.code = code;
     }
 
-    public String getCustomerInfo() {
-        return customerInfo;
+    public String getHoTen() {
+        return hoTen;
     }
 
-    public void setCustomerInfo(String customerInfo) {
-        this.customerInfo = customerInfo;
+    public void setHoTen(String hoTen) {
+        this.hoTen = hoTen;
+    }
+
+    public String getSoDT() {
+        return soDT;
+    }
+
+    public void setSoDT(String soDT) {
+        this.soDT = soDT;
+    }
+
+    public String getDiaChi() {
+        return diaChi;
+    }
+
+    public void setDiaChi(String diaChi) {
+        this.diaChi = diaChi;
     }
 
     public String getNote() {

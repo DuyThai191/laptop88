@@ -91,7 +91,9 @@ export interface OrderItemDTO {
 export interface OrderDTO {
   id: number;
   code: string;
-  customerInfo: string;
+  hoTen: string;
+  soDT: string;
+  diaChi: string;
   note?: string;
   orderDate: string;
   totalAmount: number;
