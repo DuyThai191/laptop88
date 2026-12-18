@@ -96,6 +96,12 @@ interface ProductSpecItem {
   value: string;
 }
 
+interface ProductColorVariantItem {
+  id?: number;
+  name: string;
+  stock: number;
+}
+
 interface ProductFormData {
   id?: number;
   name: string;
@@ -106,6 +112,7 @@ interface ProductFormData {
   stock: number;
   description: string;
   images: string[];
+  colorVariants: ProductColorVariantItem[];
   specs: ProductSpecItem[];
 }
 
@@ -130,6 +137,7 @@ const EMPTY_FORM: ProductFormData = {
   stock: 0,
   description: "",
   images: [""],
+  colorVariants: [{ name: "Đen (Black)", stock: 0 }],
   specs: [],
 };
 
@@ -291,6 +299,15 @@ export default function AdminProductsPage() {
       );
     }
 
+    const loadedColorVariants: ProductColorVariantItem[] =
+      p.colorVariants && p.colorVariants.length > 0
+        ? p.colorVariants.map((c) => ({
+            id: c.id,
+            name: c.name,
+            stock: typeof c.stock === "number" ? c.stock : 0,
+          }))
+        : [{ name: "Mặc định", stock: typeof p.stock === "number" ? p.stock : 0 }];
+
     setFormData({
       id: p.id,
       name: p.name,
@@ -298,9 +315,10 @@ export default function AdminProductsPage() {
       categoryId: p.categoryId || 0,
       originalPrice: p.originalPrice || p.price,
       price: p.price,
-      stock: p.stock,
+      stock: loadedColorVariants.reduce((sum, c) => sum + (c.stock || 0), 0),
       description: p.description || "",
       images: loadedImages,
+      colorVariants: loadedColorVariants,
       specs: loadedSpecs,
     });
     setFormError("");
@@ -342,6 +360,53 @@ export default function AdminProductsPage() {
       }
       return { ...prev, images: [...prev.images, url] };
     });
+  };
+
+  // Quản lý danh sách màu sắc & tồn kho theo từng màu (MauSac.soLuongTon)
+  const handleAddColorVariant = () => {
+    setFormData((prev) => ({
+      ...prev,
+      colorVariants: [...prev.colorVariants, { name: "", stock: 0 }],
+    }));
+    clearFieldError(setErrors, "colorVariants");
+  };
+
+  const handleRemoveColorVariant = (index: number) => {
+    setFormData((prev) => {
+      if (prev.colorVariants.length <= 1) return prev;
+      const next = prev.colorVariants.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        colorVariants: next,
+        stock: next.reduce((sum, c) => sum + (c.stock || 0), 0),
+      };
+    });
+    clearFieldError(setErrors, "colorVariants");
+  };
+
+  const handleColorVariantChange = (
+    index: number,
+    field: "name" | "stock",
+    val: string | number
+  ) => {
+    setFormData((prev) => {
+      const next = [...prev.colorVariants];
+      if (field === "name") {
+        next[index] = { ...next[index], name: String(val) };
+      } else {
+        const parsed = Number(val);
+        next[index] = {
+          ...next[index],
+          stock: Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0,
+        };
+      }
+      return {
+        ...prev,
+        colorVariants: next,
+        stock: next.reduce((sum, c) => sum + (c.stock || 0), 0),
+      };
+    });
+    clearFieldError(setErrors, "colorVariants");
   };
 
   // Quản lý thông số kỹ thuật động
@@ -393,6 +458,39 @@ export default function AdminProductsPage() {
 
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validColorVariants = formData.colorVariants
+      .map((c) => ({
+        id: c.id,
+        name: c.name.trim(),
+        stock: Number.isFinite(c.stock) ? Math.floor(c.stock) : 0,
+      }))
+      .filter((c) => c.name.length > 0);
+
+    let colorVariantsError = "";
+    if (validColorVariants.length === 0) {
+      colorVariantsError = "Vui lòng nhập ít nhất một màu sắc cho sản phẩm.";
+    } else {
+      const seen = new Set<string>();
+      for (const cv of validColorVariants) {
+        if (cv.name.length > 50) {
+          colorVariantsError = `Tên màu "${cv.name}" không được vượt quá 50 ký tự.`;
+          break;
+        }
+        if (cv.stock < 0) {
+          colorVariantsError = `Tồn kho màu "${cv.name}" không thể âm.`;
+          break;
+        }
+        const key = cv.name.toLowerCase();
+        if (seen.has(key)) {
+          colorVariantsError = `Tên màu "${cv.name}" bị trùng lặp.`;
+          break;
+        }
+        seen.add(key);
+      }
+    }
+
+    const totalVariantStock = validColorVariants.reduce((sum, c) => sum + c.stock, 0);
+
     const errs = compactErrors({
       name: validateRequiredText(formData.name, "Tên sản phẩm", 255),
       brand: validateRequiredText(formData.brand, "Thương hiệu", 100),
@@ -406,12 +504,12 @@ export default function AdminProductsPage() {
           ? "Giá niêm yết phải lớn hơn hoặc bằng giá bán."
           : "",
       price: !(formData.price > 0) ? "Giá bán phải lớn hơn 0." : "",
-      stock: validateInteger(formData.stock, "Số lượng tồn kho", { min: 0 }),
+      colorVariants: colorVariantsError,
     });
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
       setFormError("");
-      focusFirstError(errs, ["name", "brand", "categoryId", "originalPrice", "price", "stock"]);
+      focusFirstError(errs, ["name", "brand", "categoryId", "originalPrice", "price", "colorVariants"]);
       return;
     }
 
@@ -438,10 +536,11 @@ export default function AdminProductsPage() {
       categoryId: formData.categoryId,
       originalPrice: formData.originalPrice,
       price: formData.price,
-      stock: formData.stock,
+      stock: totalVariantStock,
       description: formData.description.trim(),
       status: "ACTIVE",
       images: validImages.length > 0 ? validImages : ["/images/products/dell-15.svg"],
+      colorVariants: validColorVariants,
       specs: validSpecs,
     };
 
@@ -1052,25 +1151,72 @@ export default function AdminProductsPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Số lượng tồn kho <span className="text-red-600">*</span>
+                      Tổng tồn kho (tự tính theo màu)
                     </label>
                     <input
-                      type="number"
-                      name="stock"
-                      id="stock"
-                      min="0"
-                      step="1"
-                      placeholder="VD: 10"
-                      value={formData.stock === 0 ? "" : formData.stock}
-                      onKeyDown={blockNonDigitKeys}
-                      onChange={(e) => {
-                        setFormData({ ...formData, stock: e.target.value === "" ? 0 : Number(e.target.value) });
-                        clearFieldError(setErrors, "stock");
-                      }}
-                      className={`w-full h-8 px-3 text-xs border rounded focus:outline-none focus:border-red-600 ${borderClass(!!errors.stock, "border-gray-300")}`}
+                      type="text"
+                      readOnly
+                      value={`${formData.colorVariants.reduce((sum, c) => sum + (c.stock || 0), 0)} máy`}
+                      className="w-full h-8 px-3 text-xs border border-gray-200 rounded bg-gray-100 text-gray-700 font-semibold cursor-not-allowed"
                     />
-                    {errors.stock && <p className={FIELD_ERROR_CLASS}>{errors.stock}</p>}
                   </div>
+                </div>
+
+                {/* Quản lý màu sắc & tồn kho từng màu (MauSac.soLuongTon) */}
+                <div className="pt-2 space-y-2" id="colorVariants">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-gray-800">
+                      Màu sắc & tồn kho từng màu <span className="text-red-600">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAddColorVariant}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Thêm màu</span>
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {formData.colorVariants.map((cv, idx) => (
+                      <div key={cv.id ?? `new-${idx}`} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="VD: Đen (Black), Bạc (Silver), Xám..."
+                          value={cv.name}
+                          maxLength={50}
+                          onChange={(e) => handleColorVariantChange(idx, "name", e.target.value)}
+                          className="flex-1 h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          placeholder="Tồn kho"
+                          value={cv.stock}
+                          onKeyDown={blockNonDigitKeys}
+                          onChange={(e) =>
+                            handleColorVariantChange(
+                              idx,
+                              "stock",
+                              e.target.value === "" ? 0 : Number(e.target.value)
+                            )
+                          }
+                          className="w-28 h-8 px-3 text-xs border border-gray-300 rounded focus:outline-none focus:border-red-600 text-right font-semibold"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveColorVariant(idx)}
+                          disabled={formData.colorVariants.length <= 1}
+                          className="p-1.5 text-gray-400 hover:text-red-600 disabled:opacity-30 cursor-pointer"
+                          title="Xóa màu này"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  {errors.colorVariants && <p className={FIELD_ERROR_CLASS}>{errors.colorVariants}</p>}
                 </div>
               </div>
 

@@ -34,6 +34,8 @@ import {
 
 interface OrderItem {
   productId: number;
+  colorId?: number;
+  colorName?: string;
   productName: string;
   productSlug?: string;
   quantity: number;
@@ -359,6 +361,12 @@ export default function MyOrdersPage() {
                               {item.productName}
                             </div>
                             <div className="text-[11px] text-gray-500 mt-0.5">
+                              {item.colorName && (
+                                <>
+                                  Màu: <span className="font-semibold text-gray-700">{item.colorName}</span>
+                                  <span className="mx-2 text-gray-300">•</span>
+                                </>
+                              )}
                               Số lượng: <span className="font-semibold text-gray-700">{item.quantity}</span>
                               <span className="mx-2 text-gray-300">•</span>
                               Đơn giá: <span className="text-gray-700">{formatPrice(item.unitPrice)}</span>

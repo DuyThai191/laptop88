@@ -44,7 +44,17 @@ public class CreateOrderRequest {
         @Size(max = 100, message = "Màu sắc không hợp lệ")
         private String color;
 
+        private Long colorId;
+
         public BuyNowItem() {}
+
+        public Long getColorId() {
+            return colorId;
+        }
+
+        public void setColorId(Long colorId) {
+            this.colorId = colorId;
+        }
 
         public Long getProductId() {
             return productId;

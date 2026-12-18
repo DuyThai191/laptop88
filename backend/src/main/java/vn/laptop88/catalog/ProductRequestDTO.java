@@ -26,7 +26,6 @@ public class ProductRequestDTO {
     @DecimalMin(value = "0", inclusive = false, message = "Giá bán phải lớn hơn 0")
     private BigDecimal price;
 
-    @NotNull(message = "Số lượng tồn kho không được để trống")
     @Min(value = 0, message = "Tồn kho không thể âm")
     private Integer stock;
 
@@ -43,7 +42,30 @@ public class ProductRequestDTO {
 
     private List<String> images = new ArrayList<>();
     private List<String> colors = new ArrayList<>();
+    private List<ColorVariantItem> colorVariants = new ArrayList<>();
     private List<SpecItem> specs = new ArrayList<>();
+
+    public static class ColorVariantItem {
+        private Long id;
+        private String name;
+        @Min(value = 0, message = "Tồn kho theo màu không thể âm")
+        private Integer stock;
+
+        public ColorVariantItem() {}
+
+        public ColorVariantItem(Long id, String name, Integer stock) {
+            this.id = id;
+            this.name = name;
+            this.stock = stock;
+        }
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+        public Integer getStock() { return stock; }
+        public void setStock(Integer stock) { this.stock = stock; }
+    }
 
     public ProductRequestDTO() {}
 
@@ -171,6 +193,14 @@ public class ProductRequestDTO {
 
     public void setColors(List<String> colors) {
         this.colors = colors;
+    }
+
+    public List<ColorVariantItem> getColorVariants() {
+        return colorVariants;
+    }
+
+    public void setColorVariants(List<ColorVariantItem> colorVariants) {
+        this.colorVariants = colorVariants;
     }
 
     public List<SpecItem> getSpecs() {

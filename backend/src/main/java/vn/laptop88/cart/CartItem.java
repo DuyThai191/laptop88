@@ -19,9 +19,9 @@ public class CartItem {
     private Cart cart;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @MapsId("productId")
-    @JoinColumn(name = "maSanPham", nullable = false)
-    private Product product;
+    @MapsId("colorId")
+    @JoinColumn(name = "maMau", nullable = false)
+    private ProductColor color;
 
     @Column(name = "soLuong", nullable = false)
     private Integer quantity;
@@ -29,31 +29,17 @@ public class CartItem {
     @Column(name = "donGia", precision = 12, scale = 0)
     private BigDecimal unitPrice;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "maMau")
-    private ProductColor color;
-
     public CartItem() {
     }
 
-    public CartItem(CartItemId id, Cart cart, Product product, Integer quantity, BigDecimal unitPrice, ProductColor color) {
-        this.id = id;
+    public CartItem(Cart cart, ProductColor color, Integer quantity, BigDecimal unitPrice) {
         this.cart = cart;
-        this.product = product;
+        this.color = color;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
-        this.color = color;
-    }
-
-    public CartItem(Cart cart, Product product, Integer quantity, BigDecimal unitPrice, ProductColor color) {
-        this.cart = cart;
-        this.product = product;
-        this.quantity = quantity;
-        this.unitPrice = unitPrice;
-        this.color = color;
         this.id = new CartItemId(
                 cart != null ? cart.getId() : null,
-                product != null ? product.getId() : null
+                color != null ? color.getId() : null
         );
     }
 
@@ -73,12 +59,17 @@ public class CartItem {
         this.cart = cart;
     }
 
-    public Product getProduct() {
-        return product;
+    public ProductColor getColor() {
+        return color;
     }
 
-    public void setProduct(Product product) {
-        this.product = product;
+    public void setColor(ProductColor color) {
+        this.color = color;
+    }
+
+    @Transient
+    public Product getProduct() {
+        return color != null ? color.getProduct() : null;
     }
 
     public Integer getQuantity() {
@@ -95,13 +86,5 @@ public class CartItem {
 
     public void setUnitPrice(BigDecimal unitPrice) {
         this.unitPrice = unitPrice;
-    }
-
-    public ProductColor getColor() {
-        return color;
-    }
-
-    public void setColor(ProductColor color) {
-        this.color = color;
     }
 }

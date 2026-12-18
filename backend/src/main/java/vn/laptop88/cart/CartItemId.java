@@ -12,15 +12,15 @@ public class CartItemId implements Serializable {
     @Column(name = "maGH")
     private Long cartId;
 
-    @Column(name = "maSanPham")
-    private Long productId;
+    @Column(name = "maMau")
+    private Long colorId;
 
     public CartItemId() {
     }
 
-    public CartItemId(Long cartId, Long productId) {
+    public CartItemId(Long cartId, Long colorId) {
         this.cartId = cartId;
-        this.productId = productId;
+        this.colorId = colorId;
     }
 
     public Long getCartId() {
@@ -31,12 +31,12 @@ public class CartItemId implements Serializable {
         this.cartId = cartId;
     }
 
-    public Long getProductId() {
-        return productId;
+    public Long getColorId() {
+        return colorId;
     }
 
-    public void setProductId(Long productId) {
-        this.productId = productId;
+    public void setColorId(Long colorId) {
+        this.colorId = colorId;
     }
 
     @Override
@@ -44,11 +44,11 @@ public class CartItemId implements Serializable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         CartItemId that = (CartItemId) o;
-        return Objects.equals(cartId, that.cartId) && Objects.equals(productId, that.productId);
+        return Objects.equals(cartId, that.cartId) && Objects.equals(colorId, that.colorId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(cartId, productId);
+        return Objects.hash(cartId, colorId);
     }
 }

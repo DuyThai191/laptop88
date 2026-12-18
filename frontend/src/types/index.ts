@@ -8,6 +8,7 @@ export interface ProductSpec {
 export interface ProductColor {
   id: number;
   name: string;
+  stock: number;
 }
 
 export interface ProductImage {
@@ -31,6 +32,7 @@ export interface Product {
   status: "ACTIVE" | "HIDDEN";
   images: string[];
   colors?: string[];
+  colorVariants?: ProductColor[];
   promotionName?: string;
   promotionDiscount?: number;
   promotionalPrice?: number;
@@ -84,6 +86,7 @@ export interface OrderItemDTO {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  colorId?: number;
   colorName?: string;
   imageUrl?: string;
 }

@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 public class CartService {
@@ -73,56 +74,54 @@ public class CartService {
             throw new IllegalArgumentException("Sản phẩm ngừng kinh doanh");
         }
 
-        int availableStock = product.getStock() != null ? product.getStock() : 0;
-        if (availableStock <= 0) {
-            throw new IllegalArgumentException("Sản phẩm hiện đã hết hàng.");
-        }
-
-        ProductColor color = null;
+        // Xác định phiên bản màu (nếu không truyền colorId thì tự chọn màu đầu tiên còn hàng, hoặc màu đầu tiên)
+        ProductColor color;
         if (req.getColorId() != null) {
             color = product.getColors().stream()
                     .filter(c -> c.getId().equals(req.getColorId()))
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Màu sắc không hợp lệ cho sản phẩm này"));
+        } else {
+            color = product.getColors().stream()
+                    .filter(c -> c.getStock() != null && c.getStock() > 0)
+                    .findFirst()
+                    .orElseGet(() -> product.getColors().stream().findFirst().orElse(null));
+            if (color == null) {
+                throw new IllegalArgumentException("Sản phẩm chưa có thông tin màu sắc và tồn kho.");
+            }
+        }
+
+        int availableStock = color.getStock() != null ? color.getStock() : 0;
+        if (availableStock <= 0) {
+            throw new IllegalArgumentException("Màu \"" + color.getName() + "\" của sản phẩm này hiện đã hết hàng.");
         }
 
         BigDecimal effectivePrice = PromotionPricing.resolve(product).effectivePrice();
 
-        CartItem item = cartItemRepository.findByCartIdAndProductId(cart.getId(), product.getId())
+        CartItem item = cartItemRepository.findByCartIdAndColorId(cart.getId(), color.getId())
                 .orElse(null);
 
         if (item != null) {
-            Long existingColorId = item.getColor() != null ? item.getColor().getId() : null;
-            Long requestColorId = req.getColorId();
-
-            if (Objects.equals(existingColorId, requestColorId)) {
-                int existingQty = item.getQuantity() != null ? item.getQuantity() : 0;
-                int totalQuantity = existingQty + req.getQuantity();
-                if (totalQuantity > availableStock) {
-                    if (existingQty > 0) {
-                        throw new IllegalArgumentException(
-                                "Giỏ hàng đã có " + existingQty + " sản phẩm này, không thể thêm vượt quá tồn kho hiện có (" + availableStock + " sản phẩm).");
-                    }
+            int existingQty = item.getQuantity() != null ? item.getQuantity() : 0;
+            int totalQuantity = existingQty + req.getQuantity();
+            if (totalQuantity > availableStock) {
+                if (existingQty > 0) {
                     throw new IllegalArgumentException(
-                            "Số lượng vượt quá tồn kho hiện có (chỉ còn " + availableStock + " sản phẩm).");
+                            "Giỏ hàng đã có " + existingQty + " sản phẩm màu \"" + color.getName()
+                                    + "\", không thể thêm vượt quá tồn kho hiện có (" + availableStock + " sản phẩm).");
                 }
-                item.setQuantity(totalQuantity);
-            } else {
-                if (req.getQuantity() > availableStock) {
-                    throw new IllegalArgumentException(
-                            "Số lượng vượt quá tồn kho hiện có (chỉ còn " + availableStock + " sản phẩm).");
-                }
-                item.setQuantity(req.getQuantity());
-                item.setColor(color);
+                throw new IllegalArgumentException(
+                        "Số lượng vượt quá tồn kho màu \"" + color.getName() + "\" (chỉ còn " + availableStock + " sản phẩm).");
             }
+            item.setQuantity(totalQuantity);
             item.setUnitPrice(effectivePrice);
             cartItemRepository.save(item);
         } else {
             if (req.getQuantity() > availableStock) {
                 throw new IllegalArgumentException(
-                        "Số lượng vượt quá tồn kho hiện có (chỉ còn " + availableStock + " sản phẩm).");
+                        "Số lượng vượt quá tồn kho màu \"" + color.getName() + "\" (chỉ còn " + availableStock + " sản phẩm).");
             }
-            CartItem newItem = new CartItem(cart, product, req.getQuantity(), effectivePrice, color);
+            CartItem newItem = new CartItem(cart, color, req.getQuantity(), effectivePrice);
             cartItemRepository.save(newItem);
         }
 
@@ -130,11 +129,17 @@ public class CartService {
     }
 
     @Transactional
-    public CartDTO updateCartItem(Long userId, Long productId, UpdateCartItemRequest req) {
+    public CartDTO updateCartItem(Long userId, Long colorOrProductId, UpdateCartItemRequest req) {
         Cart cart = getOrCreateCart(userId);
 
-        CartItem item = cartItemRepository.findByCartIdAndProductId(cart.getId(), productId)
-                .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không có trong giỏ hàng"));
+        CartItem item = cartItemRepository.findByCartIdAndColorId(cart.getId(), colorOrProductId)
+                .orElseGet(() -> {
+                    List<CartItem> byProduct = cartItemRepository.findByCartIdAndProductId(cart.getId(), colorOrProductId);
+                    return byProduct.size() == 1 ? byProduct.get(0) : null;
+                });
+        if (item == null) {
+            throw new IllegalArgumentException("Sản phẩm không có trong giỏ hàng");
+        }
 
         Product product = item.getProduct();
 
@@ -150,14 +155,6 @@ public class CartService {
         item.setQuantity(req.getQuantity());
         item.setUnitPrice(PromotionPricing.resolve(product).effectivePrice());
 
-        if (req.getColorId() != null) {
-            ProductColor color = product.getColors().stream()
-                    .filter(c -> c.getId().equals(req.getColorId()))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Màu sắc không hợp lệ cho sản phẩm này"));
-            item.setColor(color);
-        }
-
         cartItemRepository.save(item);
         return getCart(userId);
     }
@@ -172,37 +169,39 @@ public class CartService {
 
         List<StockValidationIssueDTO> issues = new ArrayList<>();
         for (CartItem item : items) {
+            ProductColor color = item.getColor();
             Product product = item.getProduct();
+            String label = product.getName() + (color != null && color.getName() != null ? " (" + color.getName() + ")" : "");
             int requestedQty = item.getQuantity() != null ? item.getQuantity() : 0;
-            int availableStock = product.getStock() != null ? product.getStock() : 0;
+            int availableStock = (color != null && color.getStock() != null) ? color.getStock() : 0;
             boolean isActive = product.getStatus() != null && "ACTIVE".equalsIgnoreCase(product.getStatus());
 
             if (!isActive) {
                 issues.add(new StockValidationIssueDTO(
                         product.getId(),
-                        product.getName(),
+                        label,
                         requestedQty,
                         0,
                         "INACTIVE",
-                        "Sản phẩm \"" + product.getName() + "\" hiện đã ngừng kinh doanh hoặc bị ẩn."
+                        "Sản phẩm \"" + label + "\" hiện đã ngừng kinh doanh hoặc bị ẩn."
                 ));
             } else if (availableStock <= 0) {
                 issues.add(new StockValidationIssueDTO(
                         product.getId(),
-                        product.getName(),
+                        label,
                         requestedQty,
                         0,
                         "OUT_OF_STOCK",
-                        "Sản phẩm \"" + product.getName() + "\" hiện đã hết hàng trong kho."
+                        "Sản phẩm \"" + label + "\" hiện đã hết hàng trong kho."
                 ));
             } else if (requestedQty > availableStock) {
                 issues.add(new StockValidationIssueDTO(
                         product.getId(),
-                        product.getName(),
+                        label,
                         requestedQty,
                         availableStock,
                         "INSUFFICIENT_STOCK",
-                        "Sản phẩm \"" + product.getName() + "\" vượt quá tồn kho (bạn chọn " + requestedQty + ", chỉ còn " + availableStock + " máy)."
+                        "Sản phẩm \"" + label + "\" vượt quá tồn kho (bạn chọn " + requestedQty + ", chỉ còn " + availableStock + " máy)."
                 ));
             }
         }
@@ -210,9 +209,17 @@ public class CartService {
     }
 
     @Transactional
-    public CartDTO removeCartItem(Long userId, Long productId) {
+    public CartDTO removeCartItem(Long userId, Long colorOrProductId) {
         Cart cart = getOrCreateCart(userId);
-        cartItemRepository.deleteByCartIdAndProductId(cart.getId(), productId);
+        Optional<CartItem> byColor = cartItemRepository.findByCartIdAndColorId(cart.getId(), colorOrProductId);
+        if (byColor.isPresent()) {
+            cartItemRepository.deleteByCartIdAndColorId(cart.getId(), colorOrProductId);
+        } else {
+            List<CartItem> byProduct = cartItemRepository.findByCartIdAndProductId(cart.getId(), colorOrProductId);
+            for (CartItem ci : byProduct) {
+                cartItemRepository.deleteByCartIdAndColorId(cart.getId(), ci.getColor().getId());
+            }
+        }
         return getCart(userId);
     }
 
@@ -235,7 +242,7 @@ public class CartService {
                     .productName(p.getName())
                     .productSlug(p.getSlug())
                     .quantity(item.getQuantity())
-                    .stock(p.getStock() != null ? p.getStock() : 0)
+                    .stock(item.getColor() != null && item.getColor().getStock() != null ? item.getColor().getStock() : 0)
                     .unitPrice(unitPrice)
                     .totalPrice(totalPrice)
                     .imageUrl(!p.getImages().isEmpty() ? p.getImages().get(0).getUrl() : null)

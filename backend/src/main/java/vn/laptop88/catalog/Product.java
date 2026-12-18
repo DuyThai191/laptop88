@@ -30,9 +30,6 @@ public class Product {
     @Column(name = "giaBan", nullable = false, precision = 12, scale = 0)
     private BigDecimal price;
 
-    @Column(name = "soLuongCo", nullable = false)
-    private Integer stock;
-
     @Column(name = "gioiThieuSanPham", columnDefinition = "TEXT")
     private String description;
 
@@ -108,12 +105,20 @@ public class Product {
         this.price = price;
     }
 
+    @Transient
     public Integer getStock() {
-        return stock;
+        if (colors == null || colors.isEmpty()) {
+            return 0;
+        }
+        return colors.stream()
+                .mapToInt(c -> c.getStock() != null ? c.getStock() : 0)
+                .sum();
     }
 
     public void setStock(Integer stock) {
-        this.stock = stock;
+        if (colors != null && !colors.isEmpty()) {
+            colors.get(0).setStock(stock != null ? stock : 0);
+        }
     }
 
     public String getDescription() {

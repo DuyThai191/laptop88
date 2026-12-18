@@ -12,14 +12,14 @@ public class OrderItemId implements Serializable {
     @Column(name = "maDH")
     private Long orderId;
 
-    @Column(name = "maSanPham")
-    private Long productId;
+    @Column(name = "maMau")
+    private Long colorId;
 
     public OrderItemId() {}
 
-    public OrderItemId(Long orderId, Long productId) {
+    public OrderItemId(Long orderId, Long colorId) {
         this.orderId = orderId;
-        this.productId = productId;
+        this.colorId = colorId;
     }
 
     public Long getOrderId() {
@@ -30,12 +30,12 @@ public class OrderItemId implements Serializable {
         this.orderId = orderId;
     }
 
-    public Long getProductId() {
-        return productId;
+    public Long getColorId() {
+        return colorId;
     }
 
-    public void setProductId(Long productId) {
-        this.productId = productId;
+    public void setColorId(Long colorId) {
+        this.colorId = colorId;
     }
 
     @Override
@@ -43,11 +43,11 @@ public class OrderItemId implements Serializable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         OrderItemId that = (OrderItemId) o;
-        return Objects.equals(orderId, that.orderId) && Objects.equals(productId, that.productId);
+        return Objects.equals(orderId, that.orderId) && Objects.equals(colorId, that.colorId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(orderId, productId);
+        return Objects.hash(orderId, colorId);
     }
 }

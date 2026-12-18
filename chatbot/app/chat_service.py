@@ -124,6 +124,14 @@ def is_irrelevant_question(query: str, has_history: bool = False) -> bool:
 # 3. BACKEND PRODUCTS API CALLS
 # ==============================================================================
 
+class BackendUnavailableError(Exception):
+    """Ném ra khi Backend Spring Boot / CSDL MySQL mất kết nối hoặc trả lỗi 5xx."""
+
+def _backend_base_url() -> str:
+    """Ưu tiên 127.0.0.1 thay cho localhost trên Windows để tránh trễ ~2s do thử IPv6 ::1 trước."""
+    url = (settings.BACKEND_BASE_URL or "http://127.0.0.1:8080").rstrip("/")
+    return url.replace("://localhost:", "://127.0.0.1:").replace("://localhost/", "://127.0.0.1/")
+
 async def query_backend_products(
     q: Optional[str] = None,
     brand: Optional[str] = None,
@@ -135,7 +143,7 @@ async def query_backend_products(
     size: int = 12
 ) -> List[dict]:
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
+        async with httpx.AsyncClient(timeout=8.0) as client:
             params: Dict[str, Any] = {"size": size}
             if q:
                 params["q"] = q
@@ -152,10 +160,17 @@ async def query_backend_products(
             if sort:
                 params["sort"] = sort
 
-            resp = await client.get(f"{settings.BACKEND_BASE_URL}/api/products", params=params)
+            resp = await client.get(f"{_backend_base_url()}/api/products", params=params)
             if resp.status_code == 200:
                 data = resp.json()
                 return data.get("data", {}).get("items", [])
+            if resp.status_code >= 500:
+                raise BackendUnavailableError(f"Backend HTTP {resp.status_code}")
+    except BackendUnavailableError:
+        raise
+    except httpx.RequestError as e:
+        print(f"[ChatService] Backend/DB connection error: {e}")
+        raise BackendUnavailableError(str(e))
     except Exception as e:
         print(f"[ChatService] Error querying backend products: {e}")
     return []
@@ -323,12 +338,18 @@ async def _run_get_product_detail_tool(args: dict) -> dict:
     items = []
     if pid > 0:
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                r = await client.get(f"{settings.BACKEND_BASE_URL}/api/products/{pid}")
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                r = await client.get(f"{_backend_base_url()}/api/products/{pid}")
                 if r.status_code == 200:
                     data = r.json().get("data")
                     if isinstance(data, dict):
                         items = [data]
+                elif r.status_code >= 500:
+                    raise BackendUnavailableError(f"Backend HTTP {r.status_code}")
+        except BackendUnavailableError:
+            raise
+        except httpx.RequestError as e:
+            raise BackendUnavailableError(str(e))
         except Exception:
             pass
     if not items and name_query:
@@ -400,8 +421,8 @@ def build_gemini_chat_history(raw_history: List[dict]) -> List[dict]:
 # Lưu ý: "gemini-flash-lite-latest" là alias trỏ tới "gemini-3.5-flash-lite" (dùng CHUNG bucket quota),
 # nên KHÔNG thử lại 2 tên này nối tiếp nhau (chỉ tốn thêm quota và thời gian).
 PRIMARY_MODEL = "gemini-flash-lite-latest"
-TOTAL_AI_BUDGET_SECONDS = 20.0   # Tổng thời gian tối đa cho toàn bộ vòng Function Calling
-PER_CALL_TIMEOUT_SECONDS = 9.0   # Timeout cho từng lượt gọi Gemini
+TOTAL_AI_BUDGET_SECONDS = 30.0   # Tổng thời gian tối đa cho toàn bộ vòng Function Calling
+PER_CALL_TIMEOUT_SECONDS = 15.0  # Timeout cho từng lượt gọi Gemini (vòng sinh văn bản dài thường mất 6-10s)
 MAX_TOOL_ROUNDS = 2              # Tối đa 2 vòng gọi tool (đủ cho: tìm -> nới lỏng tìm lại)
 
 _gemini_configured = False
@@ -504,12 +525,15 @@ async def call_gemini_with_tools(
                     for fc, res in zip(fn_calls, tool_results)
                 ]
                 resp_obj = await asyncio.wait_for(
-                    chat.send_message_async(gai.protos.Content(parts=response_parts)),
+                    asyncio.to_thread(chat.send_message, gai.protos.Content(parts=response_parts)),
                     timeout=remaining_timeout()
                 )
             return resp_obj
 
-        response = await asyncio.wait_for(chat.send_message_async(prompt), timeout=remaining_timeout())
+        response = await asyncio.wait_for(
+            asyncio.to_thread(chat.send_message, prompt),
+            timeout=remaining_timeout()
+        )
         response = await run_tool_rounds(response)
         if response is None:
             return {"status": "error"}
@@ -525,7 +549,10 @@ async def call_gemini_with_tools(
                 "Tuyệt đối không tự nêu tên máy từ trí nhớ. Hãy gọi `search_products` ngay với đúng tiêu chí của khách "
                 "(nhớ giữ nguyên `brand` ở lịch sử nếu khách chỉ bổ sung tầm giá hoặc cấu hình) để lấy sản phẩm thật trong kho."
             )
-            response = await asyncio.wait_for(chat.send_message_async(nudge), timeout=remaining_timeout())
+            response = await asyncio.wait_for(
+                asyncio.to_thread(chat.send_message, nudge),
+                timeout=remaining_timeout()
+            )
             response = await run_tool_rounds(response)
             if response is not None:
                 final_parts = response.candidates[0].content.parts if response.candidates else []

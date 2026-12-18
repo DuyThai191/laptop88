@@ -14,6 +14,9 @@ public class ProductColor {
     @Column(name = "tenMau", nullable = false, length = 50)
     private String name;
 
+    @Column(name = "soLuongTon", nullable = false)
+    private Integer stock = 0;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "maSanPham", nullable = false)
     @JsonIgnore
@@ -24,12 +27,28 @@ public class ProductColor {
     public ProductColor(Product product, String name) {
         this.product = product;
         this.name = name;
+        this.stock = 0;
+    }
+
+    public ProductColor(Product product, String name, Integer stock) {
+        this.product = product;
+        this.name = name;
+        this.stock = stock != null ? stock : 0;
     }
 
     public ProductColor(Long id, String name, Product product) {
         this.id = id;
         this.name = name;
         this.product = product;
+        this.stock = 0;
+    }
+
+    public Integer getStock() {
+        return stock;
+    }
+
+    public void setStock(Integer stock) {
+        this.stock = stock != null ? stock : 0;
     }
 
     public Long getId() {

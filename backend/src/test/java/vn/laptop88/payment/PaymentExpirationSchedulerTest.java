@@ -8,6 +8,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import vn.laptop88.cart.CartItemRepository;
 import vn.laptop88.cart.CartRepository;
 import vn.laptop88.catalog.Product;
+import vn.laptop88.catalog.ProductColor;
+import vn.laptop88.catalog.ProductColorRepository;
 import vn.laptop88.catalog.ProductRepository;
 import vn.laptop88.order.Order;
 import vn.laptop88.order.OrderItem;
@@ -46,6 +48,9 @@ class PaymentExpirationSchedulerTest {
     private ProductRepository productRepository;
 
     @Mock
+    private ProductColorRepository productColorRepository;
+
+    @Mock
     private PaymentMethodRepository paymentMethodRepository;
 
     private PaymentExpirationScheduler scheduler;
@@ -58,6 +63,7 @@ class PaymentExpirationSchedulerTest {
                 cartRepository,
                 cartItemRepository,
                 productRepository,
+                productColorRepository,
                 paymentMethodRepository,
                 paymentTransactionRepository
         );
@@ -91,7 +97,7 @@ class PaymentExpirationSchedulerTest {
         assertEquals(PaymentTransactionStatus.EXPIRED.name(), tx.getStatus());
         assertEquals("PENDING", order.getStatus());
         verify(paymentTransactionRepository, times(1)).save(tx);
-        verify(productRepository, never()).releaseStock(any(), any());
+        verify(productColorRepository, never()).releaseStock(any(), any());
     }
 
     @Test
@@ -100,6 +106,7 @@ class PaymentExpirationSchedulerTest {
         laptop.setId(101L);
         laptop.setName("Dell 15");
         laptop.setPrice(new BigDecimal("16990000"));
+        ProductColor laptopColor = new ProductColor(1001L, "Đen (Black)", laptop);
 
         Order overdue = new Order();
         overdue.setId(10L);
@@ -108,7 +115,7 @@ class PaymentExpirationSchedulerTest {
         overdue.setOrderDate(LocalDateTime.now().minusHours(25));
         overdue.setTotalAmount(new BigDecimal("33980000"));
 
-        OrderItem item = new OrderItem(overdue, laptop, "Dell 15", 2, new BigDecimal("16990000"), null);
+        OrderItem item = new OrderItem(overdue, laptopColor, "Dell 15", 2, new BigDecimal("16990000"));
         overdue.getItems().add(item);
 
         PaymentMethod sepay = new PaymentMethod("SEPAY", "Thanh toán SePay");
@@ -134,8 +141,8 @@ class PaymentExpirationSchedulerTest {
         assertEquals("CANCELLED", overdue.getStatus());
         // Giữ nguyên trạng thái EXPIRED của giao dịch cũ
         assertEquals(PaymentTransactionStatus.EXPIRED.name(), expiredTx.getStatus());
-        // Hoàn lại đúng 2 máy vào tồn kho SanPham
-        verify(productRepository, times(1)).releaseStock(101L, 2);
+        // Hoàn lại đúng 2 máy vào tồn kho theo màu (MauSac.soLuongTon)
+        verify(productColorRepository, times(1)).releaseStock(1001L, 2);
         verify(orderRepository, times(1)).save(overdue);
     }
 
@@ -148,6 +155,7 @@ class PaymentExpirationSchedulerTest {
         mouse.setId(202L);
         mouse.setName("Chuột Logitech");
         mouse.setPrice(new BigDecimal("990000"));
+        ProductColor mouseColor = new ProductColor(2002L, "Mặc định", mouse);
 
         Order goodOrder = new Order();
         goodOrder.setId(11L);
@@ -155,7 +163,7 @@ class PaymentExpirationSchedulerTest {
         goodOrder.setStatus("PENDING");
         goodOrder.setOrderDate(LocalDateTime.now().minusHours(26));
         goodOrder.setTotalAmount(new BigDecimal("990000"));
-        goodOrder.getItems().add(new OrderItem(goodOrder, mouse, "Chuột Logitech", 1, new BigDecimal("990000"), null));
+        goodOrder.getItems().add(new OrderItem(goodOrder, mouseColor, "Chuột Logitech", 1, new BigDecimal("990000")));
 
         when(orderRepository.findOverduePendingOnlineOrders(any(LocalDateTime.class)))
                 .thenReturn(List.of(missingOrder, goodOrder));
@@ -167,6 +175,6 @@ class PaymentExpirationSchedulerTest {
 
         assertEquals(1, cancelled);
         assertEquals("CANCELLED", goodOrder.getStatus());
-        verify(productRepository, times(1)).releaseStock(202L, 1);
+        verify(productColorRepository, times(1)).releaseStock(2002L, 1);
     }
 }

@@ -21,10 +21,14 @@ public class AdminProductController {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductColorRepository productColorRepository;
 
-    public AdminProductController(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    public AdminProductController(ProductRepository productRepository,
+                                  CategoryRepository categoryRepository,
+                                  ProductColorRepository productColorRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.productColorRepository = productColorRepository;
     }
 
     @GetMapping
@@ -56,7 +60,6 @@ public class AdminProductController {
         product.setName(req.getName());
         product.setOriginalPrice(req.getOriginalPrice());
         product.setPrice(req.getPrice());
-        product.setStock(req.getStock());
         product.setDescription(req.getDescription());
         product.setBrand(req.getBrand());
         product.setCategory(category);
@@ -79,13 +82,41 @@ public class AdminProductController {
             }
         }
 
-        if (req.getColors() != null) {
+        // Khởi tạo danh sách màu sắc kèm tồn kho riêng (bắt buộc tối thiểu 1 màu)
+        Set<String> seenColorNames = new HashSet<>();
+        if (req.getColorVariants() != null && !req.getColorVariants().isEmpty()) {
+            for (ProductRequestDTO.ColorVariantItem cv : req.getColorVariants()) {
+                if (cv == null || cv.getName() == null || cv.getName().trim().isEmpty()) {
+                    continue;
+                }
+                String trimmedName = cv.getName().trim();
+                String key = trimmedName.toLowerCase();
+                if (!seenColorNames.add(key)) {
+                    throw new IllegalArgumentException("Tên màu '" + trimmedName + "' bị trùng lặp trong cùng sản phẩm");
+                }
+                int qty = cv.getStock() != null ? cv.getStock() : 0;
+                if (qty < 0) {
+                    throw new IllegalArgumentException("Tồn kho màu '" + trimmedName + "' không thể âm");
+                }
+                product.getColors().add(new ProductColor(product, trimmedName, qty));
+            }
+        } else if (req.getColors() != null && !req.getColors().isEmpty()) {
+            int fallbackStock = req.getStock() != null ? req.getStock() : 0;
+            boolean assignedStock = false;
             for (String colorName : req.getColors()) {
                 if (colorName != null && !colorName.trim().isEmpty()) {
-                    ProductColor color = new ProductColor(product, colorName.trim());
-                    product.getColors().add(color);
+                    String trimmedName = colorName.trim();
+                    if (seenColorNames.add(trimmedName.toLowerCase())) {
+                        int qty = !assignedStock ? fallbackStock : 0;
+                        assignedStock = true;
+                        product.getColors().add(new ProductColor(product, trimmedName, qty));
+                    }
                 }
             }
+        }
+        if (product.getColors().isEmpty()) {
+            int fallbackStock = req.getStock() != null ? req.getStock() : 0;
+            product.getColors().add(new ProductColor(product, "Mặc định", fallbackStock));
         }
 
         if (req.getSpecs() != null) {
@@ -118,7 +149,6 @@ public class AdminProductController {
         product.setName(req.getName());
         product.setOriginalPrice(req.getOriginalPrice());
         product.setPrice(req.getPrice());
-        product.setStock(req.getStock());
         product.setDescription(req.getDescription());
         product.setBrand(req.getBrand());
         product.setCategory(category);
@@ -147,14 +177,73 @@ public class AdminProductController {
             }
         }
 
-        // Update colors
-        if (req.getColors() != null) {
-            product.getColors().clear();
-            for (String colorName : req.getColors()) {
-                if (colorName != null && !colorName.trim().isEmpty()) {
-                    product.getColors().add(new ProductColor(product, colorName.trim()));
+        // Update colors in-place để bảo toàn maMau đang được ChiTietDH / ChiTietGH tham chiếu
+        if (req.getColorVariants() != null && !req.getColorVariants().isEmpty()) {
+            List<ProductRequestDTO.ColorVariantItem> validVariants = req.getColorVariants().stream()
+                    .filter(cv -> cv != null && cv.getName() != null && !cv.getName().trim().isEmpty())
+                    .toList();
+            if (validVariants.isEmpty()) {
+                throw new IllegalArgumentException("Sản phẩm phải có ít nhất một màu sắc");
+            }
+
+            Set<String> seenNames = new HashSet<>();
+            for (ProductRequestDTO.ColorVariantItem cv : validVariants) {
+                String trimmedName = cv.getName().trim();
+                if (!seenNames.add(trimmedName.toLowerCase())) {
+                    throw new IllegalArgumentException("Tên màu '" + trimmedName + "' bị trùng lặp trong cùng sản phẩm");
+                }
+                if (cv.getStock() != null && cv.getStock() < 0) {
+                    throw new IllegalArgumentException("Tồn kho màu '" + trimmedName + "' không thể âm");
                 }
             }
+
+            Map<Long, ProductColor> existingById = new HashMap<>();
+            Map<String, ProductColor> existingByName = new HashMap<>();
+            for (ProductColor existing : product.getColors()) {
+                if (existing.getId() != null) {
+                    existingById.put(existing.getId(), existing);
+                }
+                if (existing.getName() != null) {
+                    existingByName.put(existing.getName().trim().toLowerCase(), existing);
+                }
+            }
+
+            Set<ProductColor> keptColors = new HashSet<>();
+            for (ProductRequestDTO.ColorVariantItem cv : validVariants) {
+                String trimmedName = cv.getName().trim();
+                int qty = cv.getStock() != null ? cv.getStock() : 0;
+                ProductColor matched = (cv.getId() != null) ? existingById.get(cv.getId()) : null;
+                if (matched == null) {
+                    matched = existingByName.get(trimmedName.toLowerCase());
+                }
+                if (matched != null) {
+                    matched.setName(trimmedName);
+                    matched.setStock(qty);
+                    keptColors.add(matched);
+                } else {
+                    ProductColor created = new ProductColor(product, trimmedName, qty);
+                    product.getColors().add(created);
+                    keptColors.add(created);
+                }
+            }
+
+            // Kiểm tra các màu bị bỏ đi xem có đang nằm trong đơn hàng / giỏ hàng không
+            List<ProductColor> toRemove = new ArrayList<>();
+            for (ProductColor existing : product.getColors()) {
+                if (!keptColors.contains(existing)) {
+                    if (existing.getId() != null &&
+                            (productColorRepository.existsInOrders(existing.getId())
+                                    || productColorRepository.existsInCarts(existing.getId()))) {
+                        throw new IllegalArgumentException(
+                                "Không thể xóa màu '" + existing.getName()
+                                        + "' vì đã phát sinh trong đơn hàng hoặc giỏ hàng. Hãy đặt tồn kho màu này về 0.");
+                    }
+                    toRemove.add(existing);
+                }
+            }
+            product.getColors().removeAll(toRemove);
+        } else if (req.getStock() != null && !product.getColors().isEmpty()) {
+            product.getColors().get(0).setStock(req.getStock());
         }
 
         // Update specs: in-place update to prevent duplicate key constraint violations in Hibernate
@@ -231,18 +320,32 @@ public class AdminProductController {
 
     @PatchMapping("/{id}/stock")
     @Transactional
-    public ResponseEntity<ApiResponse<ProductDTO>> updateStock(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
+    public ResponseEntity<ApiResponse<ProductDTO>> updateStock(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm với ID: " + id));
 
-        Integer stock = body.get("stock");
+        Object stockObj = body.get("stock");
+        Integer stock = stockObj instanceof Number ? ((Number) stockObj).intValue() : null;
         if (stock == null || stock < 0) {
             throw new IllegalArgumentException("Số lượng tồn kho không hợp lệ");
         }
 
-        product.setStock(stock);
-        Product saved = productRepository.save(product);
+        Object colorIdObj = body.get("colorId");
+        Long colorId = colorIdObj instanceof Number ? ((Number) colorIdObj).longValue() : null;
 
+        if (colorId != null) {
+            ProductColor target = product.getColors().stream()
+                    .filter(c -> colorId.equals(c.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy màu sắc với ID: " + colorId));
+            target.setStock(stock);
+        } else if (!product.getColors().isEmpty()) {
+            product.getColors().get(0).setStock(stock);
+        } else {
+            product.getColors().add(new ProductColor(product, "Mặc định", stock));
+        }
+
+        Product saved = productRepository.save(product);
         return ResponseEntity.ok(ApiResponse.ok(ProductDTO.fromEntity(saved), "Cập nhật tồn kho thành công"));
     }
 

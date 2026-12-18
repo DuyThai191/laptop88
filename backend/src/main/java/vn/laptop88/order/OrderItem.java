@@ -15,13 +15,13 @@ public class OrderItem {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("orderId")
-    @JoinColumn(name = "maDH")
+    @JoinColumn(name = "maDH", nullable = false)
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @MapsId("productId")
-    @JoinColumn(name = "maSanPham")
-    private Product product;
+    @MapsId("colorId")
+    @JoinColumn(name = "maMau", nullable = false)
+    private ProductColor color;
 
     @Column(name = "product_name", nullable = false)
     private String productName;
@@ -32,20 +32,18 @@ public class OrderItem {
     @Column(name = "donGia", nullable = false, precision = 12, scale = 0)
     private BigDecimal unitPrice;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "maMau")
-    private ProductColor color;
-
     public OrderItem() {}
 
-    public OrderItem(Order order, Product product, String productName, Integer quantity, BigDecimal unitPrice, ProductColor color) {
+    public OrderItem(Order order, ProductColor color, String productName, Integer quantity, BigDecimal unitPrice) {
         this.order = order;
-        this.product = product;
+        this.color = color;
         this.productName = productName;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
-        this.color = color;
-        this.id = new OrderItemId(order.getId(), product.getId());
+        this.id = new OrderItemId(
+                order != null ? order.getId() : null,
+                color != null ? color.getId() : null
+        );
     }
 
     public OrderItemId getId() {
@@ -64,12 +62,17 @@ public class OrderItem {
         this.order = order;
     }
 
-    public Product getProduct() {
-        return product;
+    public ProductColor getColor() {
+        return color;
     }
 
-    public void setProduct(Product product) {
-        this.product = product;
+    public void setColor(ProductColor color) {
+        this.color = color;
+    }
+
+    @Transient
+    public Product getProduct() {
+        return color != null ? color.getProduct() : null;
     }
 
     public String getProductName() {
@@ -94,13 +97,5 @@ public class OrderItem {
 
     public void setUnitPrice(BigDecimal unitPrice) {
         this.unitPrice = unitPrice;
-    }
-
-    public ProductColor getColor() {
-        return color;
-    }
-
-    public void setColor(ProductColor color) {
-        this.color = color;
     }
 }

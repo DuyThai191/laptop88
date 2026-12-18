@@ -21,10 +21,32 @@ public class ProductDTO {
     private String status;
     private List<String> images;
     private List<String> colors;
+    private List<ColorVariantDTO> colorVariants;
     private Map<String, String> specs;
     private String promotionName;
     private Integer promotionDiscount;
     private BigDecimal promotionalPrice;
+
+    public static class ColorVariantDTO {
+        private Long id;
+        private String name;
+        private Integer stock;
+
+        public ColorVariantDTO() {}
+
+        public ColorVariantDTO(Long id, String name, Integer stock) {
+            this.id = id;
+            this.name = name;
+            this.stock = stock != null ? stock : 0;
+        }
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+        public Integer getStock() { return stock; }
+        public void setStock(Integer stock) { this.stock = stock; }
+    }
 
     public ProductDTO() {}
 
@@ -65,6 +87,9 @@ public class ProductDTO {
         dto.setStatus(p.getStatus());
         dto.setImages(p.getImages() != null ? p.getImages().stream().map(ProductImage::getUrl).toList() : List.of());
         dto.setColors(p.getColors() != null ? p.getColors().stream().map(ProductColor::getName).toList() : List.of());
+        dto.setColorVariants(p.getColors() != null ? p.getColors().stream()
+                .map(c -> new ColorVariantDTO(c.getId(), c.getName(), c.getStock()))
+                .toList() : List.of());
         dto.setSpecs(p.getSpecs() != null ? p.getSpecs().stream().collect(
                 Collectors.toMap(ProductSpec::getName, ProductSpec::getValue, (v1, v2) -> v1)
         ) : Map.of());
@@ -199,6 +224,14 @@ public class ProductDTO {
 
     public void setColors(List<String> colors) {
         this.colors = colors;
+    }
+
+    public List<ColorVariantDTO> getColorVariants() {
+        return colorVariants;
+    }
+
+    public void setColorVariants(List<ColorVariantDTO> colorVariants) {
+        this.colorVariants = colorVariants;
     }
 
     public Map<String, String> getSpecs() {

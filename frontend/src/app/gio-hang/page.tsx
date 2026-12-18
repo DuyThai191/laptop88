@@ -15,7 +15,10 @@ import { formatPrice } from "@/lib/utils";
 import { blockNonDigitKeys, digitsOnly } from "@/lib/validation";
 
 interface CartItem {
-  id: number;
+  id: number; // colorId (maMau) — khóa định danh duy nhất của mỗi dòng trong ChiTietGH
+  productId: number;
+  colorId?: number;
+  colorName?: string;
   name: string;
   slug: string;
   price: number;
@@ -28,7 +31,10 @@ interface CartItem {
 }
 
 const mapCartItem = (i: any, defaultStock = 99): CartItem => ({
-  id: i.productId,
+  id: Number(i.colorId || i.productId),
+  productId: Number(i.productId),
+  colorId: i.colorId != null ? Number(i.colorId) : undefined,
+  colorName: typeof i.colorName === "string" ? i.colorName : undefined,
   name: i.productName,
   slug: i.productSlug || `product-${i.productId}`,
   price: Number(i.unitPrice || 0),
@@ -435,6 +441,13 @@ export default function CartPage() {
                         {item.name}
                       </Link>
                     </h3>
+                    {item.colorName && (
+                      <div className="mt-0.5">
+                        <span className="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200">
+                          Màu sắc: {item.colorName}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center flex-wrap gap-1.5 mt-1">
                       <span className="text-xs font-black text-red-600">
                         {formatPrice(item.price)}

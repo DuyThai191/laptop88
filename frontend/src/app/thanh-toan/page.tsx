@@ -31,6 +31,8 @@ import {
 
 interface OrderCartItem {
   productId: number;
+  colorId?: number;
+  colorName?: string;
   productName: string;
   quantity: number;
   unitPrice: number;
@@ -68,7 +70,7 @@ export default function CheckoutPage() {
   const [cartItems, setCartItems] = useState<OrderCartItem[]>([]);
   const [totalAmount, setTotalAmount] = useState<number>(0);
   const [authChecked, setAuthChecked] = useState(false);
-  const [buyNowTarget, setBuyNowTarget] = useState<{ productId: number; quantity: number } | null>(null);
+  const [buyNowTarget, setBuyNowTarget] = useState<{ productId: number; colorId?: number; quantity: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,10 +78,15 @@ export default function CheckoutPage() {
     const search = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
     const isBuyNow = search?.get("buyNow") === "1";
     const rawProductId = Number(search?.get("productId") || 0);
+    const rawColorId = Number(search?.get("colorId") || 0);
     const rawQuantity = Math.max(1, Number(search?.get("quantity") || 1));
     const buyNowParams =
       isBuyNow && Number.isFinite(rawProductId) && rawProductId > 0
-        ? { productId: rawProductId, quantity: rawQuantity }
+        ? {
+            productId: rawProductId,
+            colorId: Number.isFinite(rawColorId) && rawColorId > 0 ? rawColorId : undefined,
+            quantity: rawQuantity,
+          }
         : null;
 
     setBuyNowTarget(buyNowParams);
@@ -131,16 +138,28 @@ export default function CheckoutPage() {
         if (buyNowParams) {
           const prod = itemsRes?.success ? itemsRes?.data : null;
           if (prod && prod.id) {
-            const stock = typeof prod.stock === "number" ? prod.stock : buyNowParams.quantity;
+            const variants = Array.isArray(prod.colorVariants) ? prod.colorVariants : [];
+            const matchedColor =
+              (buyNowParams.colorId
+                ? variants.find((c: any) => Number(c.id) === buyNowParams.colorId)
+                : null) ||
+              variants.find((c: any) => Number(c.stock || 0) > 0) ||
+              variants[0] ||
+              null;
+
+            const stock = matchedColor
+              ? Number(matchedColor.stock || 0)
+              : typeof prod.stock === "number"
+                ? prod.stock
+                : buyNowParams.quantity;
             if (stock <= 0 || (prod.status && String(prod.status).toUpperCase() !== "ACTIVE")) {
               setCartItems([]);
               setTotalAmount(0);
-              setErrorMessage("Sản phẩm hiện đã hết hàng hoặc ngừng kinh doanh.");
+              setErrorMessage("Sản phẩm hoặc màu sắc bạn chọn hiện đã hết hàng hoặc ngừng kinh doanh.");
             } else {
               const safeQty = Math.min(buyNowParams.quantity, stock);
-              if (safeQty !== buyNowParams.quantity) {
-                setBuyNowTarget({ productId: buyNowParams.productId, quantity: safeQty });
-              }
+              const resolvedColorId = matchedColor ? Number(matchedColor.id) : buyNowParams.colorId;
+              setBuyNowTarget({ productId: buyNowParams.productId, colorId: resolvedColorId, quantity: safeQty });
               const basePrice = Number(prod.price || 0);
               const promoPrice = prod.promotionalPrice != null ? Number(prod.promotionalPrice) : null;
               const hasPromo = promoPrice !== null && promoPrice > 0 && promoPrice < basePrice;
@@ -150,6 +169,8 @@ export default function CheckoutPage() {
               setCartItems([
                 {
                   productId: Number(prod.id),
+                  colorId: resolvedColorId,
+                  colorName: matchedColor?.name,
                   productName: prod.name || "Sản phẩm",
                   quantity: safeQty,
                   unitPrice,
@@ -257,6 +278,7 @@ export default function CheckoutPage() {
         orderPayload.items = [
           {
             productId: buyNowTarget.productId,
+            colorId: buyNowTarget.colorId,
             quantity: buyNowTarget.quantity,
           },
         ];
@@ -709,7 +731,7 @@ export default function CheckoutPage() {
 
             <div className="space-y-3 mb-4 max-h-60 overflow-y-auto">
               {cartItems.map((item) => (
-                <div key={item.productId} className="flex items-center gap-3 text-xs">
+                <div key={`${item.productId}-${item.colorId ?? 0}`} className="flex items-center gap-3 text-xs">
                   <div className="w-12 aspect-square bg-gray-50 border border-gray-100 rounded flex items-center justify-center shrink-0 overflow-hidden p-1">
                     {item.imageUrl ? (
                       <img
@@ -725,7 +747,9 @@ export default function CheckoutPage() {
                     <div className="font-bold text-gray-900 truncate text-xs">
                       {item.productName}
                     </div>
-                    <div className="text-[11px] text-gray-500">Số lượng: {item.quantity}</div>
+                    <div className="text-[11px] text-gray-500">
+                      {item.colorName ? `Màu: ${item.colorName} • ` : ""}Số lượng: {item.quantity}
+                    </div>
                     <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
                       <span className="text-xs font-black text-red-600">
                         {formatPrice(item.unitPrice)}

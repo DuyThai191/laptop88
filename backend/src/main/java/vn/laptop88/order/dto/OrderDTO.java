@@ -60,16 +60,18 @@ public class OrderDTO {
             List<OrderItemDTO> itemDTOs = new ArrayList<>();
             for (OrderItem oi : order.getItems()) {
                 OrderItemDTO itemDTO = new OrderItemDTO();
-                itemDTO.setProductId(oi.getProduct().getId());
+                vn.laptop88.catalog.Product product = oi.getProduct();
+                itemDTO.setProductId(product != null ? product.getId() : null);
                 itemDTO.setProductName(oi.getProductName());
                 itemDTO.setQuantity(oi.getQuantity());
                 itemDTO.setUnitPrice(oi.getUnitPrice());
                 itemDTO.setTotalPrice(oi.getUnitPrice().multiply(BigDecimal.valueOf(oi.getQuantity())));
                 if (oi.getColor() != null) {
+                    itemDTO.setColorId(oi.getColor().getId());
                     itemDTO.setColorName(oi.getColor().getName());
                 }
-                if (!oi.getProduct().getImages().isEmpty()) {
-                    itemDTO.setImageUrl(oi.getProduct().getImages().get(0).getUrl());
+                if (product != null && !product.getImages().isEmpty()) {
+                    itemDTO.setImageUrl(product.getImages().get(0).getUrl());
                 }
                 itemDTOs.add(itemDTO);
             }
@@ -85,10 +87,19 @@ public class OrderDTO {
         private Integer quantity;
         private BigDecimal unitPrice;
         private BigDecimal totalPrice;
+        private Long colorId;
         private String colorName;
         private String imageUrl;
 
         public OrderItemDTO() {}
+
+        public Long getColorId() {
+            return colorId;
+        }
+
+        public void setColorId(Long colorId) {
+            this.colorId = colorId;
+        }
 
         public Long getProductId() {
             return productId;
