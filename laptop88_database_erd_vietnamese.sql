@@ -329,11 +329,11 @@ DROP TABLE IF EXISTS `KhuyenMai`;
 CREATE TABLE `KhuyenMai` (
   `maKM` bigint NOT NULL AUTO_INCREMENT,
   `tenKM` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `discount_percent` tinyint NOT NULL DEFAULT '10',
+  `phanTramGiam` tinyint NOT NULL DEFAULT '10',
   `ngayBD` datetime NOT NULL,
   `ngayKT` datetime NOT NULL,
   PRIMARY KEY (`maKM`),
-  CONSTRAINT `KhuyenMai_chk_1` CHECK ((`discount_percent` between 1 and 90))
+  CONSTRAINT `KhuyenMai_chk_1` CHECK ((`phanTramGiam` between 1 and 90))
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

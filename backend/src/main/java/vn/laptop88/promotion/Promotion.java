@@ -19,7 +19,7 @@ public class Promotion {
     @Column(name = "tenKM", nullable = false, length = 150)
     private String name;
 
-    @Column(name = "discount_percent", nullable = false, columnDefinition = "TINYINT")
+    @Column(name = "phanTramGiam", nullable = false, columnDefinition = "TINYINT")
     private Integer discountPercent;
 
     @Column(name = "ngayBD", nullable = false)
