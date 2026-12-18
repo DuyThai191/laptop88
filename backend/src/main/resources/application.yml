@@ -26,12 +26,6 @@ jwt:
   secret: ${JWT_SECRET:laptop88_super_secret_jwt_key_that_is_at_least_256_bits_long_1234567890}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 
-vnpay:
-  tmn-code: CGXZLS0Z
-  hash-secret: XNBCJFAKAZQSGTARRLGCHVZQAESYAZPT
-  url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-  return-url: http://localhost:3000/thanh-toan/ket-qua
-
 sepay:
   env: ${SEPAY_ENV:sandbox}
   merchant-id: ${SEPAY_MERCHANT_ID:}

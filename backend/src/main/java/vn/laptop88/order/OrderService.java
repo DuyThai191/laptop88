@@ -157,14 +157,7 @@ public class OrderService {
 
         // 5. Khởi tạo giao dịch thanh toán
         String rawMethod = req.getPaymentMethod() != null ? req.getPaymentMethod().trim().toUpperCase() : "COD";
-        String methodCode;
-        if ("SEPAY".equals(rawMethod)) {
-            methodCode = "SEPAY";
-        } else if ("VNPAY".equals(rawMethod)) {
-            methodCode = "VNPAY";
-        } else {
-            methodCode = "COD";
-        }
+        String methodCode = "SEPAY".equals(rawMethod) ? "SEPAY" : "COD";
         PaymentMethod paymentMethod = paymentMethodRepository.findByName(methodCode)
                 .orElseGet(() -> paymentMethodRepository.save(new PaymentMethod(methodCode, "Thanh toán " + methodCode)));
 

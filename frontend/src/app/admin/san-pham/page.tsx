@@ -174,6 +174,7 @@ export default function AdminProductsPage() {
     try {
       const res = await fetch("/api/admin/categories", {
         headers: getAuthHeaders(),
+        credentials: "include",
       });
       if (res.ok) {
         const json = await res.json();

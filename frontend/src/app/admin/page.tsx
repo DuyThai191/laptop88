@@ -269,7 +269,7 @@ export default function AdminDashboardPage() {
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-gray-900">Đơn hàng mới nhất</h2>
-            <p className="text-xs text-gray-500">Khách đặt qua cửa hàng trực tuyến và VNPay</p>
+            <p className="text-xs text-gray-500">Khách đặt qua cửa hàng trực tuyến và SePay</p>
           </div>
           <Link
             href="/admin/don-hang"

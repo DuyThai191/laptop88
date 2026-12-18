@@ -138,6 +138,7 @@ export default function Header() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchTerm.trim()) {
+      setSearchError(true);
       return;
     }
     setSearchError(false);

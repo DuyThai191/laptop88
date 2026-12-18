@@ -12,7 +12,6 @@ import {
   Search,
   ChevronRight,
   AlertTriangle,
-  RotateCcw,
   ShoppingBag,
   ExternalLink,
   MapPin,
@@ -23,7 +22,15 @@ import {
   Loader2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
-import apiClient from "@/lib/api-client";
+import {
+  ORDER_FILTER_TABS,
+  OrderFilterTabId,
+  formatPaymentMethodLabel,
+  getOrderStatusBadgeColor,
+  getOrderStatusLabel,
+  isSepayPayment,
+  matchesOrderFilterTab,
+} from "@/lib/order-status";
 
 interface OrderItem {
   productId: number;
@@ -44,55 +51,26 @@ interface Order {
   status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
   paymentMethod?: string;
   paymentStatus?: string;
+  latestPaymentStatus?: string;
   items: OrderItem[];
 }
 
-const STATUS_CONFIG: Record<
-  string,
-  { label: string; color: string; icon: typeof Clock }
-> = {
-  PENDING: {
-    label: "Chờ xác nhận",
-    color: "bg-amber-50 text-amber-700 border-amber-200",
-    icon: Clock,
-  },
-  CONFIRMED: {
-    label: "Đã xác nhận",
-    color: "bg-blue-50 text-blue-700 border-blue-200",
-    icon: CheckCircle2,
-  },
-  SHIPPING: {
-    label: "Đang giao hàng",
-    color: "bg-purple-50 text-purple-700 border-purple-200",
-    icon: Truck,
-  },
-  COMPLETED: {
-    label: "Hoàn tất",
-    color: "bg-green-50 text-green-700 border-green-200",
-    icon: CheckCircle2,
-  },
-  CANCELLED: {
-    label: "Đã hủy",
-    color: "bg-gray-100 text-gray-600 border-gray-200",
-    icon: XCircle,
-  },
+const STATUS_ICONS: Record<string, typeof Clock> = {
+  PENDING: Clock,
+  CONFIRMED: CheckCircle2,
+  SHIPPING: Truck,
+  COMPLETED: CheckCircle2,
+  CANCELLED: XCircle,
 };
 
-const TABS = [
-  { id: "ALL", label: "Tất cả đơn" },
-  { id: "PENDING", label: "Chờ xác nhận" },
-  { id: "CONFIRMED", label: "Đã xác nhận" },
-  { id: "SHIPPING", label: "Đang giao" },
-  { id: "COMPLETED", label: "Hoàn tất" },
-  { id: "CANCELLED", label: "Đã hủy" },
-];
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
 export default function MyOrdersPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(true);
-  const [selectedTab, setSelectedTab] = useState("ALL");
+  const [selectedTab, setSelectedTab] = useState<OrderFilterTabId>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
   const [repayingCode, setRepayingCode] = useState<string | null>(null);
@@ -100,18 +78,13 @@ export default function MyOrdersPage() {
 
   useEffect(() => {
     fetchOrders();
-  }, [selectedTab]);
+  }, []);
 
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      const url =
-        selectedTab === "ALL"
-          ? "/api/orders?size=50"
-          : `/api/orders?status=${selectedTab}&size=50`;
-
       const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-      const res = await fetch(url, {
+      const res = await fetch("/api/orders?size=100", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         credentials: "include",
       });
@@ -142,8 +115,11 @@ export default function MyOrdersPage() {
   const handleCancelOrder = async (code: string) => {
     setCancellingCode(code);
     try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
       const res = await fetch(`/api/orders/${code}/cancel`, {
         method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
       });
       const data = await res.json();
       if (res.ok && data?.success) {
@@ -179,6 +155,7 @@ export default function MyOrdersPage() {
   };
 
   const filteredOrders = orders.filter((order) => {
+    if (!matchesOrderFilterTab(order, selectedTab)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.trim().toLowerCase();
     const matchCode = order.code?.toLowerCase().includes(q);
@@ -259,7 +236,7 @@ export default function MyOrdersPage() {
 
       {/* Status Tabs */}
       <div className="flex items-center gap-1.5 mb-5 border-b border-gray-200 pb-2 overflow-x-auto">
-        {TABS.map((tab) => (
+        {ORDER_FILTER_TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setSelectedTab(tab.id)}
@@ -306,8 +283,24 @@ export default function MyOrdersPage() {
       ) : (
         <div className="space-y-4">
           {filteredOrders.map((order) => {
-            const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.PENDING;
-            const StatusIcon = statusInfo.icon;
+            const StatusIcon = STATUS_ICONS[order.status] || Clock;
+            const statusLabel = getOrderStatusLabel(order.status, order.paymentMethod);
+            const statusColor = getOrderStatusBadgeColor(order.status);
+            const isSepay = isSepayPayment(order.paymentMethod);
+            const hasPaidSuccess =
+              order.paymentStatus === "SUCCESS" ||
+              order.paymentStatus === "PAID" ||
+              order.latestPaymentStatus === "SUCCESS";
+            const isQrExpired =
+              isSepay &&
+              order.status === "PENDING" &&
+              (order.latestPaymentStatus === "EXPIRED" || order.paymentStatus === "EXPIRED");
+            const isCancelledUnpaidSepay =
+              isSepay && order.status === "CANCELLED" && !hasPaidSuccess;
+            const orderTimestamp = order.orderDate ? new Date(order.orderDate).getTime() : NaN;
+            const isAutoCancelledOver24h =
+              Number.isFinite(orderTimestamp) &&
+              Date.now() - orderTimestamp > TWENTY_FOUR_HOURS_MS;
             const customer = parseCustomerInfo(order.customerInfo);
 
             return (
@@ -333,16 +326,8 @@ export default function MyOrdersPage() {
                     {/* Payment Badge */}
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 text-gray-700 border border-gray-200">
                       <CreditCard className="w-3 h-3 text-gray-500" />
-                      <span>
-                        {order.paymentMethod
-                          ? order.paymentMethod.toUpperCase() === "SEPAY"
-                            ? "SePay"
-                            : order.paymentMethod.toUpperCase() === "VNPAY"
-                            ? "VNPay"
-                            : order.paymentMethod
-                          : "Chưa xác định"}
-                      </span>
-                      {(order.paymentStatus === "SUCCESS" || order.paymentStatus === "PAID") && (
+                      <span>{formatPaymentMethodLabel(order.paymentMethod)}</span>
+                      {hasPaidSuccess && (
                         <span className="text-green-700 font-bold ml-1">
                           (Đã thanh toán)
                         </span>
@@ -351,10 +336,10 @@ export default function MyOrdersPage() {
 
                     {/* Status Badge */}
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-bold border ${statusInfo.color}`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-bold border ${statusColor}`}
                     >
                       <StatusIcon className="w-3.5 h-3.5" />
-                      <span>{statusInfo.label}</span>
+                      <span>{statusLabel}</span>
                     </span>
                   </div>
                 </div>
@@ -434,6 +419,31 @@ export default function MyOrdersPage() {
                     </div>
                   )}
                 </div>
+
+                {/* QR Expiration & Cancelled Stock Release Notices */}
+                {isQrExpired && (
+                  <div className="px-4 py-2.5 bg-white border-t border-gray-100">
+                    <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg px-3 py-2 flex items-start gap-2">
+                      <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        Phiên giao dịch QR đã hết hạn (quá 15 phút). Đơn hàng vẫn ở trạng thái Chờ thanh toán và được giữ tồn kho, vui lòng nhấn Thanh toán lại trước khi tự động hủy sau 24 giờ.
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {isCancelledUnpaidSepay && (
+                  <div className="px-4 py-2.5 bg-white border-t border-gray-100">
+                    <div className="bg-gray-50 border border-gray-200 text-gray-600 text-sm rounded-lg px-3 py-2 flex items-start gap-2">
+                      <XCircle className="w-4 h-4 text-gray-500 shrink-0 mt-0.5" />
+                      <span>
+                        {isAutoCancelledOver24h
+                          ? "Đơn hàng đã tự động hủy do quá thời gian chờ thanh toán 24 giờ; số lượng sản phẩm đã được hoàn lại vào kho."
+                          : "Đơn hàng đã hủy; số lượng sản phẩm đã được hoàn lại vào kho."}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Order Footer Actions */}
                 <div className="px-4 py-3 bg-white border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

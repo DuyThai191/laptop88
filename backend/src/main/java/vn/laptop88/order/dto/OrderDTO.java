@@ -19,6 +19,7 @@ public class OrderDTO {
     private String status;
     private String paymentMethod;
     private String paymentStatus;
+    private String latestPaymentStatus;
     private List<OrderItemDTO> items = new ArrayList<>();
 
     public OrderDTO() {}
@@ -36,12 +37,15 @@ public class OrderDTO {
         dto.setStatus(order.getStatus());
 
         if (order.getTransactions() != null && !order.getTransactions().isEmpty()) {
+            var latestTxn = order.getTransactions().stream()
+                    .max(java.util.Comparator.comparing(t -> t.getId() != null ? t.getId() : 0L))
+                    .orElse(order.getTransactions().get(order.getTransactions().size() - 1));
+            dto.setLatestPaymentStatus(latestTxn.getStatus());
+
             var txn = order.getTransactions().stream()
                     .filter(t -> "SUCCESS".equalsIgnoreCase(t.getStatus()))
                     .max(java.util.Comparator.comparing(t -> t.getId() != null ? t.getId() : 0L))
-                    .orElseGet(() -> order.getTransactions().stream()
-                            .max(java.util.Comparator.comparing(t -> t.getId() != null ? t.getId() : 0L))
-                            .orElse(order.getTransactions().get(order.getTransactions().size() - 1)));
+                    .orElse(latestTxn);
             if (txn.getPaymentMethod() != null) {
                 dto.setPaymentMethod(txn.getPaymentMethod().getName());
             }
@@ -209,6 +213,14 @@ public class OrderDTO {
 
     public void setPaymentStatus(String paymentStatus) {
         this.paymentStatus = paymentStatus;
+    }
+
+    public String getLatestPaymentStatus() {
+        return latestPaymentStatus;
+    }
+
+    public void setLatestPaymentStatus(String latestPaymentStatus) {
+        this.latestPaymentStatus = latestPaymentStatus;
     }
 
     public List<OrderItemDTO> getItems() {

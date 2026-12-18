@@ -755,6 +755,9 @@ async def execute_chat_use_case(req: ChatRequest) -> ChatResponse:
                 reply=limit_reply,
                 products=[]
             )
+            prod_lines.append(
+                f"- {p['name']}: {price_text} | Tồn kho: {stock_text} | Cấu hình: {specs_summary or 'Cấu hình chuẩn chính hãng'}"
+            )
 
         return ChatResponse(
             success=True,

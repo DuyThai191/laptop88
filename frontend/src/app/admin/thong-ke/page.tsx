@@ -10,7 +10,6 @@ import {
   TrendingUp,
   ShoppingBag,
   PackageCheck,
-  CheckCircle2,
   RefreshCw,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
@@ -40,17 +39,73 @@ interface StatisticData {
   details: StatisticRow[];
 }
 
+interface SavedStatsFilter {
+  statType: "date" | "month";
+  startDate: string;
+  endDate: string;
+}
+
+const STATS_FILTER_STORAGE_KEY = "laptop88_admin_stats_filter";
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function formatLocalDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function getDefaultStatsFilter(): SavedStatsFilter {
+  const today = new Date();
+  const thirtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30);
+  return {
+    statType: "date",
+    startDate: formatLocalDate(thirtyDaysAgo),
+    endDate: formatLocalDate(today),
+  };
+}
+
+function isValidIsoDate(val: unknown): val is string {
+  if (typeof val !== "string" || !ISO_DATE_REGEX.test(val)) return false;
+  const [y, m, d] = val.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function readSavedStatsFilter(): SavedStatsFilter | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(STATS_FILTER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const statType = parsed?.statType;
+    const startDate = parsed?.startDate;
+    const endDate = parsed?.endDate;
+    if (
+      (statType !== "date" && statType !== "month") ||
+      !isValidIsoDate(startDate) ||
+      !isValidIsoDate(endDate) ||
+      startDate > endDate
+    ) {
+      return null;
+    }
+    return { statType, startDate, endDate };
+  } catch {
+    return null;
+  }
+}
+
+function saveStatsFilter(filter: SavedStatsFilter): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(STATS_FILTER_STORAGE_KEY, JSON.stringify(filter));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function AdminStatisticsPage() {
   const [statType, setStatType] = useState<"date" | "month">("date");
-
-  // Thiết lập mặc định khoảng thời gian 30 ngày gần nhất
-  const todayStr = new Date().toISOString().split("T")[0];
-  const thirtyDaysAgoStr = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .split("T")[0];
-
-  const [startDate, setStartDate] = useState(thirtyDaysAgoStr);
-  const [endDate, setEndDate] = useState(todayStr);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -69,7 +124,11 @@ export default function AdminStatisticsPage() {
   };
 
   useEffect(() => {
-    fetchStatistics(statType, startDate, endDate);
+    const initialFilter = readSavedStatsFilter() ?? getDefaultStatsFilter();
+    setStatType(initialFilter.statType);
+    setStartDate(initialFilter.startDate);
+    setEndDate(initialFilter.endDate);
+    fetchStatistics(initialFilter.statType, initialFilter.startDate, initialFilter.endDate);
   }, []);
 
   const fetchStatistics = async (type: string, start: string, end: string) => {
@@ -136,6 +195,9 @@ export default function AdminStatisticsPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isValidIsoDate(startDate) && isValidIsoDate(endDate) && startDate <= endDate) {
+      saveStatsFilter({ statType, startDate, endDate });
+    }
     fetchStatistics(statType, startDate, endDate);
   };
 
@@ -197,6 +259,7 @@ export default function AdminStatisticsPage() {
         </h1>
 
         <button
+          type="button"
           onClick={() => fetchStatistics(statType, startDate, endDate)}
           disabled={loading}
           className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-md text-xs font-semibold cursor-pointer transition-colors self-start sm:self-auto"
@@ -238,7 +301,10 @@ export default function AdminStatisticsPage() {
                     name="statType"
                     value="date"
                     checked={statType === "date"}
-                    onChange={() => setStatType("date")}
+                    onChange={() => {
+                      setStatType("date");
+                      saveStatsFilter({ statType: "date", startDate, endDate });
+                    }}
                     className="text-red-600 focus:ring-red-500 h-3.5 w-3.5"
                   />
                   <span>Theo ngày</span>
@@ -249,7 +315,10 @@ export default function AdminStatisticsPage() {
                     name="statType"
                     value="month"
                     checked={statType === "month"}
-                    onChange={() => setStatType("month")}
+                    onChange={() => {
+                      setStatType("month");
+                      saveStatsFilter({ statType: "month", startDate, endDate });
+                    }}
                     className="text-red-600 focus:ring-red-500 h-3.5 w-3.5"
                   />
                   <span>Theo tháng</span>
@@ -268,7 +337,9 @@ export default function AdminStatisticsPage() {
                 id="startDate"
                 value={startDate}
                 onChange={(e) => {
-                  setStartDate(e.target.value);
+                  const nextStart = e.target.value;
+                  setStartDate(nextStart);
+                  saveStatsFilter({ statType, startDate: nextStart, endDate });
                   clearFieldError(setErrors, "startDate");
                   clearFieldError(setErrors, "endDate");
                 }}
@@ -288,7 +359,9 @@ export default function AdminStatisticsPage() {
                 id="endDate"
                 value={endDate}
                 onChange={(e) => {
-                  setEndDate(e.target.value);
+                  const nextEnd = e.target.value;
+                  setEndDate(nextEnd);
+                  saveStatsFilter({ statType, startDate, endDate: nextEnd });
                   clearFieldError(setErrors, "endDate");
                 }}
                 className={`w-full h-10 px-3 text-xs bg-white border rounded-md focus:outline-none focus:border-red-600 ${borderClass(!!errors.endDate, "border-gray-300")}`}
@@ -337,7 +410,7 @@ export default function AdminStatisticsPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-md shadow-xs transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
-              <span>Xuất file CSV (Excel)</span>
+              <span>Xuất file CSV</span>
             </button>
           </div>
 
@@ -448,10 +521,10 @@ export default function AdminStatisticsPage() {
                   <span className="text-[10px] text-gray-400 font-medium">Đơn vị: Triệu VNĐ</span>
                 </div>
 
-                {/* SVG Bar Chart with Horizontal Guidelines and Custom Scroll */}
+                {/* Bar Chart */}
                 <div
                   className={`relative border-b border-l border-gray-200 bg-gray-50/50 rounded p-2 ${
-                    stats.details.length <= 6 ? "overflow-x-visible" : "overflow-x-auto"
+                    stats.details.length <= 10 ? "overflow-x-visible" : "overflow-x-auto"
                   }`}
                 >
                   {/* Grid Lines */}
@@ -462,10 +535,12 @@ export default function AdminStatisticsPage() {
                   </div>
 
                   <div
-                    className={`h-64 flex items-end pt-6 pb-2 px-2 relative z-1 ${
-                      stats.details.length <= 6
-                        ? "w-full justify-center gap-10 sm:gap-14"
-                        : "min-w-[340px] justify-between gap-2"
+                    className={`h-64 flex items-end pt-6 pb-2 px-1.5 relative z-1 ${
+                      stats.details.length <= 4
+                        ? "w-full justify-center gap-6 sm:gap-10"
+                        : stats.details.length <= 10
+                        ? "w-full justify-around gap-1.5 sm:gap-2"
+                        : "min-w-max justify-start gap-2"
                     }`}
                   >
                     {stats.details.map((item, index) => {
@@ -495,9 +570,11 @@ export default function AdminStatisticsPage() {
                           key={index}
                           title={tooltipText}
                           className={`flex flex-col items-center justify-end h-full group relative ${
-                            stats.details.length <= 6
+                            stats.details.length <= 4
                               ? "w-14 sm:w-16 shrink-0"
-                              : "flex-1 min-w-[32px] max-w-[52px]"
+                              : stats.details.length <= 10
+                              ? "flex-1 min-w-0 max-w-[46px]"
+                              : "w-9 shrink-0"
                           }`}
                         >
                           {/* Hover Tooltip */}
@@ -540,12 +617,8 @@ export default function AdminStatisticsPage() {
               </div>
 
               {/* Note / Disclaimer */}
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
-                  <span>Dữ liệu được đối soát tự động từ CSDL MySQL Laptop88</span>
-                </div>
-                <span>Cập nhật trực tiếp</span>
+              <div className="pt-3 mt-3 border-t border-gray-100 text-[11px] text-gray-400">
+                <span>Số liệu chỉ tính các đơn hàng đã hoàn thành</span>
               </div>
             </div>
           </div>

@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState, useRef } from "react";
+import { Suspense, useEffect, useState, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
   XCircle,
@@ -28,34 +27,30 @@ function PaymentResultContent() {
   const reasonParam = searchParams.get("reason") || searchParams.get("message") || "";
   const autoRepay = searchParams.get("repay") === "1";
 
+  const [order, setOrder] = useState<OrderDTO | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showRedirectScreen, setShowRedirectScreen] = useState(autoRepay);
   const reportedStatusRef = useRef(false);
 
   const isTimedOut = elapsedSeconds >= 30;
 
-  const {
-    data: order,
-    refetch,
-  } = useQuery<OrderDTO | null>({
-    queryKey: ["order-detail", code],
-    queryFn: async () => {
-      if (!code) return null;
+  const fetchOrder = useCallback(async () => {
+    if (!code) return null;
+    try {
       const res: any = await apiClient.get(`/orders/${code}`);
-      return res?.data ?? null;
-    },
-    enabled: !!code && !showRedirectScreen,
-    refetchInterval: (query) => {
-      if (rawStatus !== "success") return false;
-      if (isTimedOut) return false;
-      const currentStatus = query.state.data?.status;
-      if (currentStatus && currentStatus !== "PENDING") {
-        return false;
-      }
-      return 2000;
-    },
-    refetchIntervalInBackground: true,
-  });
+      const next: OrderDTO | null = res?.data ?? null;
+      setOrder(next);
+      return next;
+    } catch {
+      return null;
+    }
+  }, [code]);
+
+  // Tải thông tin đơn hàng ban đầu
+  useEffect(() => {
+    if (!code || showRedirectScreen) return;
+    fetchOrder();
+  }, [code, showRedirectScreen, fetchOrder]);
 
   const isConfirmed =
     order?.status === "CONFIRMED" ||
@@ -64,7 +59,27 @@ function PaymentResultContent() {
 
   const isExpired =
     !isConfirmed &&
-    (rawStatus === "expired" || order?.paymentStatus === "EXPIRED");
+    (rawStatus === "expired" ||
+      order?.latestPaymentStatus === "EXPIRED" ||
+      order?.paymentStatus === "EXPIRED");
+
+  // Polling 2s/lần (tối đa 30s) khi status=success và đơn chưa chuyển sang CONFIRMED
+  useEffect(() => {
+    if (
+      rawStatus !== "success" ||
+      !code ||
+      showRedirectScreen ||
+      isConfirmed ||
+      isExpired ||
+      isTimedOut
+    ) {
+      return;
+    }
+    const pollTimer = setInterval(() => {
+      fetchOrder();
+    }, 2000);
+    return () => clearInterval(pollTimer);
+  }, [rawStatus, code, showRedirectScreen, isConfirmed, isExpired, isTimedOut, fetchOrder]);
 
   const isCancelledAtGateway = !isConfirmed && !isExpired && rawStatus === "cancel";
   const isFailed =
@@ -86,20 +101,27 @@ function PaymentResultContent() {
       reportedStatusRef.current = true;
       apiClient
         .post("/payments/sepay/status", { orderCode: code, status: "CANCELLED" })
-        .then(() => refetch())
-        .catch(() => {});
+        .then(() => fetchOrder())
+        .catch(() => { });
     } else if (rawStatus === "error" || rawStatus === "failed") {
       reportedStatusRef.current = true;
       apiClient
         .post("/payments/sepay/status", { orderCode: code, status: "FAILED" })
-        .then(() => refetch())
-        .catch(() => {});
+        .then(() => fetchOrder())
+        .catch(() => { });
     }
-  }, [code, rawStatus, showRedirectScreen, refetch]);
+  }, [code, rawStatus, showRedirectScreen, fetchOrder]);
 
   // Đếm thời gian polling 30s khi status=success và đơn vẫn PENDING
   useEffect(() => {
-    if (rawStatus !== "success" || !code || isConfirmed || isTimedOut || showRedirectScreen) {
+    if (
+      rawStatus !== "success" ||
+      !code ||
+      isConfirmed ||
+      isExpired ||
+      isTimedOut ||
+      showRedirectScreen
+    ) {
       return;
     }
 
@@ -108,7 +130,7 @@ function PaymentResultContent() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [rawStatus, code, isConfirmed, isTimedOut, showRedirectScreen]);
+  }, [rawStatus, code, isConfirmed, isExpired, isTimedOut, showRedirectScreen]);
 
   // Màn hình 2: Đang chuyển sang cổng thanh toán khi bấm "Thanh toán lại"
   if (showRedirectScreen && code) {
@@ -173,7 +195,7 @@ function PaymentResultContent() {
             </div>
             <div className="flex items-center justify-between px-4 py-2.5">
               <span className="text-gray-500">Trạng thái thanh toán</span>
-              <span className="font-semibold text-green-700">Đã xác nhận</span>
+              <span className="font-semibold text-green-700">Đã thanh toán</span>
             </div>
             <div className="flex items-center justify-between px-4 py-2.5">
               <span className="text-gray-500">Cổng thanh toán</span>
@@ -231,7 +253,7 @@ function PaymentResultContent() {
                   type="button"
                   onClick={() => {
                     setElapsedSeconds(0);
-                    refetch();
+                    fetchOrder();
                   }}
                   className="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
@@ -344,20 +366,16 @@ function PaymentResultContent() {
 }
 
 export default function PaymentResultPage() {
-  const [queryClient] = useState(() => new QueryClient());
-
   return (
-    <QueryClientProvider client={queryClient}>
-      <Suspense
-        fallback={
-          <div className="max-w-md mx-auto my-16 p-8 bg-white border border-gray-200 rounded-md text-center text-xs text-gray-500">
-            <Loader2 className="w-8 h-8 text-red-600 animate-spin mx-auto mb-3" />
-            Đang tải kết quả thanh toán...
-          </div>
-        }
-      >
-        <PaymentResultContent />
-      </Suspense>
-    </QueryClientProvider>
+    <Suspense
+      fallback={
+        <div className="max-w-md mx-auto my-16 p-8 bg-white border border-gray-200 rounded-md text-center text-xs text-gray-500">
+          <Loader2 className="w-8 h-8 text-red-600 animate-spin mx-auto mb-3" />
+          Đang tải kết quả thanh toán...
+        </div>
+      }
+    >
+      <PaymentResultContent />
+    </Suspense>
   );
 }

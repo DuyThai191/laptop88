@@ -98,6 +98,7 @@ export interface OrderDTO {
   status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
   paymentMethod?: string;
   paymentStatus?: string;
+  latestPaymentStatus?: string;
   items?: OrderItemDTO[];
 }
 

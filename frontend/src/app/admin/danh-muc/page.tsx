@@ -87,6 +87,7 @@ export default function AdminCategoriesPage() {
     try {
       const res = await fetch("/api/admin/categories", {
         headers: getAuthHeaders(),
+        credentials: "include",
       });
       if (res.ok) {
         const json = await res.json();
@@ -146,6 +147,7 @@ export default function AdminCategoriesPage() {
       const res = await fetch(url, {
         method,
         headers: getAuthHeaders(),
+        credentials: "include",
         body: JSON.stringify({ name: parentForm.name.trim() }),
       });
 
@@ -195,6 +197,7 @@ export default function AdminCategoriesPage() {
       const res = await fetch(url, {
         method,
         headers: getAuthHeaders(),
+        credentials: "include",
         body: JSON.stringify({
           name: subForm.name.trim(),
           parentCategoryId: Number(subForm.parentCategoryId),
@@ -237,6 +240,7 @@ export default function AdminCategoriesPage() {
       const res = await fetch(url, {
         method: "DELETE",
         headers: getAuthHeaders(),
+        credentials: "include",
       });
 
       const resData = await res.json().catch(() => null);

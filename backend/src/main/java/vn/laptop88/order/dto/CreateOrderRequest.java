@@ -19,8 +19,8 @@ public class CreateOrderRequest {
     private String note;
 
     @NotBlank(message = "Phương thức thanh toán không được để trống")
-    @Pattern(regexp = "COD|VNPAY|SEPAY", message = "Phương thức thanh toán không hợp lệ")
-    private String paymentMethod; // COD | VNPAY | SEPAY
+    @Pattern(regexp = "COD|SEPAY", message = "Phương thức thanh toán không hợp lệ")
+    private String paymentMethod; // COD | SEPAY
 
     // Tùy chọn: danh sách sản phẩm mua ngay (không lấy từ và không xóa giỏ hàng)
     @Valid

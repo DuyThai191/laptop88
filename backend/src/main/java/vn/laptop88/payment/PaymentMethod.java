@@ -12,7 +12,7 @@ public class PaymentMethod {
     private Long id;
 
     @Column(name = "tenPTTT", nullable = false, unique = true, length = 50)
-    private String name; // COD | VNPAY
+    private String name; // COD | SEPAY
 
     @Column(name = "moTa", length = 255)
     private String description;

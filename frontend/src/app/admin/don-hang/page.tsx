@@ -3,6 +3,16 @@
 import { useState, useEffect } from "react";
 import { formatPrice } from "@/lib/utils";
 import {
+  ORDER_FILTER_TABS,
+  OrderFilterTabId,
+  formatPaymentMethodLabel,
+  getOrderStatusBadgeColor,
+  getOrderStatusLabel,
+  getOrderStatusSelectOptions,
+  isSepayPayment,
+  matchesOrderFilterTab,
+} from "@/lib/order-status";
+import {
   Search,
   Clock,
   CheckCircle2,
@@ -44,44 +54,22 @@ export interface AdminOrder {
   total: number;
   paymentMethod: string;
   paymentStatus?: string;
+  latestPaymentStatus?: string;
   status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
   createdAt: string;
 }
 
-const STATUS_CONFIG: Record<
-  string,
-  { label: string; color: string; icon: typeof Clock }
-> = {
-  PENDING: {
-    label: "Chờ xác nhận",
-    color: "bg-amber-50 text-amber-700 border-amber-200",
-    icon: Clock,
-  },
-  CONFIRMED: {
-    label: "Đã xác nhận",
-    color: "bg-blue-50 text-blue-700 border-blue-200",
-    icon: CheckCircle2,
-  },
-  SHIPPING: {
-    label: "Đang giao hàng",
-    color: "bg-purple-50 text-purple-700 border-purple-200",
-    icon: Truck,
-  },
-  COMPLETED: {
-    label: "Hoàn tất",
-    color: "bg-green-50 text-green-700 border-green-200",
-    icon: CheckCircle2,
-  },
-  CANCELLED: {
-    label: "Đã hủy",
-    color: "bg-gray-100 text-gray-600 border-gray-200",
-    icon: XCircle,
-  },
+const STATUS_ICONS: Record<string, typeof Clock> = {
+  PENDING: Clock,
+  CONFIRMED: CheckCircle2,
+  SHIPPING: Truck,
+  COMPLETED: CheckCircle2,
+  CANCELLED: XCircle,
 };
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
+  const [selectedStatus, setSelectedStatus] = useState<OrderFilterTabId>("ALL");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -151,6 +139,7 @@ export default function AdminOrdersPage() {
               total: Number(item.totalAmount || 0),
               paymentMethod: item.paymentMethod || "Chưa xác định",
               paymentStatus: item.paymentStatus || "PENDING",
+              latestPaymentStatus: item.latestPaymentStatus || item.paymentStatus || "PENDING",
               status: item.status || "PENDING",
               createdAt: item.orderDate
                 ? new Date(item.orderDate).toLocaleString("vi-VN", {
@@ -236,7 +225,7 @@ export default function AdminOrdersPage() {
   };
 
   const filtered = orders.filter((o) => {
-    if (selectedStatus !== "ALL" && o.status !== selectedStatus) return false;
+    if (!matchesOrderFilterTab(o, selectedStatus)) return false;
     if (
       search.trim() &&
       !o.code.toLowerCase().includes(search.trim().toLowerCase()) &&
@@ -283,30 +272,20 @@ export default function AdminOrdersPage() {
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-1.5 border-b border-gray-200 pb-2">
-        <button
-          onClick={() => setSelectedStatus("ALL")}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-            selectedStatus === "ALL"
-              ? "bg-red-600 text-white"
-              : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
-          }`}
-        >
-          Tất cả ({orders.length})
-        </button>
-        {Object.entries(STATUS_CONFIG).map(([key, cfg]) => {
-          const count = orders.filter((o) => o.status === key).length;
-          const isActive = selectedStatus === key;
+        {ORDER_FILTER_TABS.map((tab) => {
+          const count = orders.filter((o) => matchesOrderFilterTab(o, tab.id)).length;
+          const isActive = selectedStatus === tab.id;
           return (
             <button
-              key={key}
-              onClick={() => setSelectedStatus(key)}
+              key={tab.id}
+              onClick={() => setSelectedStatus(tab.id)}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 isActive
                   ? "bg-red-600 text-white"
                   : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
               }`}
             >
-              {cfg.label} ({count})
+              {tab.label} ({count})
             </button>
           );
         })}
@@ -363,8 +342,10 @@ export default function AdminOrdersPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filtered.map((order) => {
-                  const statusMeta = STATUS_CONFIG[order.status] || STATUS_CONFIG.PENDING;
-                  const StatusIcon = statusMeta.icon;
+                  const StatusIcon = STATUS_ICONS[order.status] || Clock;
+                  const statusLabel = getOrderStatusLabel(order.status, order.paymentMethod);
+                  const statusColor = getOrderStatusBadgeColor(order.status);
+                  const statusOptions = getOrderStatusSelectOptions(order.paymentMethod);
 
                   return (
                     <tr key={order.code} className="hover:bg-gray-50/70 transition-colors">
@@ -404,27 +385,21 @@ export default function AdminOrdersPage() {
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            order.paymentMethod.toUpperCase() === "SEPAY"
+                            isSepayPayment(order.paymentMethod)
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : order.paymentMethod.toUpperCase() === "VNPAY"
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
                               : "bg-gray-100 text-gray-700 border border-gray-200"
                           }`}
                         >
-                          {order.paymentMethod.toUpperCase() === "SEPAY"
-                            ? "SePay"
-                            : order.paymentMethod.toUpperCase() === "VNPAY"
-                            ? "VNPay"
-                            : order.paymentMethod}
+                          {formatPaymentMethodLabel(order.paymentMethod)}
                         </span>
                       </td>
 
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold border ${statusMeta.color}`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold border ${statusColor}`}
                         >
                           <StatusIcon className="w-3 h-3" />
-                          <span>{statusMeta.label}</span>
+                          <span>{statusLabel}</span>
                         </span>
                       </td>
 
@@ -448,11 +423,11 @@ export default function AdminOrdersPage() {
                             }
                             className="h-7 text-xs border border-gray-300 rounded px-1.5 bg-white text-gray-700 focus:outline-none focus:border-red-600 cursor-pointer"
                           >
-                            <option value="PENDING">Chờ xác nhận</option>
-                            <option value="CONFIRMED">Đã xác nhận</option>
-                            <option value="SHIPPING">Đang giao hàng</option>
-                            <option value="COMPLETED">Hoàn tất</option>
-                            <option value="CANCELLED">Hủy đơn</option>
+                            {statusOptions.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
                           </select>
 
                           <button
@@ -579,7 +554,14 @@ export default function AdminOrdersPage() {
                   <CreditCard className="w-4 h-4 text-red-600" />
                   <div>
                     <span className="font-semibold text-gray-800">Phương thức: </span>
-                    <span className="font-bold text-red-700">{selectedOrder.paymentMethod}</span>
+                    <span className="font-bold text-red-700">
+                      {formatPaymentMethodLabel(selectedOrder.paymentMethod)}
+                    </span>
+                    <span
+                      className={`ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border ${getOrderStatusBadgeColor(selectedOrder.status)}`}
+                    >
+                      {getOrderStatusLabel(selectedOrder.status, selectedOrder.paymentMethod)}
+                    </span>
                   </div>
                 </div>
 
@@ -602,11 +584,11 @@ export default function AdminOrdersPage() {
                   }
                   className="h-8 text-xs border border-gray-300 rounded px-2.5 bg-white text-gray-800 font-semibold focus:outline-none focus:border-red-600 cursor-pointer"
                 >
-                  <option value="PENDING">Chờ xác nhận</option>
-                  <option value="CONFIRMED">Đã xác nhận</option>
-                  <option value="SHIPPING">Đang giao hàng</option>
-                  <option value="COMPLETED">Hoàn tất</option>
-                  <option value="CANCELLED">Hủy đơn</option>
+                  {getOrderStatusSelectOptions(selectedOrder.paymentMethod).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
