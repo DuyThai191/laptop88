@@ -176,9 +176,11 @@ public class CartService {
             int availableStock = (color != null && color.getStock() != null) ? color.getStock() : 0;
             boolean isActive = product.getStatus() != null && "ACTIVE".equalsIgnoreCase(product.getStatus());
 
+            Long colorId = color != null ? color.getId() : null;
             if (!isActive) {
                 issues.add(new StockValidationIssueDTO(
                         product.getId(),
+                        colorId,
                         label,
                         requestedQty,
                         0,
@@ -188,6 +190,7 @@ public class CartService {
             } else if (availableStock <= 0) {
                 issues.add(new StockValidationIssueDTO(
                         product.getId(),
+                        colorId,
                         label,
                         requestedQty,
                         0,
@@ -197,6 +200,7 @@ public class CartService {
             } else if (requestedQty > availableStock) {
                 issues.add(new StockValidationIssueDTO(
                         product.getId(),
+                        colorId,
                         label,
                         requestedQty,
                         availableStock,

@@ -78,11 +78,11 @@ public class SepayServiceTest {
         order.setId(100L);
         order.setCode("L88-20261117-0001");
         order.setUser(user);
-        order.setStatus("PENDING");
+        order.setStatus("Chờ thanh toán");
         order.setTotalAmount(new BigDecimal("15990000"));
 
         PaymentMethod sepayMethod = new PaymentMethod("SEPAY", "Thanh toán SePay");
-        transaction = new PaymentTransaction(order, sepayMethod, new BigDecimal("15990000"), "PENDING", TEST_INVOICE_NUMBER);
+        transaction = new PaymentTransaction(order, sepayMethod, new BigDecimal("15990000"), "Đang xử lý", TEST_INVOICE_NUMBER);
     }
 
     // ================== Task 3: Create Payment Tests ==================
@@ -145,9 +145,9 @@ public class SepayServiceTest {
     }
 
     @Test
-    @DisplayName("Ném lỗi 409 Conflict khi đơn đã CONFIRMED")
+    @DisplayName("Ném lỗi 409 Conflict khi đơn đã Đã thanh toán")
     void testCreateSepayPayment_Conflict_AlreadyConfirmed() {
-        order.setStatus("CONFIRMED");
+        order.setStatus("Đã thanh toán");
         when(orderRepository.findByCode("L88-20261117-0001")).thenReturn(Optional.of(order));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> {
@@ -191,17 +191,17 @@ public class SepayServiceTest {
     }
 
     @Test
-    @DisplayName("Nhận IPN thành công: xác nhận thanh toán, giao dịch SUCCESS, đơn CONFIRMED")
+    @DisplayName("Nhận IPN thành công: xác nhận thanh toán, giao dịch Thành công, đơn Đã thanh toán")
     void testProcessIpn_Success() {
         when(paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
 
         String ipnBody = createValidIpnBody(TEST_INVOICE_NUMBER, "15990000.00", "TXN_SEPAY_9999");
         sepayService.processIpn(VALID_IPN_SECRET, ipnBody);
 
-        assertEquals("SUCCESS", transaction.getStatus());
+        assertEquals("Thành công", transaction.getStatus());
         assertEquals("TXN_SEPAY_9999", transaction.getExternalTxnId());
         assertNotNull(transaction.getPaidAt());
-        assertEquals("CONFIRMED", order.getStatus());
+        assertEquals("Đã thanh toán", order.getStatus());
 
         verify(paymentTransactionRepository, times(1)).save(transaction);
         verify(orderRepository, times(1)).save(order);
@@ -226,11 +226,11 @@ public class SepayServiceTest {
     }
 
     @Test
-    @DisplayName("IPN Idempotent: giao dịch đã SUCCESS thì chỉ ghi log và bỏ qua không xử lý lại")
+    @DisplayName("IPN Idempotent: giao dịch đã Thành công thì chỉ ghi log và bỏ qua không xử lý lại")
     void testProcessIpn_Idempotent() {
-        transaction.setStatus("SUCCESS");
+        transaction.setStatus("Thành công");
         transaction.setExternalTxnId("TXN_SEPAY_9999");
-        order.setStatus("CONFIRMED");
+        order.setStatus("Đã thanh toán");
 
         when(paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(TEST_INVOICE_NUMBER)).thenReturn(Optional.of(transaction));
 
@@ -251,8 +251,8 @@ public class SepayServiceTest {
         String ipnBody = createValidIpnBody(TEST_INVOICE_NUMBER, "500000.00", "TXN_SEPAY_FAKE");
         sepayService.processIpn(VALID_IPN_SECRET, ipnBody);
 
-        assertEquals("PENDING", transaction.getStatus());
-        assertEquals("PENDING", order.getStatus());
+        assertEquals("Đang xử lý", transaction.getStatus());
+        assertEquals("Chờ thanh toán", order.getStatus());
 
         verify(paymentTransactionRepository, never()).save(any(PaymentTransaction.class));
         verify(orderRepository, never()).save(any(Order.class));
@@ -273,8 +273,8 @@ public class SepayServiceTest {
 
         sepayService.processIpn(VALID_IPN_SECRET, voidBody);
 
-        assertEquals("FAILED", transaction.getStatus());
-        assertEquals("PENDING", order.getStatus()); // Đơn vẫn giữ PENDING để thanh toán lại hoặc hủy
+        assertEquals("Thất bại", transaction.getStatus());
+        assertEquals("Chờ thanh toán", order.getStatus()); // Đơn vẫn giữ Chờ thanh toán để thanh toán lại hoặc hủy
 
         verify(paymentTransactionRepository, times(1)).save(transaction);
         verify(orderRepository, never()).save(any(Order.class));

@@ -47,30 +47,30 @@ public class CartController {
         return ResponseEntity.ok(ApiResponse.ok(cart, "Đã thêm sản phẩm vào giỏ hàng"));
     }
 
-    @PutMapping("/items/{productId}")
+    @PutMapping("/items/{colorId}")
     public ResponseEntity<ApiResponse<CartDTO>> updateCartItem(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long productId,
+            @PathVariable Long colorId,
             @Valid @RequestBody UpdateCartItemRequest req
     ) {
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("UNAUTHORIZED", "Vui lòng đăng nhập để cập nhật giỏ hàng", List.of()));
         }
-        CartDTO cart = cartService.updateCartItem(principal.getId(), productId, req);
+        CartDTO cart = cartService.updateCartItem(principal.getId(), colorId, req);
         return ResponseEntity.ok(ApiResponse.ok(cart, "Đã cập nhật giỏ hàng"));
     }
 
-    @DeleteMapping("/items/{productId}")
+    @DeleteMapping("/items/{colorId}")
     public ResponseEntity<ApiResponse<CartDTO>> removeCartItem(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long productId
+            @PathVariable Long colorId
     ) {
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("UNAUTHORIZED", "Vui lòng đăng nhập để xóa sản phẩm khỏi giỏ hàng", List.of()));
         }
-        CartDTO cart = cartService.removeCartItem(principal.getId(), productId);
+        CartDTO cart = cartService.removeCartItem(principal.getId(), colorId);
         return ResponseEntity.ok(ApiResponse.ok(cart, "Đã xóa sản phẩm khỏi giỏ hàng"));
     }
 

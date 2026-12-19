@@ -100,7 +100,14 @@ export interface OrderDTO {
   note?: string;
   orderDate: string;
   totalAmount: number;
-  status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
+  status:
+    | "Chờ thanh toán"
+    | "Chờ xác nhận"
+    | "Đã thanh toán"
+    | "Đã xác nhận"
+    | "Đang giao"
+    | "Hoàn tất"
+    | "Đã hủy";
   paymentMethod?: string;
   paymentStatus?: string;
   latestPaymentStatus?: string;

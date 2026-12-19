@@ -34,8 +34,6 @@ import {
 
 interface OrderItem {
   productId: number;
-  colorId?: number;
-  colorName?: string;
   productName: string;
   productSlug?: string;
   quantity: number;
@@ -52,7 +50,14 @@ interface Order {
   note?: string;
   orderDate: string;
   totalAmount: number;
-  status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
+  status:
+    | "Chờ thanh toán"
+    | "Chờ xác nhận"
+    | "Đã thanh toán"
+    | "Đã xác nhận"
+    | "Đang giao"
+    | "Hoàn tất"
+    | "Đã hủy";
   paymentMethod?: string;
   paymentStatus?: string;
   latestPaymentStatus?: string;
@@ -60,11 +65,13 @@ interface Order {
 }
 
 const STATUS_ICONS: Record<string, typeof Clock> = {
-  PENDING: Clock,
-  CONFIRMED: CheckCircle2,
-  SHIPPING: Truck,
-  COMPLETED: CheckCircle2,
-  CANCELLED: XCircle,
+  "Chờ thanh toán": Clock,
+  "Chờ xác nhận": Clock,
+  "Đã thanh toán": CheckCircle2,
+  "Đã xác nhận": CheckCircle2,
+  "Đang giao": Truck,
+  "Hoàn tất": CheckCircle2,
+  "Đã hủy": XCircle,
 };
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -129,7 +136,7 @@ export default function MyOrdersPage() {
       if (res.ok && data?.success) {
         // Cập nhật trạng thái tại chỗ
         setOrders((prev) =>
-          prev.map((o) => (o.code === code ? { ...o, status: "CANCELLED" } : o))
+          prev.map((o) => (o.code === code ? { ...o, status: "Đã hủy" } : o))
         );
         setConfirmModalCode(null);
       } else {
@@ -235,8 +242,8 @@ export default function MyOrdersPage() {
             key={tab.id}
             onClick={() => setSelectedTab(tab.id)}
             className={`px-3.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors cursor-pointer ${selectedTab === tab.id
-                ? "bg-gray-900 text-white font-semibold"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
+              ? "bg-gray-900 text-white font-semibold"
+              : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
               }`}
           >
             {tab.label}
@@ -281,15 +288,14 @@ export default function MyOrdersPage() {
             const statusColor = getOrderStatusBadgeColor(order.status);
             const isSepay = isSepayPayment(order.paymentMethod);
             const hasPaidSuccess =
-              order.paymentStatus === "SUCCESS" ||
-              order.paymentStatus === "PAID" ||
-              order.latestPaymentStatus === "SUCCESS";
+              order.paymentStatus === "Thành công" ||
+              order.latestPaymentStatus === "Thành công";
             const isQrExpired =
               isSepay &&
-              order.status === "PENDING" &&
-              (order.latestPaymentStatus === "EXPIRED" || order.paymentStatus === "EXPIRED");
+              order.status === "Chờ thanh toán" &&
+              (order.latestPaymentStatus === "Hết hạn" || order.paymentStatus === "Hết hạn");
             const isCancelledUnpaidSepay =
-              isSepay && order.status === "CANCELLED" && !hasPaidSuccess;
+              isSepay && order.status === "Đã hủy" && !hasPaidSuccess;
             const orderTimestamp = order.orderDate ? new Date(order.orderDate).getTime() : NaN;
             const isAutoCancelledOver24h =
               Number.isFinite(orderTimestamp) &&
@@ -361,12 +367,6 @@ export default function MyOrdersPage() {
                               {item.productName}
                             </div>
                             <div className="text-[11px] text-gray-500 mt-0.5">
-                              {item.colorName && (
-                                <>
-                                  Màu: <span className="font-semibold text-gray-700">{item.colorName}</span>
-                                  <span className="mx-2 text-gray-300">•</span>
-                                </>
-                              )}
                               Số lượng: <span className="font-semibold text-gray-700">{item.quantity}</span>
                               <span className="mx-2 text-gray-300">•</span>
                               Đơn giá: <span className="text-gray-700">{formatPrice(item.unitPrice)}</span>
@@ -453,11 +453,10 @@ export default function MyOrdersPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-                    {/* Nút Thanh toán lại (chỉ khi SePay, chưa thanh toán và PENDING) */}
-                    {order.status === "PENDING" &&
+                    {/* Nút Thanh toán lại (chỉ khi SePay, chưa thanh toán và Chờ thanh toán) */}
+                    {order.status === "Chờ thanh toán" &&
                       order.paymentMethod?.toUpperCase() === "SEPAY" &&
-                      order.paymentStatus !== "SUCCESS" &&
-                      order.paymentStatus !== "PAID" && (
+                      order.paymentStatus !== "Thành công" && (
                         <button
                           type="button"
                           onClick={() => handleRepayOrder(order.code)}
@@ -478,8 +477,8 @@ export default function MyOrdersPage() {
                         </button>
                       )}
 
-                    {/* Nút hủy đơn (chỉ khi PENDING) */}
-                    {order.status === "PENDING" && (
+                    {/* Nút hủy đơn (chỉ khi Chờ thanh toán / Chờ xác nhận) */}
+                    {(order.status === "Chờ thanh toán" || order.status === "Chờ xác nhận") && (
                       <button
                         onClick={() => setConfirmModalCode(order.code)}
                         disabled={cancellingCode === order.code || repayingCode === order.code}

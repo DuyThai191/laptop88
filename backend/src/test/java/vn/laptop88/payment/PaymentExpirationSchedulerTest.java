@@ -75,7 +75,7 @@ class PaymentExpirationSchedulerTest {
         Order order = new Order();
         order.setId(1L);
         order.setCode("L88-20261122-0001");
-        order.setStatus("PENDING");
+        order.setStatus("Chờ thanh toán");
         order.setTotalAmount(new BigDecimal("19990000"));
 
         PaymentMethod sepay = new PaymentMethod("SEPAY", "Thanh toán SePay");
@@ -83,7 +83,7 @@ class PaymentExpirationSchedulerTest {
                 order,
                 sepay,
                 order.getTotalAmount(),
-                PaymentTransactionStatus.PENDING.name(),
+                PaymentTransactionStatus.PENDING.getValue(),
                 "L88-20261122-0001-12345"
         );
         tx.setCreatedAt(LocalDateTime.now().minusMinutes(20));
@@ -94,8 +94,8 @@ class PaymentExpirationSchedulerTest {
         int count = scheduler.expirePendingTransactions();
 
         assertEquals(1, count);
-        assertEquals(PaymentTransactionStatus.EXPIRED.name(), tx.getStatus());
-        assertEquals("PENDING", order.getStatus());
+        assertEquals(PaymentTransactionStatus.EXPIRED.getValue(), tx.getStatus());
+        assertEquals("Chờ thanh toán", order.getStatus());
         verify(paymentTransactionRepository, times(1)).save(tx);
         verify(productColorRepository, never()).releaseStock(any(), any());
     }
@@ -111,7 +111,7 @@ class PaymentExpirationSchedulerTest {
         Order overdue = new Order();
         overdue.setId(10L);
         overdue.setCode("L88-20261120-0010");
-        overdue.setStatus("PENDING");
+        overdue.setStatus("Chờ thanh toán");
         overdue.setOrderDate(LocalDateTime.now().minusHours(25));
         overdue.setTotalAmount(new BigDecimal("33980000"));
 
@@ -123,7 +123,7 @@ class PaymentExpirationSchedulerTest {
                 overdue,
                 sepay,
                 overdue.getTotalAmount(),
-                PaymentTransactionStatus.EXPIRED.name(),
+                PaymentTransactionStatus.EXPIRED.getValue(),
                 "L88-20261120-0010-1"
         );
         overdue.getTransactions().add(expiredTx);
@@ -138,9 +138,9 @@ class PaymentExpirationSchedulerTest {
         int cancelled = scheduler.cancelOverdueOnlineOrders();
 
         assertEquals(1, cancelled);
-        assertEquals("CANCELLED", overdue.getStatus());
-        // Giữ nguyên trạng thái EXPIRED của giao dịch cũ
-        assertEquals(PaymentTransactionStatus.EXPIRED.name(), expiredTx.getStatus());
+        assertEquals("Đã hủy", overdue.getStatus());
+        // Giữ nguyên trạng thái Hết hạn của giao dịch cũ
+        assertEquals(PaymentTransactionStatus.EXPIRED.getValue(), expiredTx.getStatus());
         // Hoàn lại đúng 2 máy vào tồn kho theo màu (MauSac.soLuongTon)
         verify(productColorRepository, times(1)).releaseStock(1001L, 2);
         verify(orderRepository, times(1)).save(overdue);
@@ -160,7 +160,7 @@ class PaymentExpirationSchedulerTest {
         Order goodOrder = new Order();
         goodOrder.setId(11L);
         goodOrder.setCode("L88-20261120-0100");
-        goodOrder.setStatus("PENDING");
+        goodOrder.setStatus("Chờ thanh toán");
         goodOrder.setOrderDate(LocalDateTime.now().minusHours(26));
         goodOrder.setTotalAmount(new BigDecimal("990000"));
         goodOrder.getItems().add(new OrderItem(goodOrder, mouseColor, "Chuột Logitech", 1, new BigDecimal("990000")));
@@ -174,7 +174,7 @@ class PaymentExpirationSchedulerTest {
         int cancelled = scheduler.cancelOverdueOnlineOrders();
 
         assertEquals(1, cancelled);
-        assertEquals("CANCELLED", goodOrder.getStatus());
+        assertEquals("Đã hủy", goodOrder.getStatus());
         verify(productColorRepository, times(1)).releaseStock(2002L, 1);
     }
 }

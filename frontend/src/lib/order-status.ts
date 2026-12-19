@@ -1,19 +1,13 @@
 export type OrderStatusCode =
-  | "PENDING"
-  | "CONFIRMED"
-  | "SHIPPING"
-  | "COMPLETED"
-  | "CANCELLED";
+  | "Chờ thanh toán"
+  | "Chờ xác nhận"
+  | "Đã thanh toán"
+  | "Đã xác nhận"
+  | "Đang giao"
+  | "Hoàn tất"
+  | "Đã hủy";
 
-export type OrderFilterTabId =
-  | "ALL"
-  | "PENDING_SEPAY"
-  | "PENDING_COD"
-  | "CONFIRMED_SEPAY"
-  | "CONFIRMED_COD"
-  | "SHIPPING"
-  | "COMPLETED"
-  | "CANCELLED";
+export type OrderFilterTabId = "ALL" | OrderStatusCode;
 
 export interface OrderFilterTab {
   id: OrderFilterTabId;
@@ -22,13 +16,13 @@ export interface OrderFilterTab {
 
 export const ORDER_FILTER_TABS: OrderFilterTab[] = [
   { id: "ALL", label: "Tất cả" },
-  { id: "PENDING_SEPAY", label: "Chờ thanh toán" },
-  { id: "PENDING_COD", label: "Chờ xác nhận" },
-  { id: "CONFIRMED_SEPAY", label: "Đã thanh toán" },
-  { id: "CONFIRMED_COD", label: "Đã xác nhận" },
-  { id: "SHIPPING", label: "Đang giao hàng" },
-  { id: "COMPLETED", label: "Hoàn tất" },
-  { id: "CANCELLED", label: "Đã hủy" },
+  { id: "Chờ thanh toán", label: "Chờ thanh toán" },
+  { id: "Chờ xác nhận", label: "Chờ xác nhận" },
+  { id: "Đã thanh toán", label: "Đã thanh toán" },
+  { id: "Đã xác nhận", label: "Đã xác nhận" },
+  { id: "Đang giao", label: "Đang giao" },
+  { id: "Hoàn tất", label: "Hoàn tất" },
+  { id: "Đã hủy", label: "Đã hủy" },
 ];
 
 export function isSepayPayment(paymentMethod?: string): boolean {
@@ -40,38 +34,49 @@ export function formatPaymentMethodLabel(paymentMethod?: string): string {
   return isSepayPayment(paymentMethod) ? "SePay" : paymentMethod;
 }
 
+export function isPendingOrderStatus(status?: string): boolean {
+  return status === "Chờ thanh toán" || status === "Chờ xác nhận";
+}
+
+export function isPaymentSuccessStatus(status?: string): boolean {
+  return status === "Thành công";
+}
+
+export function isPaymentExpiredStatus(status?: string): boolean {
+  return status === "Hết hạn";
+}
+
 export function getOrderStatusLabel(
   status: string,
   paymentMethod?: string
 ): string {
-  const isSepay = isSepayPayment(paymentMethod);
-  switch (status) {
-    case "PENDING":
-      return isSepay ? "Chờ thanh toán" : "Chờ xác nhận";
-    case "CONFIRMED":
-      return isSepay ? "Đã thanh toán" : "Đã xác nhận";
-    case "SHIPPING":
-      return "Đang giao hàng";
-    case "COMPLETED":
-      return "Hoàn tất";
-    case "CANCELLED":
-      return "Đã hủy";
-    default:
-      return isSepay ? "Chờ thanh toán" : "Chờ xác nhận";
+  if (
+    status === "Chờ thanh toán" ||
+    status === "Chờ xác nhận" ||
+    status === "Đã thanh toán" ||
+    status === "Đã xác nhận" ||
+    status === "Đang giao" ||
+    status === "Hoàn tất" ||
+    status === "Đã hủy"
+  ) {
+    return status;
   }
+  return isSepayPayment(paymentMethod) ? "Chờ thanh toán" : "Chờ xác nhận";
 }
 
 export function getOrderStatusBadgeColor(status: string): string {
   switch (status) {
-    case "PENDING":
+    case "Chờ thanh toán":
+    case "Chờ xác nhận":
       return "bg-amber-50 text-amber-700 border-amber-200";
-    case "CONFIRMED":
+    case "Đã thanh toán":
+    case "Đã xác nhận":
       return "bg-blue-50 text-blue-700 border-blue-200";
-    case "SHIPPING":
+    case "Đang giao":
       return "bg-purple-50 text-purple-700 border-purple-200";
-    case "COMPLETED":
+    case "Hoàn tất":
       return "bg-green-50 text-green-700 border-green-200";
-    case "CANCELLED":
+    case "Đã hủy":
       return "bg-gray-100 text-gray-600 border-gray-200";
     default:
       return "bg-amber-50 text-amber-700 border-amber-200";
@@ -81,15 +86,19 @@ export function getOrderStatusBadgeColor(status: string): string {
 export function getOrderStatusSelectOptions(
   paymentMethod?: string
 ): { value: OrderStatusCode; label: string }[] {
+  const isSepay = isSepayPayment(paymentMethod);
   return [
-    { value: "PENDING", label: getOrderStatusLabel("PENDING", paymentMethod) },
     {
-      value: "CONFIRMED",
-      label: getOrderStatusLabel("CONFIRMED", paymentMethod),
+      value: isSepay ? "Chờ thanh toán" : "Chờ xác nhận",
+      label: isSepay ? "Chờ thanh toán" : "Chờ xác nhận",
     },
-    { value: "SHIPPING", label: "Đang giao hàng" },
-    { value: "COMPLETED", label: "Hoàn tất" },
-    { value: "CANCELLED", label: "Đã hủy" },
+    {
+      value: isSepay ? "Đã thanh toán" : "Đã xác nhận",
+      label: isSepay ? "Đã thanh toán" : "Đã xác nhận",
+    },
+    { value: "Đang giao", label: "Đang giao" },
+    { value: "Hoàn tất", label: "Hoàn tất" },
+    { value: "Đã hủy", label: "Đã hủy" },
   ];
 }
 
@@ -97,20 +106,6 @@ export function matchesOrderFilterTab(
   order: { status: string; paymentMethod?: string },
   tabId: OrderFilterTabId
 ): boolean {
-  switch (tabId) {
-    case "ALL":
-      return true;
-    case "PENDING_SEPAY":
-      return order.status === "PENDING" && isSepayPayment(order.paymentMethod);
-    case "PENDING_COD":
-      return order.status === "PENDING" && !isSepayPayment(order.paymentMethod);
-    case "CONFIRMED_SEPAY":
-      return order.status === "CONFIRMED" && isSepayPayment(order.paymentMethod);
-    case "CONFIRMED_COD":
-      return (
-        order.status === "CONFIRMED" && !isSepayPayment(order.paymentMethod)
-      );
-    default:
-      return order.status === tabId;
-  }
+  if (tabId === "ALL") return true;
+  return order.status === tabId;
 }

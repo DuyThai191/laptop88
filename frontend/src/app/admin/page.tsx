@@ -24,7 +24,14 @@ interface DashboardOrder {
   phone: string;
   product: string;
   total: number;
-  status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
+  status:
+    | "Chờ thanh toán"
+    | "Chờ xác nhận"
+    | "Đã thanh toán"
+    | "Đã xác nhận"
+    | "Đang giao"
+    | "Hoàn tất"
+    | "Đã hủy";
   payment: string;
   time: string;
 }
@@ -112,7 +119,9 @@ export default function AdminDashboardPage() {
             time: item.orderDate ? new Date(item.orderDate).toLocaleDateString("vi-VN") : "Hôm nay",
           }));
           setOrders(mapped);
-          pendingOrdersCount = mapped.filter((o) => o.status === "PENDING").length;
+          pendingOrdersCount = mapped.filter(
+            (o) => o.status === "Chờ thanh toán" || o.status === "Chờ xác nhận"
+          ).length;
         }
       }
 
@@ -158,7 +167,7 @@ export default function AdminDashboardPage() {
         {
           label: "Tổng doanh thu",
           value: revenue,
-          subtext: "Tính trên đơn Hoàn tất (COMPLETED)",
+          subtext: "Tính trên đơn Hoàn tất",
           icon: TrendingUp,
           color: "text-green-600 bg-green-50 border-green-200",
         },
@@ -322,31 +331,31 @@ export default function AdminDashboardPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      {order.status === "PENDING" && (
+                      {(order.status === "Chờ thanh toán" || order.status === "Chờ xác nhận") && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                           <Clock className="w-3 h-3" />
-                          Chờ duyệt
+                          {order.status}
                         </span>
                       )}
-                      {order.status === "CONFIRMED" && (
+                      {(order.status === "Đã thanh toán" || order.status === "Đã xác nhận") && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                           <CheckCircle2 className="w-3 h-3" />
-                          Đã xác nhận
+                          {order.status}
                         </span>
                       )}
-                      {order.status === "SHIPPING" && (
+                      {order.status === "Đang giao" && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
                           <Truck className="w-3 h-3" />
                           Đang giao
                         </span>
                       )}
-                      {order.status === "COMPLETED" && (
+                      {order.status === "Hoàn tất" && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
                           <CheckCircle2 className="w-3 h-3" />
                           Hoàn tất
                         </span>
                       )}
-                      {order.status === "CANCELLED" && (
+                      {order.status === "Đã hủy" && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
                           <XCircle className="w-3 h-3" />
                           Đã hủy

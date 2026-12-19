@@ -55,16 +55,25 @@ export interface AdminOrder {
   paymentMethod: string;
   paymentStatus?: string;
   latestPaymentStatus?: string;
-  status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
+  status:
+    | "Chờ thanh toán"
+    | "Chờ xác nhận"
+    | "Đã thanh toán"
+    | "Đã xác nhận"
+    | "Đang giao"
+    | "Hoàn tất"
+    | "Đã hủy";
   createdAt: string;
 }
 
 const STATUS_ICONS: Record<string, typeof Clock> = {
-  PENDING: Clock,
-  CONFIRMED: CheckCircle2,
-  SHIPPING: Truck,
-  COMPLETED: CheckCircle2,
-  CANCELLED: XCircle,
+  "Chờ thanh toán": Clock,
+  "Chờ xác nhận": Clock,
+  "Đã thanh toán": CheckCircle2,
+  "Đã xác nhận": CheckCircle2,
+  "Đang giao": Truck,
+  "Hoàn tất": CheckCircle2,
+  "Đã hủy": XCircle,
 };
 
 export default function AdminOrdersPage() {
@@ -136,9 +145,9 @@ export default function AdminOrdersPage() {
               items: orderItems,
               total: Number(item.totalAmount || 0),
               paymentMethod: item.paymentMethod || "Chưa xác định",
-              paymentStatus: item.paymentStatus || "PENDING",
-              latestPaymentStatus: item.latestPaymentStatus || item.paymentStatus || "PENDING",
-              status: item.status || "PENDING",
+              paymentStatus: item.paymentStatus || "Đang xử lý",
+              latestPaymentStatus: item.latestPaymentStatus || item.paymentStatus || "Đang xử lý",
+              status: item.status || "Chờ xác nhận",
               createdAt: item.orderDate
                 ? new Date(item.orderDate).toLocaleString("vi-VN", {
                   day: "2-digit",
@@ -278,8 +287,8 @@ export default function AdminOrdersPage() {
               key={tab.id}
               onClick={() => setSelectedStatus(tab.id)}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${isActive
-                  ? "bg-red-600 text-white"
-                  : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+                ? "bg-red-600 text-white"
+                : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
                 }`}
             >
               {tab.label} ({count})
@@ -382,8 +391,8 @@ export default function AdminOrdersPage() {
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${isSepayPayment(order.paymentMethod)
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-gray-100 text-gray-700 border border-gray-200"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-gray-100 text-gray-700 border border-gray-200"
                             }`}
                         >
                           {formatPaymentMethodLabel(order.paymentMethod)}

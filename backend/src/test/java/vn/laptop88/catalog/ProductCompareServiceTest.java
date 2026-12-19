@@ -295,7 +295,7 @@ class ProductCompareServiceTest {
         p.setSlug("slug-" + id);
         p.setCategory(cat);
         p.setStatus(status);
-        p.setStock(stock);
+        p.setColors(new ArrayList<>(List.of(new ProductColor(p, "Mặc định", stock))));
         p.setOriginalPrice(originalPrice);
         p.setPrice(price);
         p.setBrand("Brand");

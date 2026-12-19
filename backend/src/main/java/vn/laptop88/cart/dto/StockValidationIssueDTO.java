@@ -3,6 +3,7 @@ package vn.laptop88.cart.dto;
 public class StockValidationIssueDTO {
 
     private Long productId;
+    private Long colorId;
     private String productName;
     private int requestedQuantity;
     private int availableStock;
@@ -18,7 +19,18 @@ public class StockValidationIssueDTO {
                                    int availableStock,
                                    String reason,
                                    String message) {
+        this(productId, null, productName, requestedQuantity, availableStock, reason, message);
+    }
+
+    public StockValidationIssueDTO(Long productId,
+                                   Long colorId,
+                                   String productName,
+                                   int requestedQuantity,
+                                   int availableStock,
+                                   String reason,
+                                   String message) {
         this.productId = productId;
+        this.colorId = colorId;
         this.productName = productName;
         this.requestedQuantity = requestedQuantity;
         this.availableStock = availableStock;
@@ -32,6 +44,14 @@ public class StockValidationIssueDTO {
 
     public void setProductId(Long productId) {
         this.productId = productId;
+    }
+
+    public Long getColorId() {
+        return colorId;
+    }
+
+    public void setColorId(Long colorId) {
+        this.colorId = colorId;
     }
 
     public String getProductName() {

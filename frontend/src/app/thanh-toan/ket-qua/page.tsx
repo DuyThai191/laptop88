@@ -53,15 +53,16 @@ function PaymentResultContent() {
   }, [code, showRedirectScreen, fetchOrder]);
 
   const isConfirmed =
-    order?.status === "CONFIRMED" ||
-    order?.status === "COMPLETED" ||
-    order?.status === "SHIPPING";
+    order?.status === "Đã thanh toán" ||
+    order?.status === "Đã xác nhận" ||
+    order?.status === "Hoàn tất" ||
+    order?.status === "Đang giao";
 
   const isExpired =
     !isConfirmed &&
     (rawStatus === "expired" ||
-      order?.latestPaymentStatus === "EXPIRED" ||
-      order?.paymentStatus === "EXPIRED");
+      order?.latestPaymentStatus === "Hết hạn" ||
+      order?.paymentStatus === "Hết hạn");
 
   // Polling 2s/lần (tối đa 30s) khi status=success và đơn chưa chuyển sang CONFIRMED
   useEffect(() => {
@@ -100,13 +101,13 @@ function PaymentResultContent() {
     if (rawStatus === "cancel") {
       reportedStatusRef.current = true;
       apiClient
-        .post("/payments/sepay/status", { orderCode: code, status: "CANCELLED" })
+        .post("/payments/sepay/status", { orderCode: code, status: "Đã hủy" })
         .then(() => fetchOrder())
         .catch(() => { });
     } else if (rawStatus === "error" || rawStatus === "failed") {
       reportedStatusRef.current = true;
       apiClient
-        .post("/payments/sepay/status", { orderCode: code, status: "FAILED" })
+        .post("/payments/sepay/status", { orderCode: code, status: "Thất bại" })
         .then(() => fetchOrder())
         .catch(() => { });
     }

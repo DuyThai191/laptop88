@@ -49,13 +49,13 @@ public class PaymentExpirationScheduler {
 
         int count = 0;
         for (PaymentTransaction tx : expiredList) {
-            tx.setStatus(PaymentTransactionStatus.EXPIRED.name());
+            tx.setStatus(PaymentTransactionStatus.EXPIRED.getValue());
             paymentTransactionRepository.save(tx);
             count++;
         }
 
         if (count > 0) {
-            log.info("Đã tự động chuyển {} giao dịch thanh toán trực tuyến quá 15 phút sang EXPIRED", count);
+            log.info("Đã tự động chuyển {} giao dịch thanh toán trực tuyến quá 15 phút sang Hết hạn", count);
         }
         return count;
     }

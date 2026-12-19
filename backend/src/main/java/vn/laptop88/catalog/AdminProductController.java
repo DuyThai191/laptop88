@@ -208,29 +208,26 @@ public class AdminProductController {
                 }
             }
 
-            Set<ProductColor> keptColors = new HashSet<>();
+            // Bước 1: Ghép danh sách màu cần giữ lại vs màu cần thêm mới (chưa mutate tên ngay để tránh đụng UNIQUE)
+            Map<ProductColor, ProductRequestDTO.ColorVariantItem> matchedUpdates = new LinkedHashMap<>();
+            List<ProductRequestDTO.ColorVariantItem> toCreate = new ArrayList<>();
             for (ProductRequestDTO.ColorVariantItem cv : validVariants) {
                 String trimmedName = cv.getName().trim();
-                int qty = cv.getStock() != null ? cv.getStock() : 0;
                 ProductColor matched = (cv.getId() != null) ? existingById.get(cv.getId()) : null;
                 if (matched == null) {
                     matched = existingByName.get(trimmedName.toLowerCase());
                 }
-                if (matched != null) {
-                    matched.setName(trimmedName);
-                    matched.setStock(qty);
-                    keptColors.add(matched);
+                if (matched != null && !matchedUpdates.containsKey(matched)) {
+                    matchedUpdates.put(matched, cv);
                 } else {
-                    ProductColor created = new ProductColor(product, trimmedName, qty);
-                    product.getColors().add(created);
-                    keptColors.add(created);
+                    toCreate.add(cv);
                 }
             }
 
-            // Kiểm tra các màu bị bỏ đi xem có đang nằm trong đơn hàng / giỏ hàng không
+            // Bước 2: Kiểm tra & xóa màu cũ trước, sau đó flush() để tránh đụng UNIQUE(maSanPham, tenMau)
             List<ProductColor> toRemove = new ArrayList<>();
             for (ProductColor existing : product.getColors()) {
-                if (!keptColors.contains(existing)) {
+                if (!matchedUpdates.containsKey(existing)) {
                     if (existing.getId() != null &&
                             (productColorRepository.existsInOrders(existing.getId())
                                     || productColorRepository.existsInCarts(existing.getId()))) {
@@ -241,7 +238,43 @@ public class AdminProductController {
                     toRemove.add(existing);
                 }
             }
-            product.getColors().removeAll(toRemove);
+            if (!toRemove.isEmpty()) {
+                product.getColors().removeAll(toRemove);
+                productRepository.flush();
+            }
+
+            // Bước 3: Nếu có đổi tên trùng chéo với tên cũ của màu khác đang giữ lại, đổi tạm trước rồi flush()
+            Set<String> remainingOldNames = new HashSet<>();
+            for (ProductColor existing : matchedUpdates.keySet()) {
+                if (existing.getName() != null) {
+                    remainingOldNames.add(existing.getName().trim().toLowerCase());
+                }
+            }
+            boolean needsTempRename = false;
+            for (Map.Entry<ProductColor, ProductRequestDTO.ColorVariantItem> entry : matchedUpdates.entrySet()) {
+                ProductColor existing = entry.getKey();
+                String oldKey = existing.getName() != null ? existing.getName().trim().toLowerCase() : "";
+                String newKey = entry.getValue().getName().trim().toLowerCase();
+                if (!oldKey.equals(newKey) && remainingOldNames.contains(newKey)) {
+                    existing.setName("__tmp_" + existing.getId());
+                    needsTempRename = true;
+                }
+            }
+            if (needsTempRename) {
+                productRepository.flush();
+            }
+
+            // Bước 4: Áp dụng tên & tồn kho cuối cùng cho các màu giữ lại và thêm màu mới
+            for (Map.Entry<ProductColor, ProductRequestDTO.ColorVariantItem> entry : matchedUpdates.entrySet()) {
+                ProductColor existing = entry.getKey();
+                ProductRequestDTO.ColorVariantItem cv = entry.getValue();
+                existing.setName(cv.getName().trim());
+                existing.setStock(cv.getStock() != null ? cv.getStock() : 0);
+            }
+            for (ProductRequestDTO.ColorVariantItem cv : toCreate) {
+                int qty = cv.getStock() != null ? cv.getStock() : 0;
+                product.getColors().add(new ProductColor(product, cv.getName().trim(), qty));
+            }
         } else if (req.getStock() != null && !product.getColors().isEmpty()) {
             product.getColors().get(0).setStock(req.getStock());
         }

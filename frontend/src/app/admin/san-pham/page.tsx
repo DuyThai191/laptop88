@@ -675,6 +675,10 @@ export default function AdminProductsPage() {
   };
 
   const startEditStock = (p: Product) => {
+    if ((p.colorVariants?.length ?? 0) >= 2) {
+      handleOpenEditModal(p);
+      return;
+    }
     setEditingStockId(p.id);
     setTempStock(String(p.stock));
     setStockEditError("");
@@ -688,6 +692,8 @@ export default function AdminProductsPage() {
       return;
     }
     const newStock = Number(tempStock.trim());
+    const singleColorId =
+      current?.colorVariants?.length === 1 ? current.colorVariants[0]?.id : undefined;
     setStockEditError("");
     setProducts((prev) =>
       prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p))
@@ -695,13 +701,25 @@ export default function AdminProductsPage() {
     setEditingStockId(null);
 
     try {
+      const payload: Record<string, number> = { stock: newStock };
+      if (singleColorId != null) {
+        payload.colorId = singleColorId;
+      }
       const res = await fetch(`/api/admin/products/${id}/stock`, {
         method: "PATCH",
         headers: getAuthHeaders(),
         credentials: "include",
-        body: JSON.stringify({ stock: newStock }),
+        body: JSON.stringify(payload),
       });
-      if (!res.ok && current) {
+      if (res.ok) {
+        const resData = await res.json().catch(() => null);
+        if (resData?.success && resData?.data) {
+          const updated: Product = resData.data;
+          setProducts((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, ...updated } : p))
+          );
+        }
+      } else if (current) {
         setProducts((prev) =>
           prev.map((p) => (p.id === id ? { ...p, stock: current.stock } : p))
         );
@@ -931,7 +949,11 @@ export default function AdminProductsPage() {
                           <button
                             onClick={() => startEditStock(product)}
                             className="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-gray-100 font-medium text-gray-900 cursor-pointer"
-                            title="Nhấn để sửa nhanh tồn kho"
+                            title={
+                              (product.colorVariants?.length ?? 0) >= 2
+                                ? "Sản phẩm có nhiều màu — nhấn để mở bảng sửa tồn kho từng màu"
+                                : "Nhấn để sửa nhanh tồn kho"
+                            }
                           >
                             <Package className="w-3.5 h-3.5 text-gray-400" />
                             <span>{product.stock} máy</span>

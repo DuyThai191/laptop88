@@ -39,8 +39,8 @@ public class Order {
     @Column(name = "tongTien", nullable = false, precision = 12, scale = 0)
     private BigDecimal totalAmount;
 
-    @Column(name = "trangThaiDH", nullable = false, length = 20)
-    private String status = "PENDING"; // PENDING | CONFIRMED | SHIPPING | COMPLETED | CANCELLED
+    @Column(name = "trangThaiDH", nullable = false, length = 30)
+    private String status = OrderStatus.CHO_XAC_NHAN; // Chờ thanh toán | Chờ xác nhận | Đã thanh toán | Đã xác nhận | Đang giao | Hoàn tất | Đã hủy
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "maKH", nullable = false)
@@ -60,7 +60,7 @@ public class Order {
             this.orderDate = LocalDateTime.now();
         }
         if (this.status == null) {
-            this.status = "PENDING";
+            this.status = OrderStatus.CHO_XAC_NHAN;
         }
     }
 

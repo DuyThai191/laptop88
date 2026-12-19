@@ -26,6 +26,6 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     List<PaymentTransaction> findByOrderIdOrderByIdDesc(@Param("orderId") Long orderId);
 
     @Query("SELECT pt FROM PaymentTransaction pt JOIN pt.paymentMethod pm " +
-           "WHERE pt.status = 'PENDING' AND UPPER(pm.name) <> 'COD' AND pt.createdAt < :cutoff")
+           "WHERE pt.status = 'Đang xử lý' AND UPPER(pm.name) <> 'COD' AND pt.createdAt < :cutoff")
     List<PaymentTransaction> findExpiredPendingOnlineTransactions(@Param("cutoff") LocalDateTime cutoff);
 }

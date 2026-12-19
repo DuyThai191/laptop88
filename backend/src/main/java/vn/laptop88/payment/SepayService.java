@@ -72,8 +72,8 @@ public class SepayService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền thanh toán cho đơn hàng này");
         }
 
-        // Đơn hàng bắt buộc ở trạng thái PENDING
-        if (!"PENDING".equalsIgnoreCase(order.getStatus())) {
+        // Đơn hàng bắt buộc ở trạng thái Chờ thanh toán / Chờ xác nhận
+        if (!vn.laptop88.order.OrderStatus.isPending(order.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Đơn hàng không ở trạng thái chờ thanh toán (Trạng thái hiện tại: " + order.getStatus() + ")");
         }
@@ -86,12 +86,12 @@ public class SepayService {
         PaymentMethod paymentMethod = paymentMethodRepository.findByName("SEPAY")
                 .orElseGet(() -> paymentMethodRepository.save(new PaymentMethod("SEPAY", "Thanh toán SePay")));
 
-        // Tạo bản ghi PaymentTransaction với trạng thái PENDING
+        // Tạo bản ghi PaymentTransaction với trạng thái Đang xử lý
         PaymentTransaction transaction = new PaymentTransaction(
                 order,
                 paymentMethod,
                 order.getTotalAmount(),
-                PaymentTransactionStatus.PENDING.name(),
+                PaymentTransactionStatus.PENDING.getValue(),
                 invoiceNumber
         );
         paymentTransactionRepository.save(transaction);
@@ -140,7 +140,7 @@ public class SepayService {
             response.put("expiresInMinutes", 15);
             return response;
         } catch (Exception ex) {
-            transaction.setStatus(PaymentTransactionStatus.FAILED.name());
+            transaction.setStatus(PaymentTransactionStatus.FAILED.getValue());
             paymentTransactionRepository.save(transaction);
             log.error("Lỗi khởi tạo phiên thanh toán SePay cho đơn {} (invoice={}): {}",
                     order.getCode(), invoiceNumber, ex.getMessage());
@@ -165,9 +165,9 @@ public class SepayService {
             throw new IllegalArgumentException("Mã đơn hàng không được để trống");
         }
 
-        String normalized = rawStatus != null ? rawStatus.trim().toUpperCase() : "";
-        if (!PaymentTransactionStatus.CANCELLED.name().equals(normalized)
-                && !PaymentTransactionStatus.FAILED.name().equals(normalized)) {
+        PaymentTransactionStatus targetStatus = PaymentTransactionStatus.fromValue(rawStatus);
+        if (targetStatus != PaymentTransactionStatus.CANCELLED
+                && targetStatus != PaymentTransactionStatus.FAILED) {
             throw new IllegalArgumentException("Trạng thái cập nhật không hợp lệ");
         }
 
@@ -182,13 +182,13 @@ public class SepayService {
 
         var transactions = paymentTransactionRepository.findByOrderIdOrderByIdDesc(order.getId());
         for (PaymentTransaction tx : transactions) {
-            if (PaymentTransactionStatus.SUCCESS.name().equalsIgnoreCase(tx.getStatus())) {
+            if (PaymentTransactionStatus.SUCCESS.getValue().equalsIgnoreCase(tx.getStatus())) {
                 return; // Đã thành công thì tuyệt đối không ghi đè
             }
-            if (PaymentTransactionStatus.PENDING.name().equalsIgnoreCase(tx.getStatus())) {
-                tx.setStatus(normalized);
+            if (PaymentTransactionStatus.PENDING.getValue().equalsIgnoreCase(tx.getStatus())) {
+                tx.setStatus(targetStatus.getValue());
                 paymentTransactionRepository.save(tx);
-                log.info("Cập nhật giao dịch {} của đơn {} sang {}", tx.getInvoiceNumber(), order.getCode(), normalized);
+                log.info("Cập nhật giao dịch {} của đơn {} sang {}", tx.getInvoiceNumber(), order.getCode(), targetStatus.getValue());
                 return;
             }
         }
@@ -289,9 +289,9 @@ public class SepayService {
                 return;
             }
 
-            // IDEMPOTENT: Nếu giao dịch đã SUCCESS, bỏ qua không cập nhật lại
-            if ("SUCCESS".equalsIgnoreCase(transaction.getStatus())) {
-                log.info("Giao dịch {} đã được xác nhận SUCCESS trước đó (Idempotent).", invoiceNumber);
+            // IDEMPOTENT: Nếu giao dịch đã Thành công, bỏ qua không cập nhật lại
+            if (PaymentTransactionStatus.SUCCESS.getValue().equalsIgnoreCase(transaction.getStatus())) {
+                log.info("Giao dịch {} đã được xác nhận Thành công trước đó (Idempotent).", invoiceNumber);
                 return;
             }
 
@@ -318,17 +318,17 @@ public class SepayService {
 
             // Nhánh 6: Bọc try-catch ghi log ERROR đầy đủ để Admin đối soát nếu ghi DB gặp sự cố sau khi cổng báo thành công
             try {
-                transaction.setStatus(PaymentTransactionStatus.SUCCESS.name());
+                transaction.setStatus(PaymentTransactionStatus.SUCCESS.getValue());
                 if (transactionId != null && !transactionId.isBlank()) {
                     transaction.setExternalTxnId(transactionId);
                 }
                 transaction.setPaidAt(LocalDateTime.now());
                 paymentTransactionRepository.save(transaction);
 
-                order.setStatus("CONFIRMED");
+                order.setStatus(vn.laptop88.order.OrderStatus.DA_THANH_TOAN);
                 orderRepository.save(order);
 
-                log.info("Xử lý IPN thành công: Đơn hàng {} đã chuyển sang CONFIRMED, invoice: {}", order.getCode(), invoiceNumber);
+                log.info("Xử lý IPN thành công: Đơn hàng {} đã chuyển sang Đã thanh toán, invoice: {}", order.getCode(), invoiceNumber);
             } catch (Exception dbEx) {
                 log.error("LỖI GHI DB SAU KHI SEPAY BÁO THÀNH CÔNG (CẦN ADMIN ĐỐI SOÁT): orderCode={}, invoiceNumber={}, externalTxnId={}, amount={}",
                         order.getCode(), invoiceNumber, transactionId, order.getTotalAmount(), dbEx);
@@ -336,14 +336,14 @@ public class SepayService {
             }
 
         } else if ("TRANSACTION_VOID".equalsIgnoreCase(notificationType)) {
-            // 4. Xử lý TRANSACTION_VOID: Ghi log, đổi giao dịch thành FAILED (nếu chưa SUCCESS)
+            // 4. Xử lý TRANSACTION_VOID: Ghi log, đổi giao dịch thành Thất bại (nếu chưa Thành công)
             log.warn("Nhận thông báo TRANSACTION_VOID từ SePay cho invoice: {}", invoiceNumber);
             if (invoiceNumber != null && !invoiceNumber.isBlank()) {
                 PaymentTransaction tx = paymentTransactionRepository.findFirstByInvoiceNumberOrderByIdDesc(invoiceNumber).orElse(null);
-                if (tx != null && !"SUCCESS".equalsIgnoreCase(tx.getStatus())) {
-                    tx.setStatus("FAILED");
+                if (tx != null && !PaymentTransactionStatus.SUCCESS.getValue().equalsIgnoreCase(tx.getStatus())) {
+                    tx.setStatus(PaymentTransactionStatus.FAILED.getValue());
                     paymentTransactionRepository.save(tx);
-                    log.info("Đã đánh dấu giao dịch {} thành FAILED do TRANSACTION_VOID", invoiceNumber);
+                    log.info("Đã đánh dấu giao dịch {} thành Thất bại do TRANSACTION_VOID", invoiceNumber);
                 }
             }
         } else {

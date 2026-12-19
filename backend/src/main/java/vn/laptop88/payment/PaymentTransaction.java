@@ -26,8 +26,8 @@ public class PaymentTransaction {
     @Column(name = "soTien", nullable = false, precision = 12, scale = 0)
     private BigDecimal amount;
 
-    @Column(name = "trangThaiGD", nullable = false, length = 20)
-    private String status = PaymentTransactionStatus.PENDING.name(); // PENDING | SUCCESS | FAILED | CANCELLED | EXPIRED
+    @Column(name = "trangThaiGD", nullable = false, length = 30)
+    private String status = PaymentTransactionStatus.PENDING.getValue(); // Đang xử lý | Thành công | Thất bại | Đã hủy | Hết hạn
 
     @Column(name = "maGiaoDichNgoai", unique = true, length = 100)
     private String externalTxnId;
@@ -47,7 +47,7 @@ public class PaymentTransaction {
         this.order = order;
         this.paymentMethod = paymentMethod;
         this.amount = amount;
-        this.status = status != null ? status : "PENDING";
+        this.status = status != null ? status : PaymentTransactionStatus.PENDING.getValue();
         this.createdAt = LocalDateTime.now();
     }
 
@@ -55,7 +55,7 @@ public class PaymentTransaction {
         this.order = order;
         this.paymentMethod = paymentMethod;
         this.amount = amount;
-        this.status = status != null ? status : "PENDING";
+        this.status = status != null ? status : PaymentTransactionStatus.PENDING.getValue();
         this.invoiceNumber = invoiceNumber;
         this.createdAt = LocalDateTime.now();
     }

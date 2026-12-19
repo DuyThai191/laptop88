@@ -47,7 +47,7 @@ public class OrderDTO {
             dto.setLatestPaymentStatus(latestTxn.getStatus());
 
             var txn = order.getTransactions().stream()
-                    .filter(t -> "SUCCESS".equalsIgnoreCase(t.getStatus()))
+                    .filter(t -> vn.laptop88.payment.PaymentTransactionStatus.SUCCESS.getValue().equalsIgnoreCase(t.getStatus()))
                     .max(java.util.Comparator.comparing(t -> t.getId() != null ? t.getId() : 0L))
                     .orElse(latestTxn);
             if (txn.getPaymentMethod() != null) {

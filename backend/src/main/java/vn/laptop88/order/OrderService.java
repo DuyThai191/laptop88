@@ -150,6 +150,12 @@ public class OrderService {
         String randomSuffix = String.format("%04d", new Random().nextInt(10000));
         String orderCode = "L88-" + dateStr + "-" + randomSuffix;
 
+        String rawMethod = req.getPaymentMethod() != null ? req.getPaymentMethod().trim().toUpperCase() : "COD";
+        String methodCode = "SEPAY".equals(rawMethod) ? "SEPAY" : "COD";
+        String initialOrderStatus = "SEPAY".equals(methodCode)
+                ? OrderStatus.CHO_THANH_TOAN
+                : OrderStatus.CHO_XAC_NHAN;
+
         // 3. Tạo đơn hàng
         Order order = new Order();
         order.setCode(orderCode);
@@ -159,7 +165,7 @@ public class OrderService {
         order.setDiaChi(req.getDiaChi().trim());
         order.setNote(req.getNote());
         order.setTotalAmount(totalAmount);
-        order.setStatus("PENDING");
+        order.setStatus(initialOrderStatus);
         order.setOrderDate(LocalDateTime.now());
 
         Order savedOrder = orderRepository.save(order);
@@ -180,12 +186,15 @@ public class OrderService {
         }
 
         // 5. Khởi tạo giao dịch thanh toán
-        String rawMethod = req.getPaymentMethod() != null ? req.getPaymentMethod().trim().toUpperCase() : "COD";
-        String methodCode = "SEPAY".equals(rawMethod) ? "SEPAY" : "COD";
         PaymentMethod paymentMethod = paymentMethodRepository.findByName(methodCode)
                 .orElseGet(() -> paymentMethodRepository.save(new PaymentMethod(methodCode, "Thanh toán " + methodCode)));
 
-        PaymentTransaction transaction = new PaymentTransaction(savedOrder, paymentMethod, totalAmount, "PENDING");
+        PaymentTransaction transaction = new PaymentTransaction(
+                savedOrder,
+                paymentMethod,
+                totalAmount,
+                vn.laptop88.payment.PaymentTransactionStatus.PENDING.getValue()
+        );
         paymentTransactionRepository.save(transaction);
         savedOrder.getTransactions().add(transaction);
 
@@ -202,7 +211,7 @@ public class OrderService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("orderDate").descending());
         Page<Order> orderPage;
         if (status != null && !status.trim().isEmpty()) {
-            orderPage = orderRepository.findByUserIdAndStatus(userId, status.trim().toUpperCase(), pageable);
+            orderPage = orderRepository.findByUserIdAndStatus(userId, status.trim(), pageable);
         } else {
             orderPage = orderRepository.findByUserId(userId, pageable);
         }
@@ -230,11 +239,11 @@ public class OrderService {
             throw new IllegalStateException("Bạn không có quyền thao tác trên đơn hàng này");
         }
 
-        if (!isAdmin && !"PENDING".equalsIgnoreCase(order.getStatus())) {
-            throw new IllegalStateException("Chỉ có thể hủy đơn hàng khi trạng thái là PENDING");
+        if (!isAdmin && !OrderStatus.isPending(order.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ thanh toán hoặc Chờ xác nhận");
         }
 
-        if (isAdmin && !"PENDING".equalsIgnoreCase(order.getStatus()) && !"CONFIRMED".equalsIgnoreCase(order.getStatus())) {
+        if (isAdmin && !OrderStatus.isPending(order.getStatus()) && !OrderStatus.isConfirmed(order.getStatus())) {
             throw new IllegalStateException("Không thể hủy đơn hàng đã giao hoặc đã hoàn tất");
         }
 
@@ -245,12 +254,12 @@ public class OrderService {
             }
         }
 
-        order.setStatus("CANCELLED");
+        order.setStatus(OrderStatus.DA_HUY);
 
-        // Cập nhật giao dịch thanh toán đang PENDING thành FAILED (giữ nguyên trạng thái EXPIRED/CANCELLED/SUCCESS)
+        // Cập nhật giao dịch thanh toán đang "Đang xử lý" thành "Thất bại" (giữ nguyên Hết hạn/Đã hủy/Thành công)
         for (PaymentTransaction txn : order.getTransactions()) {
-            if ("PENDING".equalsIgnoreCase(txn.getStatus())) {
-                txn.setStatus("FAILED");
+            if (vn.laptop88.payment.PaymentTransactionStatus.PENDING.getValue().equalsIgnoreCase(txn.getStatus())) {
+                txn.setStatus(vn.laptop88.payment.PaymentTransactionStatus.FAILED.getValue());
                 paymentTransactionRepository.save(txn);
             }
         }
@@ -264,19 +273,22 @@ public class OrderService {
         Order order = orderRepository.findByCode(code)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng với mã: " + code));
 
-        String upperStatus = newStatus.trim().toUpperCase();
+        boolean isSepay = order.getTransactions() != null && order.getTransactions().stream()
+                .anyMatch(t -> t.getPaymentMethod() != null && "SEPAY".equalsIgnoreCase(t.getPaymentMethod().getName()));
 
-        if ("CANCELLED".equals(upperStatus) && !"CANCELLED".equals(order.getStatus())) {
+        String normalizedStatus = OrderStatus.normalize(newStatus, isSepay);
+
+        if (OrderStatus.DA_HUY.equals(normalizedStatus) && !OrderStatus.isCancelled(order.getStatus())) {
             return cancelOrder(code, null, true);
         }
 
-        order.setStatus(upperStatus);
+        order.setStatus(normalizedStatus);
 
-        // Nếu COD hoàn tất (COMPLETED), đánh dấu giao dịch thanh toán thành công
-        if ("COMPLETED".equals(upperStatus)) {
+        // Nếu COD hoàn tất ("Hoàn tất"), đánh dấu giao dịch thanh toán thành "Thành công"
+        if (OrderStatus.HOAN_TAT.equals(normalizedStatus)) {
             for (PaymentTransaction txn : order.getTransactions()) {
-                if ("COD".equalsIgnoreCase(txn.getPaymentMethod().getName())) {
-                    txn.setStatus("SUCCESS");
+                if (txn.getPaymentMethod() != null && "COD".equalsIgnoreCase(txn.getPaymentMethod().getName())) {
+                    txn.setStatus(vn.laptop88.payment.PaymentTransactionStatus.SUCCESS.getValue());
                     txn.setPaidAt(LocalDateTime.now());
                     paymentTransactionRepository.save(txn);
                 }
@@ -292,7 +304,7 @@ public class OrderService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("orderDate").descending());
         Page<Order> orderPage;
         if (status != null && !status.trim().isEmpty()) {
-            orderPage = orderRepository.findByStatus(status.trim().toUpperCase(), pageable);
+            orderPage = orderRepository.findByStatus(status.trim(), pageable);
         } else {
             orderPage = orderRepository.findAll(pageable);
         }
@@ -311,8 +323,8 @@ public class OrderService {
         LocalDateTime startDateTime = startDate.atStartOfDay();
         LocalDateTime endDateTime = endDate.atTime(23, 59, 59, 999999999);
 
-        // Theo use case 2.2.3: "Chỉ tính các đơn hàng có trạng thái là 'Hoàn tất' (COMPLETED)"
-        List<Order> orders = orderRepository.findByStatusAndOrderDateBetween("COMPLETED", startDateTime, endDateTime);
+        // Theo use case 2.2.3: "Chỉ tính các đơn hàng có trạng thái là 'Hoàn tất'"
+        List<Order> orders = orderRepository.findByStatusAndOrderDateBetween(OrderStatus.HOAN_TAT, startDateTime, endDateTime);
 
         boolean isMonth = "month".equalsIgnoreCase(type);
         DateTimeFormatter keyFormatter = isMonth ? DateTimeFormatter.ofPattern("yyyy-MM") : DateTimeFormatter.ofPattern("yyyy-MM-dd");

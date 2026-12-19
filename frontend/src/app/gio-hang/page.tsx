@@ -52,6 +52,7 @@ const mapCartItem = (i: any, defaultStock = 99): CartItem => ({
 
 interface StockValidationIssue {
   productId: number;
+  colorId?: number;
   productName: string;
   requestedQuantity: number;
   availableStock: number;
@@ -330,15 +331,16 @@ export default function CartPage() {
       const nextWarnings: Record<number, string> = {};
       const stockMap: Record<number, number> = {};
       issues.forEach((issue) => {
+        const issueKey = issue.colorId ?? issue.productId;
         if (typeof issue.availableStock === "number") {
-          stockMap[issue.productId] = issue.availableStock;
+          stockMap[issueKey] = issue.availableStock;
         }
         if (issue.reason === "OUT_OF_STOCK" || issue.availableStock <= 0) {
-          nextWarnings[issue.productId] = "Sản phẩm đã hết hàng, vui lòng xóa khỏi giỏ";
+          nextWarnings[issueKey] = "Sản phẩm đã hết hàng, vui lòng xóa khỏi giỏ";
         } else if (issue.reason === "INSUFFICIENT_STOCK") {
-          nextWarnings[issue.productId] = `Chỉ còn ${issue.availableStock} sản phẩm trong kho`;
+          nextWarnings[issueKey] = `Chỉ còn ${issue.availableStock} sản phẩm trong kho`;
         } else {
-          nextWarnings[issue.productId] = issue.message;
+          nextWarnings[issueKey] = issue.message;
         }
       });
 
