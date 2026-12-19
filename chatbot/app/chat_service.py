@@ -103,7 +103,8 @@ def is_irrelevant_question(query: str, has_history: bool = False) -> bool:
         "nitro", "tuf", "rog", "victus", "vivobook", "zenbook", "gaming", "văn phòng", "sinh viên",
         "đồ họa", "mỏng nhẹ", "giá", "triệu", "trieu", "củ", "mua", "tư vấn", "gợi ý",
         "bảo hành", "bao hanh", "đổi trả", "doi tra", "đổi tar", "sửa chữa", "vệ sinh",
-        "laptop88", "cửa hàng", "chính sách", "đèn", "nặng", "cổng", "sạc", "máy", "con"
+        "laptop88", "cửa hàng", "chính sách", "đèn", "nặng", "cổng", "sạc", "máy", "con",
+        "màu", "mau", "tồn kho", "ton kho", "còn hàng", "con hang", "hết hàng"
     ]
     has_tech_intent = any(k in q for k in tech_cues)
 
@@ -188,6 +189,20 @@ def serialize_product_for_llm(p: dict, desc_limit: int = 200) -> dict:
     if isinstance(desc, str) and len(desc) > desc_limit:
         desc = desc[:desc_limit] + "..."
 
+    color_variants = p.get("colorVariants")
+    colors_info = []
+    if isinstance(color_variants, list) and color_variants:
+        for cv in color_variants:
+            if isinstance(cv, dict) and cv.get("name"):
+                colors_info.append({
+                    "name": cv.get("name"),
+                    "stock": int(cv.get("stock") or 0),
+                })
+    elif isinstance(p.get("colors"), list):
+        for cname in p.get("colors"):
+            if cname:
+                colors_info.append({"name": str(cname), "stock": None})
+
     return {
         "id": p.get("id"),
         "name": p.get("name"),
@@ -195,6 +210,7 @@ def serialize_product_for_llm(p: dict, desc_limit: int = 200) -> dict:
         "category": p.get("categoryName"),
         "price_vnd": price_num,
         "stock": p.get("stock"),
+        "colors": colors_info,
         "specs": specs,
         "description": desc,
     }
@@ -385,7 +401,7 @@ SYSTEM_INSTRUCTIONS = (
     "   - Hễ khách đã nêu ít nhất 1 tiêu chí sản phẩm (hãng như Dell/Asus/HP/Lenovo/Acer/MSI/Apple, tầm giá, nhu cầu gaming/văn phòng/đồ họa/mỏng nhẹ, hoặc cấu hình RAM/SSD/CPU/GPU): BẮT BUỘC gọi `search_products` ngay ở lượt đầu để lấy sản phẩm thật trong kho rồi mới giới thiệu, sau đó cuối câu có thể hỏi thêm 1 câu ngắn để lọc sát hơn.\n"
     "   - CHỈ hỏi ngược lại không gọi tool khi khách mới chào hỏi chung chung ('chào shop', 'tư vấn giúp mình') hoặc hỏi mơ hồ sau khi vừa xem nhiều máy.\n"
     "   - Phân biệt rõ: hỏi 'laptop có ram 16gb' / 'máy tính ram 16gb' là tìm Laptop (`parent_category=1, q='16GB', category_id=0`), KHÔNG phải linh kiện thanh RAM rời (`parent_category=2, category_id=202`).\n"
-    "   - Khi khách hỏi tiếp chi tiết của máy đã nhắc trong lịch sử (đèn bàn phím, trọng lượng, pin, cổng kết nối...): gọi `get_product_detail`.\n"
+    "   - Khi khách hỏi tiếp chi tiết của máy đã nhắc trong lịch sử (màu sắc, tồn kho từng màu, đèn bàn phím, trọng lượng, pin, cổng kết nối...): gọi `get_product_detail` và dùng đúng trường `colors` (tên màu và tồn kho từng màu) cùng `stock` (tổng tồn kho).\n"
     "   - Khi khách hỏi bảo hành, đổi trả, hoàn tiền, sửa chữa, vệ sinh máy: gọi `get_policy`. Nếu hỏi gộp cả tìm máy lẫn chính sách: gọi đồng thời cả `search_products` và `get_policy`.\n"
     "4. Nguyên tắc phễu lọc cộng dồn (rất quan trọng):\n"
     "   - Khi lượt trước khách đã chọn một hãng (ví dụ Dell) và lượt sau khách chỉ bổ sung thêm điều kiện lọc (như 'giá tầm 20 - 25 triệu', 'ram 16gb', 'màn hình lớn hơn') mà KHÔNG nói đổi hãng: BẮT BUỘC giữ nguyên `brand` của lượt trước khi gọi `search_products` (ví dụ `brand='Dell', min_price=20000000, max_price=25000000`).\n"
